@@ -1,21 +1,21 @@
-# amb:非确定性选择 + 回溯。`one` 收第一个解,`all` 收全部解,`require` 剪枝。
+# amb:非确定性选择 + 回溯。`Amb.One` 收第一个解,`Amb.All` 收全部解,`Amb.Require` 剪枝。
 
-print (one (() => { amb [1 2 3]; }))
+print (Amb.One (() => { Amb.Amb [1 2 3]; }))
 
 print "---"
 
-print (one (() => {
-    a := amb ["x" "y"]
-    b := amb [10 20]
+print (Amb.One (() => {
+    a := Amb.Amb ["x" "y"]
+    b := Amb.Amb [10 20]
     [a b]
 }))
 
 print "---"
 
-xs := all (() => {
-    i := amb [1 2 3 4]
-    j := amb [1 2 3 4]
-    require (i < j)
+xs := Amb.All (() => {
+    i := Amb.Amb [1 2 3 4]
+    j := Amb.Amb [1 2 3 4]
+    Amb.Require (i < j)
     [i j]
 })
 print (xs.Count ())
@@ -23,15 +23,15 @@ print xs
 
 print "---"
 
-print (all (() => { i := amb [1 2]; require (i > 5); i; }))
+print (Amb.All (() => { i := Amb.Amb [1 2]; Amb.Require (i > 5); i; }))
 
 print "---"
 
-print (try { one (() => { amb []; }); } (e: Exception) => { string e; })
+print (try { Amb.One (() => { Amb.Amb []; }); } (e: Exception) => { string e; })
 
 print "---"
 
-print (one (() => { amb [1 2 3]; }))
+print (Amb.One (() => { Amb.Amb [1 2 3]; }))
 
 # --- expected ---
 # 1

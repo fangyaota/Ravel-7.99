@@ -27,8 +27,7 @@ internal static partial class BuiltinClasses
             CharVal c => new JValue(c.Value.ToString()),
             BoolVal b => new JValue(b.Value),
             VoidVal => JValue.CreateNull(),
-            _ => throw new RuntimeException($"Json: {v.Type} 在 JSON 里没有对应"
-                + "（先自己转成 dict / list / 数 / 字符串 / 布尔 / ()）", ErrorKind.Value),
+            _ => throw new RuntimeException(Messages.T("runtime.json.value_not_representable", v.Type), ErrorKind.Value),
         };
     }
 
@@ -47,9 +46,9 @@ internal static partial class BuiltinClasses
             JTokenType.String => new StringVal(v.Value as string ?? ""),
             JTokenType.Boolean => new BoolVal(v.Value is true),
             JTokenType.Null or JTokenType.Undefined => VoidVal.Instance,
-            _ => throw new RuntimeException($"Json.Extract: {v.Type} 不知道怎么转成 Ravel 值", ErrorKind.Value),
+            _ => throw new RuntimeException(Messages.T("runtime.json.extract_unsupported", v.Type), ErrorKind.Value),
         },
-        _ => throw new RuntimeException($"Json.Extract: {t.Type} 不知道怎么转成 Ravel 值", ErrorKind.Value),
+        _ => throw new RuntimeException(Messages.T("runtime.json.extract_unsupported", t.Type), ErrorKind.Value),
     };
 
     private static RuntimeValue AsInt(object? o) => o switch
@@ -59,7 +58,7 @@ internal static partial class BuiltinClasses
         ulong u => u <= int.MaxValue ? IntVal.Of((int)u) : new BigIntVal(u),
         System.Numerics.BigInteger bi => bi >= int.MinValue && bi <= int.MaxValue
             ? IntVal.Of((int)bi) : new BigIntVal(bi),
-        _ => throw new RuntimeException($"Json.Extract: 认不出的整数 {o}", ErrorKind.Value),
+        _ => throw new RuntimeException(Messages.T("runtime.json.extract_unknown_integer", o), ErrorKind.Value),
     };
 
     private static JsonVal ParseJson(string text)
@@ -119,13 +118,13 @@ internal static partial class BuiltinClasses
 
     internal static List<string> KeysOf(JsonVal j) => j.Token is JObject o
         ? [.. o.Properties().Select(p => p.Name)]
-        : throw new RuntimeException($"Json.Keys: 这是 {j.Token.Type}，不是对象", ErrorKind.Type);
+        : throw new RuntimeException(Messages.T("runtime.json.not_object", "Json.Keys", j.Token.Type), ErrorKind.Type);
 
     internal static JObject ObjOf(RuntimeValue s, string what) => ((JsonVal)s).Token as JObject
-        ?? throw new RuntimeException($"Json.{what}: 这是 {((JsonVal)s).Token.Type}，不是对象", ErrorKind.Type);
+        ?? throw new RuntimeException(Messages.T("runtime.json.not_object", $"Json.{what}", ((JsonVal)s).Token.Type), ErrorKind.Type);
 
     internal static JArray ArrOf(RuntimeValue s, string what) => ((JsonVal)s).Token as JArray
-        ?? throw new RuntimeException($"Json.{what}: 这是 {((JsonVal)s).Token.Type}，不是数组", ErrorKind.Type);
+        ?? throw new RuntimeException(Messages.T("runtime.json.not_array", $"Json.{what}", ((JsonVal)s).Token.Type), ErrorKind.Type);
 
     internal static int InRange(RuntimeValue s, int i, string what)
     {

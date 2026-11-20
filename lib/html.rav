@@ -19,7 +19,7 @@ readonly private RawNode := (s: string) => { {"kind"-> "raw" "text"-> s}; }
 
 readonly private KidsOf := (kids: object) => {
     (kids : Option) {
-        (kids.IsNone ()) { []; } { KidsOf (kids.Value ()); }
+        (kids.IsNone ()) { []; } { KidsOf (kids.Value); }
     } {
         (kids : void) { []; } {
             kids : list { kids; } { [kids]; }
@@ -95,7 +95,7 @@ readonly Render := (n: object) => {
             } {
 
                 (x : Option) {
-                    (x.IsNone ()) { 0; } { out += (TextEscape (string (x.Value ()))); }
+                    (x.IsNone ()) { 0; } { out += (TextEscape (string (x.Value))); }
                 } {
                     ((x : void) || (x == "")) { 0; } {
                         out += (TextEscape (string x));
@@ -178,7 +178,7 @@ readonly Pretty := (n: object) => {
                 }
             } {
                 (x : Option) {
-                    (x.IsNone ()) { 0; } { out += (TextEscape (string (x.Value ()))); }
+                    (x.IsNone ()) { 0; } { out += (TextEscape (string (x.Value))); }
                 } {
                     ((x : void) || (x == "")) { 0; } {
                         out += (TextEscape (string x));

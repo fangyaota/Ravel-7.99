@@ -29,7 +29,7 @@ internal static class JsonMembers
         var key = BuiltinClasses.TextOf(arg, "Json.Get 的键");
         return ((JsonVal)self).Token is JObject o && o.TryGetValue(key, out var child)
             ? new JsonVal(child)
-            : throw new RuntimeException($"Json.Get: 没有这个键 '{key}'（对象里有 {BuiltinClasses.KeysOf((JsonVal)self).Count} 个键）", ErrorKind.Key);
+            : throw new RuntimeException(Messages.T("runtime.json.get_key_missing", key, BuiltinClasses.KeysOf((JsonVal)self).Count), ErrorKind.Key);
     }
 
     [ClassMethod("GetOr")]
@@ -49,7 +49,7 @@ internal static class JsonMembers
             throw new RuntimeException(Messages.T("runtime.shared.slice_needs_range", arg.Type), ErrorKind.Argument);
 
         var arr = ((JsonVal)self).Token as JArray
-            ?? throw new RuntimeException($"Json.Slice: 这是 {((JsonVal)self).Token.Type}，不是数组", ErrorKind.Type);
+            ?? throw new RuntimeException(Messages.T("runtime.json.not_array", "Json.Slice", ((JsonVal)self).Token.Type), ErrorKind.Type);
         var (from, to, reverse) = StringMembers.SliceBounds(rng, arr.Count, "Json.Slice");
         IEnumerable<JToken> items = arr.Skip(from).Take(to - from);
         if (reverse) items = items.Reverse();
@@ -66,7 +66,7 @@ internal static class JsonMembers
 
         var i = BuiltinClasses.IntArg(arg, "Json.At");
         var arr = ((JsonVal)self).Token as JArray
-            ?? throw new RuntimeException($"Json.At: 这是 {((JsonVal)self).Token.Type}，不是数组", ErrorKind.Type);
+            ?? throw new RuntimeException(Messages.T("runtime.json.not_array", "Json.At", ((JsonVal)self).Token.Type), ErrorKind.Type);
         if (i < 0 || i >= arr.Count)
             throw new RuntimeException(Messages.T("runtime.json.at_index_out_of_range",i), ErrorKind.Index);
         return new JsonVal(arr[i]);
@@ -77,7 +77,7 @@ internal static class JsonMembers
     {
         JObject o => o.Count,
         JArray a => a.Count,
-        var t => throw new RuntimeException($"Json.Count: 这是 {t.Type}，没有「个数」", ErrorKind.Type),
+        var t => throw new RuntimeException(Messages.T("runtime.json.count_not_applicable", t.Type), ErrorKind.Type),
     });
 
     [ClassMethod("Keys")]

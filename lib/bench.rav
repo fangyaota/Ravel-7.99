@@ -1,0 +1,38 @@
+# 墙钟计时。引擎只给 System.NowMs(毫秒),这里只做最薄的一层。
+# 外部 time 命令不适合:dotnet 启动本身约 0.4 秒,常比被测代码还长。
+# 毫秒粒度:微秒级的函数请把"跑 N 次"包成一个闭包再测。
+ravel "Bench"
+
+Elapsed := (f: function) => {
+    t0 := System.NowMs ()
+    f ()
+    t1 := System.NowMs ()
+    t1 - t0
+}
+
+Bench := (n: int f: function) => {
+    f ()
+    total := 0
+    best := 0
+    i := 0
+    while { i < n; } {
+        d := Elapsed f
+        total += d
+        (i == 0) { best = d; } { (d < best) { best = d; } { (); } }
+        i += 1
+    }
+    {"runs" -> n "total" -> total "min" -> best "avg" -> ((real total) / (real n))}
+}
+
+BenchEach := (n: int xs: list f: function) => {
+    xs.Map ((x) => { Bench n (() => { f x; }); }) |> .ToList ()
+}
+
+Show := (r: object) => {
+    runs := r.Get "runs"
+    total := r.Get "total"
+    best := r.Get "min"
+    avg := r.Get "avg"
+    print ((((string runs) + " 次: 共 ") + (string total)) + " ms")
+    print ((((string best) + " ms 最快, 平均 ") + (string avg)) + " ms")
+}

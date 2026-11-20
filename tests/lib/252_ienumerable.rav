@@ -35,7 +35,7 @@ print seen
 
 # 要"可能没有"的那两条:交给 Option,别去 try 里接 First/Find 那句错
 tf := G.TryFirst ()
-print (tf.Value ())
+print (tf.Value)
 tn := G.TryFind ((x: int) => { x > 9; })
 print (tn.IsNone ())
 print (tn.ToList ())

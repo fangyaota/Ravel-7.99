@@ -8,12 +8,13 @@ internal sealed class PairMembers : SequenceMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(PairMembers), ObjectMembers.Set);
 
-    // `p.Key ()` / `p.Value ()` —— 与 `p.At 0` / `p.At 1` 同义,
+    // `p.Key` / `p.Value` —— 与 `p.At 0` / `p.At 1` 同义,
     // 但把"我读的就是一对"写在名字上,不用记哪一格是键。
-    [ClassMethod("Key")]
+    // 和 `Option.Value` 一样是只读的 `by` 槽:读走 getter,写不进来。
+    [ClassProperty("Key", ReadOnly = true)]
     private static RuntimeValue Key(RuntimeValue self) => ((PairVal)self).Key;
 
-    [ClassMethod("Value")]
+    [ClassProperty("Value", ReadOnly = true)]
     private static RuntimeValue Value(RuntimeValue self) => ((PairVal)self).Value;
 
     // `At` 只认 0 / 1。给出 `()` 来顶"没有第三格"会让 `[a b c] := p` 变成

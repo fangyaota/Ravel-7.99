@@ -28,7 +28,7 @@ readonly Option ::= class {
     } (v) => {
         throw (ValueError "Option.Value是只读的");
     }
-    
+
     ValueOr := (d: object) => { Has { Inner; } { d; } }
 
     OrElse := (other: Option) => { Has { this; } { other; } }
@@ -47,6 +47,8 @@ readonly Option ::= class {
     At := (k: int) => {
         (Has && (k == 0)) { Inner; } { throw (IndexError ("At: 元素不够（一共 " + (string (Count ())) + " 个）")); }
     }
+    
+    ToString := () => { Has { ("Some(" + (string Inner) + ")"); } { "None"; } }
 
     init = (has: bool v: object) => {
         Has = has

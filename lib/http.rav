@@ -214,9 +214,9 @@ readonly Url ::= class {
 
     Probe := () => {
         h := try { Some (Http.Head Link); } (e: Exception) => { None; }
-        ((h.IsNone ()) || ((h.Value ()).status == 405) || ((h.Value ()).status == 501)) {
+        ((h.IsNone ()) || ((h.Value).status == 405) || ((h.Value).status == 501)) {
             Http.Get Link;
-        } { h.Value (); }
+        } { h.Value; }
     }
 }
 

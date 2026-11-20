@@ -129,7 +129,7 @@ readonly IEnumerable ::= interface IMonad {
             !(p : pair) {
                 throw (Exception ("ToDict 要的是一个 pair（键 -> 值），得到 " + (string (typeof p))))
             } { 0; }
-            out[p.Key ()] = (p.Value ());
+            out[p.Key] = p.Value;
         }
         out
     }
@@ -174,7 +174,7 @@ readonly IEnumerable ::= interface IMonad {
     internal First := () => {
         o := SeekIn instance (x: object) => { true; }
         o.IsSome () { 0; } { throw (IndexError "First: 元素不够（一共 0 个）"); }
-        o.Value ()
+        o.Value
     }
 
     internal TryFirst := () => { SeekIn instance (x: object) => { true; }; }
@@ -209,7 +209,7 @@ readonly IEnumerable ::= interface IMonad {
     internal Find := (p: function) => {
         o := SeekIn instance p
         assert (o.IsSome ()) "Find: 没有满足条件的元素"
-        o.Value ()
+        o.Value
     }
 
     internal TryFind := (p: function) => { SeekIn instance p; }
@@ -235,7 +235,7 @@ IList ::= interface IEnumerable {
     internal At := (k: int) => {
         i := 0
         o := SeekIn instance (x: object) => { mine := i; i += 1; mine == k; }
-        o.IsSome () { o.Value (); } { throw (IndexError ("At: 元素不够（一共 " + (string i) + " 个）")); }
+        o.IsSome () { o.Value; } { throw (IndexError ("At: 元素不够（一共 " + (string i) + " 个）")); }
     }
 }
 
@@ -269,7 +269,7 @@ readonly Enumerator ::= class {
     At := (k: int) => {
         i := 0
         o := SeekIn this (x: object) => { mine := i; i += 1; mine == k; }
-        o.IsSome () { o.Value (); } { throw (IndexError ("At: 元素不够（一共 " + (string i) + " 个）")); }
+        o.IsSome () { o.Value; } { throw (IndexError ("At: 元素不够（一共 " + (string i) + " 个）")); }
     }
     by Current := property (() => { Items.At Index; }) ((v: object) => { (); })
 }
@@ -335,7 +335,7 @@ impl (IMonad Option {;})
 impl (IEnumerable Option {
     GetEnumerator = () => {
         instance.IsSome () {
-            v := instance.Value ()
+            v := instance.Value
             Enumerator [v];
         } {
             Enumerator [];

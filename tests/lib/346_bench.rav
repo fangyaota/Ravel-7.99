@@ -1,0 +1,20 @@
+# bench:墙钟计时。只验形状与顺序关系,毫秒数不写死。
+
+r := Bench.Bench 3 (() => { i := 0; while { i < 100; } { i += 1; } })
+print (r.Get "runs")
+print ((r.Get "total") >= 0)
+print ((r.Get "min") <= (r.Get "avg"))
+
+print ((Bench.Elapsed (() => { System.Sleep 5; })) >= 4)
+
+rs := Bench.BenchEach 2 [1 2 3] ((x) => { x * 2; })
+print (rs.Count ())
+print ((rs.Map ((o) => { o.Get "runs"; }) |> .ToList ()))
+
+# --- expected ---
+# 3
+# true
+# true
+# true
+# 3
+# [2 2 2]

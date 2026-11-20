@@ -134,6 +134,21 @@ P ::= class { n: int = 3; s: string = "看" }
 print "${n} ${s}"
 
 print ((try { eval "b == 2 := 5"; } (e: Exception) => { "1: " + e.Message; }))
+ravel "m37"
+amp -> amq := pair "a" 1
+print [amp amq]
+(amp2 -> amq2) := pair "b" 2
+print [amp2 amq2]
+plusp := (ap -> aq) => { ap + aq; }
+print (plusp (pair 2 3))
+print ([ay * 10 for ax -> ay in ({"x" -> 1 "y" -> 2}.Entries ())])
+left1 -> mid1 -> right1 := pair 4 (pair 5 6)
+print [left1 mid1 right1]
+amp3 := 0
+amq3 := 0
+amp3 -> amq3 = pair 7 8
+print [amp3 amq3]
+print ((try { (am4 -> 9) := pair 1 2; } (e: Exception) => { e.Message; }))
 ravel ""
 
 # --- expected ---
@@ -193,3 +208,10 @@ ravel ""
 # 不匹配
 # 3 看
 # 1: 'b' 这一格的条件没过 —— 这一支不收这个值
+# [a 1]
+# [b 2]
+# 5
+# [10 20]
+# [4 5 6]
+# [7 8]
+# 这一格要的是 9，得到 2

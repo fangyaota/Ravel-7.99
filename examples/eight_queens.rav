@@ -1,5 +1,5 @@
 # 八皇后:每行选一列,行与行之间用 `require` 剪枝。
-# 选、剪、回溯三件事全由 `amb` 负责 —— 这里没有手写循环,也没有手写撤销。
+# 选、剪、回溯三件事全由 `Amb` 负责 —— 这里没有手写循环,也没有手写撤销。
 
 n := 8
 cols := ([1..n]).ToList ()
@@ -22,14 +22,14 @@ place := (left: int chosen: list) => {
     (left == 0) {
         chosen
     } {
-        c := amb cols
-        require (safe c chosen)
+        c := Amb.Amb cols
+        Amb.Require (safe c chosen)
         place (left - 1) ([c].Concat chosen)
     }
 }
 
-first := one (() => { place n []; })
+first := Amb.One (() => { place n []; })
 print ("一个解: " + (string first))
 
-every := all (() => { place n []; })
+every := Amb.All (() => { place n []; })
 print ("解的个数: " + (string (every.Count ())))

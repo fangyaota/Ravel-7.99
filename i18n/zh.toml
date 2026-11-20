@@ -146,10 +146,16 @@ path_is_directory = "{1} 为目录，并非文件"
 
 [runtime.json]
 at_index_out_of_range = "Json.At 索引 {0} 超出范围"
+count_not_applicable = "Json.Count 无法用于 {0}，此处要求对象或数组"
+extract_unknown_integer = "Json.Extract: 认不出的整数 {0}"
+extract_unsupported = "Json.Extract: {0} 无法转换为 Ravel 值"
+get_key_missing = "Json.Get 找不到键 {0}，对象共 {1} 个键"
 nesting_too_deep = "Json 嵌套层数超出 {0}"
+not_array = "{0} 要求数组，得到 {1}"
+not_object = "{0} 要求对象，得到 {1}"
 parse_error = "Json 第 {0} 行第 {1} 列无法解析"
 trailing_content = "Json 首个值之后存在多余内容"
-
+value_not_representable = "Json: {0} 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()"
 [runtime.list]
 index_needs_int = "{0} 要求 int 实参"
 

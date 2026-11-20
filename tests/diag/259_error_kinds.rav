@@ -41,7 +41,7 @@ print (try { nope; } handle)
 
 # ── 库那一半也照着这一族对齐(不然同一个"取不到"两处两个类)──
 print (probe () => { [].First (); })
-print (probe () => { (None.Value ()); })
+print (probe () => { (None.Value); })
 
 # ── 那一族都还是 Exception:老的写法一个都没坏 ──
 print (probe () => { 1 + "a"; })                    # 上面已经证明接了
@@ -69,7 +69,7 @@ print (probe () => { throw (TypeError "手工抛的"); })     # 手工抛的也�
 # TypeError / Key: Object 没有默认的键（只有按值比的那些有：数 / 串 / 字符 / 布尔 / `()`）。要拿它当键，就在类里写一条 Key，交回一个值类型的键
 # ZeroDivisionError / 分数的分母不能为零
 # IndexError / s.At：索引 9 超出范围，长度为 3
-# KeyError / Json.Get: 没有这个键 'k'（对象里有 0 个键）
+# KeyError / Json.Get 找不到键 k，对象共 0 个键
 # 类型错: 运算符 '+' 不支持 String 操作数
 # 别的: 未定义的变量 'nope'
 # IndexError / First：序列为空

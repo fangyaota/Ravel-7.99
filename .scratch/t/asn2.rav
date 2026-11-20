@@ -1,0 +1,24 @@
+a := 0
+[1 2].Foreach ((x: int) => { a = 99; })
+print ("lambda 里直接 = : " + (string a))
+
+b := 0
+[1 2].Foreach ((x: int) => { (x == 2) { b = 99; } })
+print ("lambda 里 cond 块里 = : " + (string b))
+
+c := 0
+[1 2].Foreach ((x: int) => { (x == 2) { c += 99; } })
+print ("lambda 里 cond 块里 += : " + (string c))
+
+d := 0
+[1 2].Foreach ((x: int) => { e := 5; d = e; })
+print ("lambda 里先 := 再 = : " + (string d))
+
+f := 0
+g := () => { f = 7; }
+g ()
+print ("普通函数里 = : " + (string f))
+
+h := 0
+(true) { h = 3; } { (); }
+print ("顶层 cond 块里 = : " + (string h))

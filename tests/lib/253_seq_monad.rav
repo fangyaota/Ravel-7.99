@@ -59,15 +59,15 @@ print (Seqs.Gather rhs)
 
 # ---- monad 三律:Option(同一个形状,另一族)----
 half := (x: int) => { (x % 2) == 0 { Some (x / 2); } { None; } }
-print (((Some 8).Bind half).Value ())
+print (((Some 8).Bind half).Value)
 l2 := (Some 8).Bind half
 print (Seqs.Gather (l2.ToList ()))
 print (Seqs.Gather ((half 8).ToList ()))
 rightId := (Some 5).Bind Some
-print (rightId.Value ())
-print ((((Some 16).Bind half).Bind half).Value ())
+print (rightId.Value)
+print ((((Some 16).Bind half).Bind half).Value)
 r2 := (Some 16).Bind ((x: int) => { (half x).Bind half; })
-print (r2.Value ())
+print (r2.Value)
 print (((None).Bind half).IsNone ())
 
 # ---- Option 本身就是一串:0 个或 1 个 ----
@@ -91,18 +91,18 @@ kept := (Some 5).Where ((x: int) => { x > 9; })
 print (kept.IsNone ())
 mapped := (Some 5).Map ((x: int) => { x + 1; })
 print (typeof mapped)
-print (mapped.Value ())
+print (mapped.Value)
 inner := do {
     n :< Some 5
     Some (n * 2);
 }
 print (typeof inner)
-print (inner.Value ())
+print (inner.Value)
 
 # ---- 反过来:序列 → Option ----
 # 要"可能没有"就用这两条,别去 try 里接 First / Find 那句错
 t1 := [1 2 3].TryFirst ()
-print (t1.Value ())
+print (t1.Value)
 t2 := [].TryFirst ()
 print (t2.IsNone ())
 t3 := [1 2 3].TryFind ((x: int) => { x > 2; })

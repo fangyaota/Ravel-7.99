@@ -1,0 +1,14 @@
+b := 0
+[1 2].Foreach ((x: int) => {
+    (x == 2) {
+        b = 99;
+        print ("块里: " + (string b))
+    }
+})
+print ("块外: " + (string b))
+
+[1 2].Foreach ((x: int) => {
+    bb := 0
+    (x == 2) { bb = 42; }
+    print ("lambda 内定义、块里改: " + (string bb))
+})

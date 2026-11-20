@@ -420,6 +420,21 @@ public partial class Parser
 
     private bool LooksLikePatternDestructure()
     {
+        // `k -> v := e`：不带括号的箭头模式，后面跟 `:=` / `=` 才算解构
+        if (Peek().Type == TokenType.Identifier && TypeAt(1) == TokenType.DictArrow)
+        {
+            var arrowDepth = 0;
+            for (var i = 2; ; i++)
+            {
+                var t = TypeAt(i);
+                if (t is TokenType.EndOfFile or TokenType.Newline) return false;
+                if (t is TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace) arrowDepth++;
+                else if (t is TokenType.RightParen or TokenType.RightBracket or TokenType.RightBrace) arrowDepth--;
+                else if (arrowDepth == 0 && t is TokenType.ColonEqual or TokenType.Equal) return true;
+                else if (arrowDepth < 0) return false;
+            }
+        }
+
         if (Peek().Type is not (TokenType.LeftBracket or TokenType.LeftBrace or TokenType.LeftParen))
             return false;
 
@@ -517,6 +532,7 @@ public partial class Parser
         || Check(TokenType.ColonEqual)             // `p := 子模式`
         || Check(TokenType.Equal)                  // `{新名 = 成员名}`
         || Check(TokenType.PipeInto)               // '|>' 归 ParsePattern
+        || Check(TokenType.DictArrow)             // `k -> v` 归 ParsePattern
         || Check(TokenType.Number) || Check(TokenType.String)   // 字面量的下一格
         || Check(TokenType.LeftParen)              // `()` 是下一格的分组
         || Check(TokenType.Newline) || IsAtEnd();
@@ -596,6 +612,14 @@ public partial class Parser
 
     private int _patternDepth;
 
+    // `a -> b -> c` 右结合：一层只吃一格，右边再走一遍
+    private Pattern ParseArrowChain()
+    {
+        var left = ParsePatternBare();
+        if (!Match(TokenType.DictArrow)) return left;
+        return new ListPattern([left, ParseArrowChain()]) { Line = left.Line, Column = left.Column };
+    }
+
     private Pattern ParsePatternHere()
     {
         // 每一格也能写修饰符，和外层叠加
@@ -603,6 +627,9 @@ public partial class Parser
 
         var p = ParsePatternBare();
         if (attrs is not null) p = p with { Attrs = attrs };
+        // `k -> v` 就是 `[k v]`：两格列表模式。右边自己还能再写 `->`（右结合）
+        if (Match(TokenType.DictArrow))
+            p = new ListPattern([p, ParseArrowChain()]) { Line = p.Line, Column = p.Column };
         if (Match(TokenType.Colon))
             p = p with { Type = ParseTypeAnnotation(), IgnoreType = _ignoreTypes };
         else if (_ignoreTypes)

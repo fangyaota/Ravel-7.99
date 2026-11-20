@@ -348,7 +348,7 @@ ravel "240_cmd"
 # **非零退出码不是错误** —— 程序失败是常事,原样放在 `code` 里,自己判断;真正起不来进程才报错。
 # (输出按"先试 UTF-8、不合法退回控制台编码"解 —— git/python 吐 UTF-8,`dir` 那类走控制台那套。)
 
-r := cmd "echo 你好"
+r := cmd "echo hi"
 print (r.Get "code")
 print ((r.Get "out").Trim ())               # 尾部换行自己 Trim 掉
 
@@ -464,7 +464,7 @@ ravel ""
 # false
 # end
 # 0
-# 你好
+# hi
 # 3
 # oops
 # 4

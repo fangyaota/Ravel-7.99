@@ -4,7 +4,7 @@
 #
 # 写法上注意两处括号(都是柯里化那套规则的正常结果):
 #   1) `(Some 5).Map …` —— 紧邻的参数位置上 `Some 5.Map` 会被读成 `Some (5.Map)`
-#   2) `((Some 5).Map f).Value ()` —— 不给 Map 的结果套括号,`.Value` 会贴到 f 上
+#   2) `((Some 5).Map f).Value` —— 不给 Map 的结果套括号,`.Value` 会贴到 f 上
 
 # 两种情况的类型相同,`is` 分不出来;问有没有值用 IsSome ()
 print ((Some 5) : Option)
@@ -16,17 +16,17 @@ print ((Some 5) == None)
 print (typeof None)
 
 # 解包
-print ((Some 5).Value ())
+print ((Some 5).Value)
 print ((Some 5).ValueOr 0)
 print (None.ValueOr 0)
-try { None.Value (); } (e: Exception) => { print ("E: " + string e); }
+try { None.Value; } (e: Exception) => { print ("E: " + string e); }
 
 # 没有值就换一个
-print ((None.OrElse (Some 9)).Value ())
-print (((Some 1).OrElse (Some 9)).Value ())
+print ((None.OrElse (Some 9)).Value)
+print (((Some 1).OrElse (Some 9)).Value)
 
 # Map:包着装换过的值;None 上那个函数根本不会被调
-print (((Some 5).Map ((x: int) => { x * 2; })).Value ())
+print (((Some 5).Map ((x: int) => { x * 2; })).Value)
 print (((None.Map ((x: int) => { x * 2; }))).IsSome ())
 MapCalls := 0
 bump := (x: int) => { MapCalls += 1; x + 1; }
@@ -35,9 +35,9 @@ print ("映射函数被调了 " + (string (MapCalls)) + " 次")
 
 # Bind:把 f 的结果**摊平**接上(f 自己回一个 Option),所以链起来不会套娃
 half := (x: int) => { x % 2 == 0 { Some (x / 2); } { None; } }
-print (((Some 8).Bind half).Value ())
+print (((Some 8).Bind half).Value)
 print (((Some 7).Bind half).IsSome ())
-print ((((Some 8).Bind half).Bind half).Value ())
+print ((((Some 8).Bind half).Bind half).Value)
 print ((((Some 7).Bind half).Bind half).IsSome ())
 
 # Where 过滤,不满足就变成 None —— 而且就是**共用那个 None**(所以和它相等)
@@ -52,7 +52,7 @@ print (None.Exists ((x: int) => { true; }))
 # 串起来:中间落空一次,后面全短路(那个除法根本不会被求值)
 safeDiv := (a: int b: int) => { b == 0 { None; } { Some (a / b); } }
 ok := (Some 100).Bind (safeDiv 100)
-print ((ok.Bind (safeDiv 10)).Value ())
+print ((ok.Bind (safeDiv 10)).Value)
 print ((((Some 100).Bind (safeDiv 0)).Bind (safeDiv 10)).IsSome ())
 
 # ═══ 209_do(并入) ═══
@@ -65,14 +65,14 @@ ravel "209_do"
 # 所以它没有任何运行时支持:链是解析期就地长出来的,`:<` 只是那个"把这个值绑个名字"的记号。
 
 # 一条绑定 + 一个结果(单行写就得用 `;` 收尾,和普通块一样)
-print (do { v :< Some 10; Some (v * 2); }.Value ())
+print (do { v :< Some 10; Some (v * 2); }.Value)
 
 # 两条绑定:后一条用的是前一条取出来的值
 print (do {
     x :< Some 3
     y :< Some 4
     Some (x + y)
-}.Value ())
+}.Value)
 
 # 中间落空 -> 后面全不算(那些函数一次都不会被调)
 Calls := 0
@@ -91,24 +91,24 @@ print (do {
     y := x * 2
     y += 1
     Some y
-}.Value ())
+}.Value)
 
 # 取出来的值可以是任何东西
-print (do { s :< Some "hi"; Some (s + "!"); }.Value ())
+print (do { s :< Some "hi"; Some (s + "!"); }.Value)
 
 # 上个 do 的结果本身还能接着绑(摊平:不会套成 Some (Some …))
 print (do {
     inner :< Some (Some 7)
     v :< inner
     Some (v + 1)
-}.Value ())
+}.Value)
 
 # 落在 None 上就直接短路 —— 连最后一个 Some 都不构造,拿到的就是共用那个 None
 print (do { x :< None; Some (x + 1); } == None)
 
 # 外面套一层:do 只是个表达式,当参数、当返回值都行
 pick := (b: bool) => { b { do { x :< Some 1; Some x; }; } { None; } }
-print ((pick true).Value ())
+print ((pick true).Value)
 print ((pick false).IsSome ())
 
 # `:<` 是词法里的一个 token,所以 `x < -1`(小于负一)一点不受影响
@@ -117,7 +117,7 @@ print (-1 < 5)
 
 # 前面先有普通语句(不是 `:<`):它和后面那串在**这儿**顺序跑,整块的值仍是 Bind 的结果。
 # 从前这条会交出一枚 Block:`do { y := 10; Some 2 }` 到手的是 `<block>`,连 `do { 1 }` 都是。
-print (do { base := 10; x :< Some 2; Some (base + x) }.Value ())
+print (do { base := 10; x :< Some 2; Some (base + x) }.Value)
 # 一条绑定都没有:整块就是"在这儿顺序执行的块",值是最后一句
 print (do { a := 3; a * 2 })
 
@@ -211,7 +211,7 @@ print (5 : IMonad)
 # 通用函数:只要求"是这个形状",同一个 monad 自己往下接
 Chain := (m: IMonad f: function) => { m.Bind f; }
 # (外面那层括号不能省：`.` 比并列的调用绑得紧，不括就变成"给 lambda 取成员")
-print ((Chain (Some 3) ((v: object) => { Some (v + 1); })).Value ())
+print ((Chain (Some 3) ((v: object) => { Some (v + 1); })).Value)
 print ((Chain (IoMonad.Action (() => { 41; })) ((v: object) => { IoMonad.Action (() => { v + 1; }); })).Perform ())
 
 # 5) 组合子：Then / Discard / Attempt / Catch / Sequence / When / Unless
@@ -252,7 +252,7 @@ ravel ""
 # 1
 # 10
 # false
-# Option { Has = false, Inner = () }
+# Option { Has = false, Inner = (), Value = Property {...} }
 # 映射函数被调了 0 次
 # 4
 # false
@@ -315,7 +315,7 @@ ravel ""
 # [a b]
 # ()
 # [a b a]
-# Option { Has = true, Inner = 1 }
+# Option { Has = true, Inner = 1, Value = Property {...} }
 # false
 # 接住 boom
 # ()

@@ -284,6 +284,14 @@ public partial class Parser
             ParseTypedParam(@params, pName, attrs);
         else if (Check(TokenType.Identifier) || Check(TokenType.RightParen) || StartsParamGroup(0))
             ParseUntypedParam(@params, pName, attrs);
+        else if (Check(TokenType.DictArrow))
+        {
+            // `(k -> v)` 是模式参数（两格解构），与 `([k v])` 同一条路
+            _pos = saveAt;
+            ParsePatternParam(@params, attrs, at);
+            SkipNewlines();
+            return !StartsParam();
+        }
         else
         {
             guard = ParseGuardParam(@params, at, saveAt, attrs);

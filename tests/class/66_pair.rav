@@ -2,8 +2,8 @@
 ravel "66_pair"
 p := pair 1 "a"
 print p
-print (p.Key ())
-print (p.Value ())
+print (p.Key)
+print (p.Value)
 print (p.At 0)
 print (p.At 1)
 print (p.Count ())
@@ -25,7 +25,7 @@ dm := {"a" -> 1 "b" -> 2}
 print (dm.Contains (pair "a" 1))
 print (dm.Contains (pair "a" 2))
 print (1 -> 2)
-print ((1 -> 2).Key ())
+print ((1 -> 2).Key)
 print ((1 -> 2 -> 3))
 print (((1 -> 2) -> 3))
 print ([1 -> 1])

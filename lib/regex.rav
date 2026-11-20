@@ -49,7 +49,7 @@ readonly private RegexPattern ::= class {
     Match := (text: string) => {
         o := this.TryMatch text
         assert (o.IsSome ()) ("Match: 没有匹配 —— 模式 " + Pattern)
-        o.Value ()
+        o.Value
     }
 
     FindAll := (text: string) => {
