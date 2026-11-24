@@ -72,6 +72,7 @@ print ({"a" -> 1 "b" -> 2} - {"b" -> 0})
 | `ToList ()`、`ToSet ()`、`ToDict ()` | 换容器 |
 | `Distinct ()`、`Take n`、`Skip n`、`Concat ys` | 去重、取前 n、跳过前 n、接上 |
 | `Join sep`、`Sum ()`、`Min ()`、`Max ()` | 拼接文本、求和、最小、最大 |
+| `Flatten ()`、`Chunk n`、`Zip ys`、`Group f`、`Frequency ()` | 摊平、切块、配对、分组、计数 |
 
 ```ravel
 nums := [1 2 2 3]
@@ -80,7 +81,6 @@ print (nums.IsEmpty ())
 print (nums.Contains 3)
 nums.Foreach ((x) => { print x; })
 print (nums.Map ((x) => { x * 2; }))
-print (typeof (nums.Map ((x) => { x * 2; })))
 print (nums.Where ((x) => { x > 1; }))
 print (nums.Fold 0 ((a x) => { a + x; }))
 print ([3 1 2].SortBy ((x) => { x; }))
@@ -105,7 +105,6 @@ true
 2
 3
 [2 4 4 6]
-List
 [2 2 3]
 8
 [1 2 3]
@@ -122,6 +121,8 @@ List
 ```
 
 坑：`Map` 在 list 上交回急 list；`ToDict` 需要 pair。
+
+后五个当场交回 list / dict；`Group` 的键按字典口径比，组内保持原顺序。
 
 ## 7.4 推导式
 
@@ -242,8 +243,6 @@ object
 {"a":1,"b":[1,2],"c":3}
 ```
 
-普通值也能包：`Json {"a" -> 1}`、`Json [1 2]`、`Json 5`、`Json ()`。
-
-读：`Kind ()` 给 `object`/`array`/`number`/`string`/`bool`/`null`；`Get 键`、`GetOr 键 默认`、`At 下标`、`Count ()`、`Keys ()`、`IsNull ()`；`Extract ()` 换回普通值，对象变字典、数组变列表。写：`Set 键 值`、`SetAt 下标 值`、`Add 值`、`Remove 键`、`RemoveAt 下标`。
+读：`Kind ()`、`Get 键`、`GetOr 键 默认`、`At 下标`、`Count ()`、`Keys ()`、`IsNull ()`；`Extract ()` 换回普通值（对象变字典、数组变列表）。写：`Set 键 值`、`SetAt 下标 值`、`Add 值`、`Remove 键`、`RemoveAt 下标`。
 
 坑：`Get` 缺键直接抛错，容错用 `GetOr`；默认值要给普通值，包成 Json 会报错。

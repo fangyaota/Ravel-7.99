@@ -89,6 +89,66 @@ readonly IEnumerable ::= interface IMonad {
         }
     }
 
+    internal Flatten := () => {
+        out := []
+        instance.Foreach (xs: object) => {
+            !(xs : IEnumerable) {
+                throw (Exception ("Flatten 要的是一串序列，得到 " + (string (typeof xs))))
+            } { 0; }
+            xs.Foreach (x: object) => { out.Add x; }
+        }
+        out
+    }
+
+    internal Chunk := (n: int) => {
+        assert (n >= 1) ("Chunk 的每组个数至少是 1，得到 " + string n)
+        out := []
+        cur := []
+        instance.Foreach (x: object) => {
+            cur.Add x
+
+            (cur.Count ()) == n { out.Add cur; cur = []; } { 0; }
+        }
+        (cur.Count ()) > 0 { out.Add cur; } { 0; }
+        out
+    }
+
+    internal Zip := (other: IEnumerable) => {
+        out := []
+        left := instance.GetEnumerator ()
+        right := other.GetEnumerator ()
+        running := true
+
+        while { running; } {
+            running = (left.HasNext ()) && (right.HasNext ())
+
+            running {
+                left.MoveNext ()
+                right.MoveNext ()
+                out.Add [left.Current right.Current]
+            } { 0; }
+        }
+        out
+    }
+
+    internal Group := (key: function) => {
+        out := {->}
+        instance.Foreach (x: object) => {
+            k := key x
+
+            out.ContainsKey k { (out.Get k).Add x; } { out.Set k [x]; }
+        }
+        out
+    }
+
+    internal Frequency := () => {
+        out := {->}
+        instance.Foreach (x: object) => {
+            out.ContainsKey x { out.Set x ((out.Get x) + 1); } { out.Set x 1; }
+        }
+        out
+    }
+
     internal Distinct := () => {
         Generator (y: function) => {
             xs := instance.ToList ()

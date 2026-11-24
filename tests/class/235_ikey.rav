@@ -96,8 +96,8 @@ print (e.Count ())
 f := Enumerator [1 2 3 4 5]
 print (f.First ())
 print (f.Current)
-print (Seqs.Gather (f.Take 2))
-print (Seqs.Gather (f.Map ((x: int) => { x + 1; })))
+print (((f.Take 2)).ToList ())
+print (((f.Map ((x: int) => { x + 1; }))).ToList ())
 print (f.ToList ())
 print (f.IsEmpty ())
 g := Enumerator [7 8 9]
@@ -106,7 +106,7 @@ print (g.Count ())
 G := Generator (y: function) => { y 1; y 2; y 3; }
 c := G.GetEnumerator ()
 print (c : IEnumerable)
-print (Seqs.Gather (c.Take 2))
+print (((c.Take 2)).ToList ())
 print (c.ToList ())
 print "end"
 ravel ""

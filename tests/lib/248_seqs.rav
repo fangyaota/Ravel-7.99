@@ -1,50 +1,53 @@
-# `Seqs` —— 集合上再补几件:摊平 / 切块 / 拉链 / 分组 / 计数。
-# 全对着 `IEnumerable` 写,所以 list / set / dict / string / `Generator` 一视同仁;
-# 交回的是**当场算好的** list / dict(要惰性就用 `Generator`)。
+# 序列方法:摊平 / 切块 / 配对 / 分组 / 计数,都挂在 `IEnumerable` 上。
+# list / set / dict / string / `Generator` 一视同仁;交回的是当场算好的 list / dict。
 
 # 摊平一层
-print (Seqs.Flatten [[1 2] [3] [] [4 5]])
-print (Seqs.Flatten [{1 2} [3]])
-print (Seqs.Flatten [])
+print ([[1 2] [3] [] [4 5]].Flatten ())
+print ([{1 2} [3]].Flatten ())
+print ([].Flatten ())
 
 # 切块:最后一组可能短一点;n 至少是 1
-print (Seqs.Chunk [1 2 3 4 5] 2)
-print (Seqs.Chunk [1 2 3 4] 2)
-print (Seqs.Chunk [1 2 3] 5)
-print (Seqs.Chunk [] 2)
-try { Seqs.Chunk [1 2] 0; } (e: Exception) => { print ("1: " + string e); }
+print ([1 2 3 4 5].Chunk 2)
+print ([1 2 3 4].Chunk 2)
+print ([1 2 3].Chunk 5)
+print ([].Chunk 2)
+try { [1 2].Chunk 0; } (e: Exception) => { print ("1: " + string e); }
 
-# 切出来的每一摞是**各自独立**的(不是同一个 list 反复用)
-cs := Seqs.Chunk [1 2 3 4] 2
+# 切出来的每一摞是各自独立的(不是同一个 list 反复用)
+cs := [1 2 3 4].Chunk 2
 (cs.At 0).Add 99
 print cs
 print (cs.At 1)
 
-# 拉链:两边各取一个配成一对,到短的那边为止
-print (Seqs.Zip [1 2 3] ["a" "b"])
-print (Seqs.Zip ["x"] [1 2 3])
-print (Seqs.Zip [] [1])
-print ((Seqs.Zip [1 2] ["a" "b"]).At 0)
+# 配对:两边各取一个,到短的那边为止
+print ([1 2 3].Zip ["a" "b"])
+print (["x"].Zip [1 2 3])
+print ([].Zip [1])
+print (([1 2].Zip ["a" "b"]).At 0)
 
-# 分组:键是 `key` 结果规范化(`.Key ()`)之后的值;每组保持原顺序;键的先后 = 第一次出现
-print (Seqs.Group [1 2 3 4 5] ((n: int) => { n % 2; }))
-print (Seqs.Group ["aa" "b" "cc" "d"] ((s: string) => { s.Length (); }))
-print (Seqs.Group [] ((x: object) => { 0; }))
+# 分组:键就是 `key` 的结果,按字典那套比;组内保持原顺序,键的先后 = 第一次出现
+print ([1 2 3 4 5].Group ((n: int) => { n % 2; }))
+print (["aa" "b" "cc" "d"].Group ((s: string) => { s.Length (); }))
+print ([].Group ((x: object) => { 0; }))
 
-# 计数;dict 的键那套规矩照旧:1 和 "1" 是两个键
-print (Seqs.Frequency ["a" "b" "a" "a" "b"])
-print (Seqs.Frequency [1 "1" 1])
-print (Seqs.Frequency [])
+# 计数:dict 的键那套规矩照旧,1 与 "1" 是两个键
+print (["a" "b" "a" "a" "b"].Frequency ())
+print ([1 "1" 1].Frequency ())
+print ([].Frequency ())
 
-# 对着 IEnumerable 写:生成器、字符串也吃
+# pair 是值类型、按内容比,所以直接当分组键
+print ([(pair 1 1) (pair 1 1) (pair 1 2)].Frequency ())
+
+# 生成器、字符串也是序列
 G := Generator (y: function) => { y 1; y 2; y 3; }
-print (Seqs.Flatten [G [4 5]])
-print (Seqs.Frequency G)
-print (Seqs.Chunk "abcd" 2)
-print (Seqs.Zip "ab" [1 2 3])
+print ([G [4 5]].Flatten ())
+print (G.Frequency ())
+print ("abcd".Chunk 2)
+print ("ab".Zip [1 2 3])
+print ("aab".Frequency ())
 
-# 不是 IEnumerable:参数注解当场拦下
-try { Seqs.Flatten 5; } (e: Exception) => { print ("2: " + string e); }
+# 摊平要求每一项都是序列
+try { [5 [1]].Flatten (); } (e: Exception) => { print ("2: " + string e); }
 print "end"
 # --- expected ---
 # [1 2 3 4 5]
@@ -67,9 +70,11 @@ print "end"
 # {a: 3 b: 2}
 # {1: 2 1: 1}
 # {->}
+# {1 -> 1: 2 1 -> 2: 1}
 # [1 2 3 4 5]
 # {1: 1 2: 1 3: 1}
 # [[a b] [c d]]
 # [[a 1] [b 2]]
-# 2: 参数 'xss' 需要 IEnumerable，得到 Integer
+# {a: 2 b: 1}
+# 2: Flatten 要的是一串序列，得到 Integer
 # end

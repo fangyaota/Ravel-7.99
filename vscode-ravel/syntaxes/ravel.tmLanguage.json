@@ -114,7 +114,7 @@
                 },
                 {
                     "comment": "标准库模块(`using \"xxx.rav\"` 之后是个全局名)",
-                    "match": "\\b(Math|Random|Regex|Time|Seqs|Keys|Sorting|Test|Types|Io|IoMonad|Ex|Expected|Match|Generator|DataClass|Args|Cmd|Env)\\b",
+                    "match": "\\b(Math|Random|Regex|Time|Keys|Sorting|Test|Types|Io|IoMonad|Ex|Expected|Match|Generator|DataClass|Args|Cmd|Env)\\b",
                     "name": "support.class.ravel"
                 },
                 {

@@ -1,9 +1,9 @@
 # `using` 的后缀可以省 —— **不歧义的时候**:
 #
-#     using "seqs"              ≡ using "seqs.rav"
+#     using "keys"              ≡ using "keys.rav"
 #     using "Ravel.Extensions"  ≡ using "plugins/Ravel.Extensions.dll"
 #
-# 库里那两种写法都有现成的可问(`seqs` 在 `lib/`、`Ravel.Extensions` 在 `plugins/`,
+# 库里那两种写法都有现成的可问(`keys` 在 `lib/`、`Ravel.Extensions` 在 `plugins/`,
 # 后者整套测试都在用 —— `lib/native.rav` 就那一行),这个用例专门钉**边角**:
 # "同一个写法落在两个搜索目录里"和"两种后缀撞车"这两种局面 lib/ 里造不出来,
 # 所以自己写几个文件、指 `ReferencesPath`(那个全局就是给这个用的)。

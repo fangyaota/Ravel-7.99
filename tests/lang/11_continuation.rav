@@ -47,7 +47,7 @@ try { Continuation 5; } (e: Exception) => { print ("4: " + string e); }
 try { Continuation (); } (e: Exception) => { print ("5: " + string e); }
 
 G := Generator (y: function) => { y 1; y 2; }
-print (Seqs.Gather G)
+print ((G).ToList ())
 cur := GeneratorCursor (() => { (); })
 print cur.NextFromProducer
 print ((cur.NextFromProducer) : Continuation)

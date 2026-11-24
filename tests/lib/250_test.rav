@@ -9,7 +9,7 @@ using "test.rav"
 
 # ── 过的(Check 顺便交回"过没过",当值能用)──
 print (Test.Check "1 加 1 是 2" { assert ((1 + 1) == 2) "不对"; })
-Test.Equal "摊平一层" (Seqs.Flatten [[1 2] [3]]) [1 2 3]
+Test.Equal "摊平一层" ([[1 2] [3]].Flatten ()) [1 2 3]
 Test.Equal "标量也吃" (2 + 2) 4
 Test.Equal "字符串也吃" ("a" + "b") "ab"
 Test.Fails "除零确实报错" { 1 / 0; }

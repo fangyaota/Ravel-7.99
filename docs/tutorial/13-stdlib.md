@@ -31,12 +31,11 @@ print (Math.Square 5)
 | --- | --- |
 | `iterator.rav` | `IEnumerable`、`IList`、`IMonad`、`Enumerator`、`Generator` 的默认实现 |
 | `generator.rav` | 惰性序列 `Generator` 与 `Yield` |
-| `seqs.rav` | 高阶函数集合：`Seqs.Gather` 这类一次性收集 |
 | `sorting.rav` | 排序 |
 | `cached.rav` | 记忆化 |
 | `monad.rav`、`iomonad.rav` | `?.`、`??` 背后的单子协议 |
 
-`Map`/`Where`/`Foreach`/`Fold`/`SortBy` 这些是引擎成员，不用引入库。`ToList ()`/`ToSet ()`/`ToDict ()`/`Distinct ()`/`Take`/`Skip`/`Concat`/`Join` 来自 `IEnumerable`。
+`Map`/`Where`/`Foreach`/`Fold`/`SortBy` 这些是引擎成员，不用引入库。`ToList ()`/`ToSet ()`/`ToDict ()`/`Distinct ()`/`Take`/`Skip`/`Concat`/`Join`/`Flatten ()`/`Chunk n`/`Zip ys`/`Group f`/`Frequency ()` 来自 `IEnumerable`。
 
 ## 13.3 容器与对象
 

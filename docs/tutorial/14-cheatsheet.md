@@ -64,6 +64,7 @@ f.Prepend inj         # 这次调用先跑 inj(拿到调用作用域)
 cond { A; } { B; }          # 必须两个块
 while (cond) { … }
 xs.Foreach (x: object) => { … }
+[1 2 3].Chunk 2   # [[1 2] [3]]；另有 Flatten ()/Zip ys/Group f/Frequency ()
 a if c else b               # 挑值，优先级 1
 do { … }
 with (obj) { … }

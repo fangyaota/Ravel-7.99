@@ -25,9 +25,9 @@ pairs := do {
     [x y];
 }
 print (typeof pairs)                       # 惰性的一串(Bind 交回 Generator)
-print (Seqs.Gather pairs)
+print ((pairs).ToList ())
 # 最后一条得交回**一串**(Bind 要的是"每个元素变一串")—— 单层时就是 Map
-print (Seqs.Gather (do { x :< [1 2 3]; [x * x]; }))
+print (((do { x :< [1 2 3]; [x * x]; })).ToList ())
 
 # 两边都可以是无限的:只要下游 Take 得住
 Nats := Generator (y: function) => {
@@ -39,30 +39,30 @@ sums := do {
     b :< Nats
     [a + b];
 }
-print (Seqs.Gather (sums.Take 5))
+print (((sums.Take 5)).ToList ())
 
 # ---- monad 三律:序列 ----
 # 左单位:`[x].Bind f` ≡ `f x`
 f := (n: int) => { [n (n + 1)]; }
 left := [5].Bind f
-print (Seqs.Gather left)
-print (Seqs.Gather (f 5))
+print ((left).ToList ())
+print (((f 5)).ToList ())
 # 右单位:`m.Bind ((x) => { [x]; })` ≡ `m`
 m := [1 2 3]
-print (Seqs.Gather (m.Bind ((x: int) => { [x]; })))
+print (((m.Bind ((x: int) => { [x]; }))).ToList ())
 # 结合律:`(m.Bind f).Bind g` ≡ `m.Bind ((x) => { (f x).Bind g; })`
 g := (n: int) => { [n (0 - n)]; }
 lhs := (m.Bind f).Bind g
-print (Seqs.Gather lhs)
+print ((lhs).ToList ())
 rhs := m.Bind ((x: int) => { (f x).Bind g; })
-print (Seqs.Gather rhs)
+print ((rhs).ToList ())
 
 # ---- monad 三律:Option(同一个形状,另一族)----
 half := (x: int) => { (x % 2) == 0 { Some (x / 2); } { None; } }
 print (((Some 8).Bind half).Value)
 l2 := (Some 8).Bind half
-print (Seqs.Gather (l2.ToList ()))
-print (Seqs.Gather ((half 8).ToList ()))
+print (((l2.ToList ())).ToList ())
+print ((((half 8).ToList ())).ToList ())
 rightId := (Some 5).Bind Some
 print (rightId.Value)
 print ((((Some 16).Bind half).Bind half).Value)
@@ -84,9 +84,9 @@ seen := []
 (Some 7).Foreach (x: int) => { seen.Add x; }
 None.Foreach (x: int) => { seen.Add 999; }
 print seen
-print (Seqs.Gather (Some 3))
-print (Seqs.Gather (None))
-print (Seqs.Flatten [(Some 1) (None) (Some 3)])
+print (((Some 3)).ToList ())
+print (((None)).ToList ())
+print (([(Some 1) (None) (Some 3)]).Flatten ())
 kept := (Some 5).Where ((x: int) => { x > 9; })
 print (kept.IsNone ())
 mapped := (Some 5).Map ((x: int) => { x + 1; })

@@ -42,31 +42,31 @@ print (tn.ToList ())
 
 # ---- 惰性那半:交回一串的走 Generator,无限流上停得住 ----
 print (typeof (G.Map ((x: int) => { x * 2; })))
-print (Seqs.Gather (G.Map ((x: int) => { x * 2; })))
-print (Seqs.Gather (G.Where ((x: int) => { x > 1; })))
-print (Seqs.Gather (G.Take 2))
-print (Seqs.Gather (G.Skip 1))
-print (Seqs.Gather (G.Concat [8 9]))
-print (Seqs.Gather (G.Reverse ()))
-print (Seqs.Gather (G.Distinct ()))
-print (Seqs.Gather (G.SortBy ((x: int) => { 0 - x; })))
+print ((G.Map ((x: int) => { x * 2; })).ToList ())
+print ((G.Where ((x: int) => { x > 1; })).ToList ())
+print ((G.Take 2).ToList ())
+print ((G.Skip 1).ToList ())
+print ((G.Concat [8 9]).ToList ())
+print ((G.Reverse ()).ToList ())
+print ((G.Distinct ()).ToList ())
+print ((G.SortBy ((x: int) => { 0 - x; })).ToList ())
 print (typeof (G.ToGenerator ()))
 
 Nats := Generator (y: function) => {
     n := 0
     while { true; } { y n; n += 1 }
 }
-print (Seqs.Gather (Nats.Take 4))
+print ((Nats.Take 4).ToList ())
 doubled := Nats.Map ((n: int) => { n * 2; })
-print (Seqs.Gather (doubled.Take 3))
+print ((doubled.Take 3).ToList ())
 big := Nats.Where ((n: int) => { n > 2; })
-print (Seqs.Gather (big.Take 3))
-# 急切那批要**算完**,无限流上会挂(所以上面那些都先 Take 再 Gather)
+print ((big.Take 3).ToList ())
+# 急切那批要**算完**,无限流上会挂(所以上面那些都先 Take 再 ToList)
 
 # ---- 字符串也是它:元素是字符 ----
 print ("abc".Count ())
 print ("abc".Join "-")
-print (Seqs.Gather ("abc".Map ((c: char) => { (string c) + "!"; })))
+print (("abc".Map ((c: char) => { (string c) + "!"; })).ToList ())
 print ("abc".First ())          # 引擎那份 String 上没有 First,走的是接口默认实现
 print ("abc".Contains 'b')
 
@@ -91,8 +91,8 @@ print (b.Sum ())
 print (c.Count ())
 print (c.Sum ())
 # 两个实例各绑各的 `instance`(槽体是"每一次分发"才绑的,不是绑在实现对象上)
-print (Seqs.Gather (b.Map ((x: int) => { x + 1; })))
-print (Seqs.Gather (c.Map ((x: int) => { x + 1; })))
+print ((b.Map ((x: int) => { x + 1; })).ToList ())
+print ((c.Map ((x: int) => { x + 1; })).ToList ())
 print (b.Join "/")
 print (c.Join "/")
 
