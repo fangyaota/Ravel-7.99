@@ -30,7 +30,6 @@ ravel examples/site.rav         # 只生成到 site/，双击 site/index.html �
 
 ## 想深挖
 
-- [CONTEXT.md](../CONTEXT.md) —— 求值器架构与语言取舍。
 - [docs/adr/](adr/) —— 几条大决定。
 - [examples/](../examples/) —— 能跑的例子：猜数字、lambda 演算、Brainfuck、协作式任务、真出网、画模块引用图。
 - `tests/` —— golden 用例，找某个特性的边界时最全。

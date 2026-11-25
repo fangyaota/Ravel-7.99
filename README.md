@@ -85,7 +85,7 @@ try { 1 + "a"; } (e: TypeError) => { print ("类型错: " + e.Message); }
   都在里头,引擎只为它多给了六条"进程边界"原语)。
 - **golden 测试**:每个用例是一个 `.rav` 文件,末尾带 `# --- expected ---`,跑 `ravel test <词>` 比对(**必须挑词**,全量那一趟已经取消;一次最多 20 个文件,挑宽了当场拒绝)。
 - **`--warn`**:少给一块的 `if`、`assert 条件` 忘了写消息 —— 这类"半成品函数被静默丢掉"的坑,
-  开着它就当场提醒一句(见 `CONTEXT.md` 的「诊断」一节)。
+  开着它就当场提醒一句(判定在 `Runtime/Interpreter.Stack.cs` 的 `WarnForgotCall`)。
 - **VS Code 扩展**(`vscode-ravel/`):语法高亮(含 `"""` 原始字符串与 `'c'` 字符字面量)+
   折叠(按 `{}` 分块、注释段)+ **跳转定义 / 悬停**(`Ctrl+点击` 一个名字,跳到它定义的那一行;变量那几种绑名字的位置都认 —— `x := …` / `x : T = …` / lambda 的参数 / 推导式 `for` 后面那格 / 解构 `[a b] := …`、成员 `self.x` / `p.x`(`p` 是哪个类造的就去那个类体里找,接口声明的成员去别的文件里找;源码里没有定义的成员显示成 `<builtin>`,点开是一份说明,不再"什么都不发生");同名好几处时列成候选让人挑)+
   跑当前文件 / 挑词跑测试 / 开 REPL;文件上右键还有**在命令行中运行**(弹一个独立的系统命令行窗口,
@@ -153,7 +153,8 @@ DOTNET_GCHeapHardLimit=0x10000000 dotnet out/ravel.dll test lang
 
 ```bash
 cd "%USERPROFILE%\.vscode\extensions"
-cmd //c mklink /J "ravel.ravel-language-0.4.0" "D:\Codes\Ravel 7.99\vscode-ravel"
+cmd //c mklink /J "ravel.ravel-language-0.4.0" "D:\path\to\ravel\vscode-ravel"
+#                                                ^ 换成你自己克隆本仓库的位置
 ```
 
 版本号在文件夹名里,`package.json` 里升了就顺手改这个名。装完
@@ -179,12 +180,11 @@ lib/                **标准库 —— 用 Ravel 自己写的**(控制流、序�
                     XML、HTML、终端、REPL、数据结构…)
 tests/              golden 用例(.rav + 文件末尾的 `# --- expected ---`),按类型分子目录:
                     lang/ class/ module/ diag/ lib/ net/ task/ —— `ravel test <词>` 挑一摞跑(必须挑,一次最多 20 个文件)
-                    每组不超过 20 个文件、单个文件不超过 5KB;lib/ 的 39 条老用例原样保留,按编号分段跑(如 `ravel test lib/24`)
+                    每组不超过 20 个文件、单个文件不超过 5KB;lib/ 的 41 条老用例原样保留,按编号分段跑(如 `ravel test lib/24`)
 examples/           例子(不进测试,给你看着玩)
 docs/               tutorial.md(教程索引)+ tutorial/(一章一个文件)+ adr/(架构决策)
 i18n/              报错文案(TOML:`键 = "文案"`)—— `--lang` / `RAVEL_LANG` 切语言,缺的回退中文
 vscode-ravel/       VS Code 扩展
-CONTEXT.md          **架构上下文** —— 想改引擎先读它
 ```
 
 ## 想读点别的
@@ -192,8 +192,7 @@ CONTEXT.md          **架构上下文** —— 想改引擎先读它
 | 想干什么 | 读哪儿 |
 |---|---|
 | 学这门语言 | [`docs/tutorial.md`](docs/tutorial.md)(从 Hello World 到元类,带输出) |
-| 改引擎 / 搞懂某个设计为什么是这样 | [`CONTEXT.md`](CONTEXT.md) |
-| 看某个决策当时怎么权衡的 | [`docs/adr/`](docs/adr/) |
+| 改引擎 / 搞懂某个设计为什么是这样 | [`docs/adr/`](docs/adr/)(0001–0004,按主题记的取舍) |
 | 上手写库 | [`lib/`](lib/) —— 全是 Ravel,挑一个照着写 |
 
 ## 友情链接
