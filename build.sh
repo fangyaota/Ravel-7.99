@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ravel 的构建脚本 —— 把 CONTEXT.md「编译运行」那几步收成一条命令。
+# Ravel 的构建脚本 —— 把 README「编译运行」那几步收成一条命令。
 #
 #     bash build.sh --pick=pattern  发布到 out/,再跑 pattern 那几条用例
 #     bash build.sh --warn --pick=class  测试那趟带 `--warn` 跑(逮"少给一块"那种静默失败;
@@ -12,7 +12,7 @@
 # **测试必须挑词**(至少一个 `--pick=`):全量那一趟已经取消,不挑就当场报错。
 # **挑中的文件最多二十个**:挑宽了(例如 `--pick=lang`)当场拒绝,把词写窄或者删测试。
 #
-# 两条讲究都在 CONTEXT.md 里写着,别改:
+# 两条讲究都在 README 的「编译运行」里写着,别改:
 #   * **先删 out/**:增量 publish 有时不更新它,会跑到陈旧产物、得出假的结论;
 #   * **`DOTNET_GCHeapHardLimit`**:压住 GC 堆,和平时跑法一致(不然行为会飘)。
 #
@@ -20,7 +20,7 @@
 # 在这儿不是几个百分点 —— 基准脚本(`fib 22` + 30 万轮 `while` + 20 万次 `foreach`)
 # 实测 Debug 27.0s、Release 7.0s,**3.9 倍**。发布出去的那一份(以及 `ravel` 的日常跑法)
 # 不该是没开优化的。Debug 只在"要调引擎自己"时才要(`--debug`),那时构建快一点。
-# 这一条不影响语义:全量用例两边都 131 通过,代码里没有一处 `#if DEBUG`。
+# 这一条不影响语义:同一套用例 Debug 和 Release 都得全绿,代码里没有一处 `#if DEBUG`。
 #
 # 找不到 dotnet?脚本自己翻(`$DOTNET` → PATH → 几个常见装法),翻不到就把怎么修说全;
 # 换个终端(WSL、没继承系统 PATH 的 git-bash)时值在这 —— 别指望 `dotnet` 一定在 PATH 上。
@@ -155,6 +155,8 @@ tmp=$(mktemp -d)
 # —— 剥注释最容易在那儿翻车。带上它,冒烟就顺带钉住了"剥完的库还跑得起来"。
 printf 'using "repl.rav"\nprint (1 + 1)\n' > "$tmp/smoke.rav"
 # 取**最后一行非空**的:输出末尾本来就跟一个空行(`tail -1` 会捞到它)。
+# 先 `tr -d '\r'`:管道里的 .NET 在 Windows 上写的是 CRLF,末尾那个空行于是变成单独一个
+# "\r",`grep -v '^$'` 认不出来 —— 不先删 \r,这一格会在**跑得好好的**时候报失败。
 # 末尾 `|| true` 同理不能省 —— **恰恰是跑不起来的时候**这条管道自身是失败的,少了它
 # `set -e` 会让脚本当场退出,底下那句"多半是 out/ 里少了 lib/ 或 plugins/"就永远打不出来,
 # 而那正是这一格存在的理由。
@@ -163,7 +165,7 @@ printf 'using "repl.rav"\nprint (1 + 1)\n' > "$tmp/smoke.rav"
 # 这一抓顺走;而 stdout 一旦是管道,.NET 就按 OEM 码页(CP936)写字节 —— 那串中文再吐回
 # UTF-8 终端就是乱码。要留下"最后一行"就得抓,所以躲不开;好在底下那句提示是 ASCII 的,
 # 该说清的事它说了。(stderr 就别再并进来了:它不抓,直接落终端,反而一切正常。)
-got=$(cd "$tmp" && DOTNET_GCHeapHardLimit=$GC "$DOTNET" "$DLL" smoke.rav | grep -v '^$' | tail -1) || true
+got=$(cd "$tmp" && DOTNET_GCHeapHardLimit=$GC "$DOTNET" "$DLL" smoke.rav | tr -d '\r' | grep -v '^$' | tail -1) || true
 rm -rf "$tmp"
 if [ "$got" = "2" ]; then
     echo "ok"

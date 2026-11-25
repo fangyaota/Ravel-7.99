@@ -25,12 +25,12 @@ internal static class StringMembers
     {
         if (arg is RangeVal)
             throw new RuntimeException(
-                Messages.T("runtime.shared.at_needs_index", arg),
+                Messages.T("runtime.call.needs_argument_type", "At ", "下标实参", arg),
                 ErrorKind.Argument);
         var v = ((StringVal)self).Value;
         var i = BuiltinClasses.IntArg(arg, "s.At");
         if (i < 0 || i >= v.Length)
-            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", "s.At", i, v.Length), ErrorKind.Index);
+            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", "s.At", $"索引 {i}", v.Length), ErrorKind.Index);
         return new CharVal(v[i]);
     }
 
@@ -57,7 +57,7 @@ internal static class StringMembers
     {
         var v = ((StringVal)self).Value;
         var i = v.IndexOf(BuiltinClasses.TextArg(arg, "s.IndexOf"), StringComparison.Ordinal);
-        if (i < 0) throw new RuntimeException(Messages.T("runtime.string.index_of_not_found", BuiltinClasses.TextArg(arg, "s.IndexOf")), ErrorKind.Value);
+        if (i < 0) throw new RuntimeException(Messages.T("runtime.string.search_not_found", "IndexOf", BuiltinClasses.TextArg(arg, "s.IndexOf")), ErrorKind.Value);
         return IntVal.Of(i);
     }
 
@@ -70,7 +70,7 @@ internal static class StringMembers
     {
         var v = ((StringVal)self).Value;
         var i = v.LastIndexOf(BuiltinClasses.TextArg(arg, "s.LastIndexOf"), StringComparison.Ordinal);
-        if (i < 0) throw new RuntimeException(Messages.T("runtime.string.last_index_of_not_found", BuiltinClasses.TextArg(arg, "s.LastIndexOf")), ErrorKind.Value);
+        if (i < 0) throw new RuntimeException(Messages.T("runtime.string.search_not_found", "LastIndexOf", BuiltinClasses.TextArg(arg, "s.LastIndexOf")), ErrorKind.Value);
         return IntVal.Of(i);
     }
 
@@ -170,7 +170,7 @@ internal static class StringMembers
         if (lo < 0 || hi + 1 > length)
         {
             if (!clamp)
-                throw new RuntimeException(Messages.T("runtime.string.slice_out_of_range", what, rng, length), ErrorKind.Index);
+                throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", what, rng, length), ErrorKind.Index);
 
             // 切一段**不报错**:越过哪头就收到哪头(`xs.Slice [9..9]` 是空的一段)。
             lo = System.Numerics.BigInteger.Max(lo, 0);

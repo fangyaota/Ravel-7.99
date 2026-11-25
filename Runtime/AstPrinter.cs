@@ -148,7 +148,7 @@ internal static class AstPrinter
         HoleExpr h => "_" + h.Index,
         ListLiteral l => "[" + Join(" ", l.Elements.Select(x => Arg(x, indent))) + "]",
         SetLiteral s => "{" + Join(" ", s.Elements.Select(x => Arg(x, indent))) + "}",
-        // 字典的分隔符是 `->`,不是 `:` —— `:` 早就是"类型判定"了(见 CONTEXT 的语法那一节)。
+        // 字典的分隔符是 `->`,不是 `:` —— `:` 早就是"类型判定"了(见 README 的语法一节)。
         // 键和值都走 `Arg`:它们后面紧跟着 `->` 或 `}`,而**调用会往右边吃** ——
         // `{"level" -> (System.EnvOr "RAVEL_LOG" "info")}` 不套括号的话,那个 `"RAVEL_LOG"`
         // 会被当成**下一个键**,回读报「字典键后需要 '->'」(实测踩过)。

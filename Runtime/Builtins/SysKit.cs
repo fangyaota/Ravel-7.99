@@ -5,7 +5,7 @@ internal static class SysKit
     public static string PathOf(RuntimeValue v, string what)
         => v is StringVal s
             ? s.Value
-            : throw new RuntimeException($"{what} 需要一个路径字符串，得到 {v.Type}", ErrorKind.Argument);
+            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", "一个路径字符串", v.Type), ErrorKind.Argument);
 
     public static void NeedFile(string p, string what)
     {

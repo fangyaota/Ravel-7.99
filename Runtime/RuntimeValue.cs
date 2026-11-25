@@ -11,9 +11,14 @@ public abstract record RuntimeValue
 
     public bool IsClosure => this is FunctionVal and not (BoolVal or ClassVal);
 
-    public virtual Scope MemberScope => ValueTables.GetValue(this, static v => new ValueTable(v));
+    public virtual Scope MemberScope => ValueMemberTable(this);
 
     private static readonly ConditionalWeakTable<RuntimeValue, Scope> ValueTables = new();
+
+    // 值类型的成员表:懒建、跟着值走。`ConditionalWeakTable` 不拖住键,所以池子里
+    // 那几枚(Int / Char / Bool)被人读过成员之后也不会因此"活"过来。
+    internal static Scope ValueMemberTable(RuntimeValue v)
+        => ValueTables.GetValue(v, static x => new ValueTable(x));
 
     public virtual bool HasOwnMembers => false;
 }

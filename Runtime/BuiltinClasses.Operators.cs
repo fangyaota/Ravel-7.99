@@ -4,13 +4,13 @@ internal static partial class BuiltinClasses
 {
 
     internal static T Operand<T>(RuntimeValue v, string op) where T : RuntimeValue
-        => v as T ?? throw new RuntimeException($"运算符 '{op}' 不支持 {v.Type} 操作数", ErrorKind.Type);
+        => v as T ?? throw new RuntimeException(Messages.T("runtime.operator.unsupported_operand", op, v.Type), ErrorKind.Type);
 
     internal static string AsText(RuntimeValue v, string op) => v switch
     {
         StringVal s => s.Value,
         CharVal c => c.Value.ToString(),
-        _ => throw new RuntimeException($"运算符 '{op}' 不支持 {v.Type} 操作数", ErrorKind.Type),
+        _ => throw new RuntimeException(Messages.T("runtime.operator.unsupported_operand", op, v.Type), ErrorKind.Type),
     };
 
     internal static RuntimeValue IntOp(RuntimeValue a, RuntimeValue b, string op,
@@ -24,7 +24,7 @@ internal static partial class BuiltinClasses
             RealVal f => id(x, f.Value),
             BigIntVal g => ib(x, g.Value),
             IntVal i => ii(x, i.Value),
-            _ => throw new RuntimeException($"运算符 '{op}' 不支持 {b.Type} 操作数", ErrorKind.Type),
+            _ => throw new RuntimeException(Messages.T("runtime.operator.unsupported_operand", op, b.Type), ErrorKind.Type),
         };
     }
 
@@ -77,7 +77,7 @@ internal static partial class BuiltinClasses
     internal static IntVal Narrow(long r, string what)
         => r >= int.MinValue && r <= int.MaxValue
             ? IntVal.Of((int)r)
-            : throw new RuntimeException($"{what} 超出 int 范围（int 是 32 位，大数用 bigint）", ErrorKind.Value);
+            : throw new RuntimeException(Messages.T("runtime.operator.value_out_of_int_range", what), ErrorKind.Value);
 
     internal static void RegisterOperators()
     {
@@ -96,10 +96,10 @@ internal static partial class BuiltinClasses
     }
 
     internal static int NonZero(int d, string op)
-        => d != 0 ? d : throw new RuntimeException($"运算符 '{op}' 的除数为零", ErrorKind.ZeroDivision);
+        => d != 0 ? d : throw new RuntimeException(Messages.T("runtime.operator.divide_by_zero", op), ErrorKind.ZeroDivision);
 
     internal static System.Numerics.BigInteger NonZero(System.Numerics.BigInteger d, string op)
-        => !d.IsZero ? d : throw new RuntimeException($"运算符 '{op}' 的除数为零", ErrorKind.ZeroDivision);
+        => !d.IsZero ? d : throw new RuntimeException(Messages.T("runtime.operator.divide_by_zero", op), ErrorKind.ZeroDivision);
 
     internal static bool TryAsDouble(RuntimeValue v, out double d)
     {
@@ -142,11 +142,11 @@ internal static partial class BuiltinClasses
         BigIntVal b => (b.Value, System.Numerics.BigInteger.One),
         FractionVal f => (f.Num, f.Den),
         BigFractionVal bf => (bf.Num, bf.Den),
-        _ => throw new RuntimeException($"{v.Type} 不是精确的数", ErrorKind.Type),
+        _ => throw new RuntimeException(Messages.T("runtime.operator.not_exact_number", v.Type), ErrorKind.Type),
     };
 
     internal static double AsDouble(RuntimeValue v, string op)
-        => TryAsDouble(v, out var d) ? d : throw new RuntimeException($"运算符 '{op}' 不支持 {v.Type} 操作数", ErrorKind.Type);
+        => TryAsDouble(v, out var d) ? d : throw new RuntimeException(Messages.T("runtime.operator.unsupported_operand", op, v.Type), ErrorKind.Type);
 
     internal static bool SameValue(RuntimeValue a, RuntimeValue b, string op) => (a, b) switch
     {
@@ -197,7 +197,7 @@ internal static partial class BuiltinClasses
     {
         IntVal i => i.Value,
         BigIntVal bi => bi.Value,
-        _ => throw new RuntimeException($"运算符 '{op}' 不支持 {v.Type} 操作数", ErrorKind.Type)
+        _ => throw new RuntimeException(Messages.T("runtime.operator.unsupported_operand", op, v.Type), ErrorKind.Type)
     };
 
     internal static RuntimeValue FractionBinOp(RuntimeValue a, RuntimeValue b, Func<long, long, long, long, RuntimeValue> f)
@@ -212,7 +212,7 @@ internal static partial class BuiltinClasses
     internal static void FitsFraction(bool tooBig)
     {
         if (tooBig)
-            throw new RuntimeException(Messages.T("runtime.operator.fraction_result_out_of_int_range"), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.operator.fraction_result_out_of_int_range", ""), ErrorKind.Value);
     }
 
     internal static RuntimeValue MakeFraction(long num, long den)
@@ -269,7 +269,7 @@ internal static partial class BuiltinClasses
     }
 
     internal static RuntimeException PowExponentTooBig(System.Numerics.BigInteger e)
-        => new RuntimeException($"指数太大（{e}）—— 乘方的指数要装得进 32 位", ErrorKind.Value);
+        => new RuntimeException(Messages.T("runtime.operator.exponent_too_large", e), ErrorKind.Value);
 
     internal static RuntimeValue FractionPow(FractionVal x, RuntimeValue b)
     {
@@ -281,7 +281,7 @@ internal static partial class BuiltinClasses
         // 指数一过 31 必定超出 int32,直接报 —— 免得真去算那个天文数字。
         if ((k > 31 || k < -31) && (Math.Abs((long)x.Num) >= 2 || Math.Abs((long)x.Den) >= 2))
             throw new RuntimeException(
-                Messages.T("runtime.operator.pow_fraction_out_of_int_range"), ErrorKind.Value);
+                Messages.T("runtime.operator.fraction_result_out_of_int_range", "'**' 的"), ErrorKind.Value);
 
         return k >= 0
             ? MakeFraction(System.Numerics.BigInteger.Pow(x.Num, k), System.Numerics.BigInteger.Pow(x.Den, k))
@@ -333,12 +333,14 @@ internal static partial class BuiltinClasses
         "&" => (a, b) => IntVal.Of(((IntVal)a).Value & Operand<IntVal>(b, "&").Value),
         "|" => (a, b) => IntVal.Of(((IntVal)a).Value | Operand<IntVal>(b, "|").Value),
         "^" => (a, b) => IntVal.Of(((IntVal)a).Value ^ Operand<IntVal>(b, "^").Value),
-        "==" => (a, b) => new BoolVal(CompareNumeric(a, b, "==") == 0),
-        "!=" => (a, b) => new BoolVal(CompareNumeric(a, b, "!=") != 0),
-        "<" => (a, b) => new BoolVal(CompareNumeric(a, b, "<") < 0),
-        ">" => (a, b) => new BoolVal(CompareNumeric(a, b, ">") > 0),
-        "<=" => (a, b) => new BoolVal(CompareNumeric(a, b, "<=") <= 0),
-        ">=" => (a, b) => new BoolVal(CompareNumeric(a, b, ">=") >= 0),
+        // 比较这六个不在这儿另写一份：口径和四种数值类完全一样（都是 `CompareNumeric` 对 0 比），
+        // 所以直接指到 `NumericOpsMembers` 那一份上去 —— 改口径只改那一处。
+        "==" => NumericOpsMembers.Equal,
+        "!=" => NumericOpsMembers.NotEqual,
+        "<" => NumericOpsMembers.Less,
+        ">" => NumericOpsMembers.Greater,
+        "<=" => NumericOpsMembers.LessOrEqual,
+        ">=" => NumericOpsMembers.GreaterOrEqual,
         _ => null,
     };
 }

@@ -29,7 +29,7 @@ internal static class CompileModule
             try { result = comp.Emit(fs); }
             catch (Exception ex)
             {
-                throw PluginKit.Fail($"编译 {name} 的时候炸了：{ex.GetType().Name}: {ex.Message}");
+                throw PluginKit.Fail(Messages.T("runtime.compile.crashed", name, ex.GetType().Name, ex.Message));
             }
         }
 
@@ -39,7 +39,7 @@ internal static class CompileModule
             var errs = result.Diagnostics
                 .Where(d => d.Severity == DiagnosticSeverity.Error)
                 .Select(d => "  " + d);
-            throw PluginKit.Fail($"{name} 没编过：\n" + string.Join("\n", errs),
+            throw PluginKit.Fail(Messages.T("runtime.compile.failed", name, string.Join("\n", errs)),
                                  ErrorKind.Value);
         }
 

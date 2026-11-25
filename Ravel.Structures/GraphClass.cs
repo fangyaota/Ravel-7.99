@@ -42,6 +42,9 @@ internal class GraphMethods
     [ClassMethod("Count")]
     public static RuntimeValue Count(RuntimeValue self) => IntVal.Of(Val(self).Order.Count);
 
+    // 四件套只取这两件:图没有 `IsEmpty` / `ToList` 的现成语义(顶点表已经有 `Vertices` 了),
+    // 凭空加就是新增公开成员而不是消除重复 —— 而这两种成员本来就没重复可消(三种图共用这一个
+    // `GraphMethods`)。所以这个类不继承 `StructureOps`。
     [ClassMethod("Clear")]
     public static RuntimeValue Clear(RuntimeValue self)
     {
@@ -82,12 +85,12 @@ internal class GraphMethods
     public static RuntimeValue Weight(RuntimeValue self, RuntimeValue a, RuntimeValue b)
     {
         var g = Val(self);
-        if (!g.Weighted) throw PluginKit.Fail($"{g.Kind} 没有权重 —— 要权重用 Weighted", ErrorKind.Type);
+        if (!g.Weighted) throw PluginKit.Fail(Messages.T("structures.graph.not_weighted", g.Kind), ErrorKind.Type);
         var from = g.Need(PluginKit.Key(a, "Weight 的起点"), "Weight");
         var to = PluginKit.Key(b, "Weight 的终点");
         return g.FindEdge(from, to) is { } e
             ? GraphVal.Number(e.Weight)
-            : throw PluginKit.Fail($"Weight: {from} 和 {to} 之间没有边", ErrorKind.Key);
+            : throw PluginKit.Fail(Messages.T("structures.graph.weight_no_edge", from, to), ErrorKind.Key);
     }
 
     [ClassMethod("Edges")]
@@ -204,7 +207,7 @@ internal class GraphMethods
         }
 
         if (order.Count != g.Order.Count)
-            throw PluginKit.Fail("TopoSort: 图里有环，拓扑排序不存在", ErrorKind.Value);
+            throw PluginKit.Fail(Messages.T("structures.graph.toposort_cycle"), ErrorKind.Value);
         return new ListVal(order);
     }
 
@@ -244,7 +247,7 @@ internal class GraphMethods
         var from = g.Need(PluginKit.Key(a, "Path 的起点"), "Path");
         var to = g.Need(PluginKit.Key(b, "Path 的终点"), "Path");
         var (dist, prev) = Search(g, from);
-        if (!dist.ContainsKey(to)) throw PluginKit.Fail($"Path: {from} 到 {to} 不连通", ErrorKind.Key);
+        if (!dist.ContainsKey(to)) throw PluginKit.Fail(Messages.T("structures.graph.path_disconnected", from, to), ErrorKind.Key);
 
         var route = new List<RuntimeValue> { to };
         for (var v = to; !v.Equals(from);) route.Add(v = prev[v]);
@@ -261,7 +264,7 @@ internal class GraphMethods
         var (dist, _) = Search(g, from);
         return dist.TryGetValue(to, out var d)
             ? GraphVal.Number(d)
-            : throw PluginKit.Fail($"Distance: {from} 到 {to} 不连通", ErrorKind.Key);
+            : throw PluginKit.Fail(Messages.T("structures.graph.distance_disconnected", from, to), ErrorKind.Key);
     }
 
     [ClassMethod("HasPath")]
@@ -336,10 +339,10 @@ internal class GraphMethods
         var d = PluginKit.Num(w, $"{kind}.AddEdge 的权重");
         return d >= 0
             ? d
-            : throw PluginKit.Fail($"{kind}.AddEdge: 权重不能是负数（最短路走 Dijkstra，负权它不管）", ErrorKind.Value);
+            : throw PluginKit.Fail(Messages.T("structures.graph.negative_weight", kind), ErrorKind.Value);
     }
 
-    private static GraphVal Val(RuntimeValue self) => (GraphVal)self;
+    private static GraphVal Val(RuntimeValue self) => StructureCast.Val<GraphVal>(self);
 }
 
 [RavelModule("Structures")]

@@ -14,13 +14,13 @@ public partial class Interpreter
             'n' when !nn.IsFloat => new BigIntVal(System.Numerics.BigInteger.Parse(text, ci)),
             'i' when !nn.IsFloat => int.TryParse(text, System.Globalization.NumberStyles.None, ci, out var i)
                 ? IntVal.Of(i)
-                : throw new RuntimeException($"'{text}i' 超出 int 范围（int 是 32 位，要这么大就写 {text}n）", ErrorKind.Value),
+                : throw new RuntimeException(Messages.T("runtime.value.int_suffix_out_of_range", text), ErrorKind.Value),
             '\0' => nn.IsFloat
                 ? new RealVal(double.Parse(text, ci))
                 : int.TryParse(text, System.Globalization.NumberStyles.None, ci, out var d)
                     ? IntVal.Of(d)
                     : new BigIntVal(System.Numerics.BigInteger.Parse(text, ci)),
-            _ => throw new RuntimeException($"后缀 '{nn.Suffix}' 只能贴在整数上：{text} 是小数，而小数天生就是 real", ErrorKind.Value),
+            _ => throw new RuntimeException(Messages.T("runtime.value.float_suffix_needs_int", nn.Suffix, text), ErrorKind.Value),
         };
 
         return nn.Parsed = v;
@@ -43,15 +43,31 @@ public partial class Interpreter
             case CallExpr call: StepCall(nf, call); break;
             case MemberAccess ma: StepMemberAccess(nf, ma); break;
             case PipeExpr pipe: StepPipe(nf, pipe); break;
-            case ListLiteral l: StepList(nf, l.Elements); break;
+            case ListLiteral l:
+                StepSequenceLiteral(nf, l.Elements.Count, i => l.Elements[i], v => new ListVal(v));
+                break;
             case RangeExpr r: StepRange(nf, r); break;
-            case SetLiteral sl: StepSet(nf, sl.Elements); break;
-            case DictLiteral dl: StepDict(nf, dl.Entries); break;
+            case SetLiteral sl:
+                StepSequenceLiteral(nf, sl.Elements.Count, i => sl.Elements[i],
+                    v => new SetVal(new HashSet<RuntimeValue>(v)));
+                break;
+            case DictLiteral dl:
+                // 每条目**两格**:先键后值(键也是表达式 —— `{"a": 1}` 里的 `"a"`)
+                StepSequenceLiteral(nf, dl.Entries.Count * 2,
+                    i => i % 2 == 0 ? dl.Entries[i / 2].Key : dl.Entries[i / 2].Value,
+                    v =>
+                    {
+                        var dict = new Dictionary<RuntimeValue, RuntimeValue>();
+                        for (int i = 0; i < dl.Entries.Count; i++) dict[v[2 * i]] = v[2 * i + 1];
+                        return new DictVal(dict);
+                    });
+                break;
             case BlockExpr b: if (nf.Count == 0) Return(nf, new BlockVal(b, nf.Scope)); break;
             case LambdaExpr lam: StepLambda(nf, lam); break;   // 分相推进(注解要先求值),别加 Count==0 的守卫
             case VarDefinition v: StepVarDef(nf, v); break;
             case Assignment a: StepAssign(nf, a.Name, a.Value); break;
-            case ExpressionStatement es: if (nf.Count == 0) PushChild(nf, es.Expr); else Return(nf, nf.Result(0)); break;
+            // `ExpressionStatement` 到不了这儿:`StepBlockExec` 推语句时就把那个壳剥掉了
+            // (推的是里层表达式,行列是壳自己的)。留着那一臂只会让人以为还有第二条路。
             // 开关语句在解析那一趟就生效了,跑到这儿什么都不用做
             case DirectiveStatement: if (nf.Count == 0) Return(nf, VoidVal.Instance); break;
             // 走到这里说明 AST 里有个节点类型没接上状态机——报出节点类型才查得下去
@@ -140,7 +156,7 @@ public partial class Interpreter
         BigIntVal b => new BigIntVal(-b.Value),
         FractionVal fr => new FractionVal(-fr.Num, fr.Den),
         BigFractionVal bf => new BigFractionVal(-bf.Num, bf.Den),
-        _ => throw new RuntimeException($"一元 '-' 不支持 {v.Type}", ErrorKind.Type),
+        _ => throw new RuntimeException(Messages.T("runtime.operator.unary_minus_unsupported", v.Type), ErrorKind.Type),
     };
 
     private void StepUnary(NodeFrame nf, UnaryExpr un)
@@ -163,50 +179,25 @@ public partial class Interpreter
         }
         else
         {
-            throw new RuntimeException("未知的一元运算符: " + un.Op);
+            throw new RuntimeException(Messages.T("runtime.value.unknown_unary_operator", un.Op));
         }
     }
 
-    private void StepList(NodeFrame nf, List<Expression> es)
+    // 列表 / 集合 / 字典三种字面量是同一套推进:一格一格求值,收齐了交给 `wrap` 造成值。
+    // 从前是三份几乎逐字相同的代码,差别只在"收齐了造什么" —— 改一处得记着改另外两处。
+    // `slots` 是格子总数(字典每条目两格:先键后值),`at` 给出第 i 格是哪个表达式。
+    private void StepSequenceLiteral(NodeFrame nf, int slots, Func<int, Expression> at,
+                                     Func<List<RuntimeValue>, RuntimeValue> wrap)
     {
-        if (nf.Count < es.Count)
+        if (nf.Count < slots)
         {
-            PushChild(nf, es[nf.Count]);
+            PushChild(nf, at(nf.Count));
             return;
         }
 
-        var elems = new List<RuntimeValue>();
-        for (int i = 0; i < nf.Count; i++) elems.Add(nf.Result(i));
-        Return(nf, new ListVal(elems));
-    }
-
-    private void StepSet(NodeFrame nf, List<Expression> es)
-    {
-        if (nf.Count < es.Count)
-        {
-            PushChild(nf, es[nf.Count]);
-            return;
-        }
-
-        var set = new HashSet<RuntimeValue>();
-        for (int i = 0; i < nf.Count; i++) set.Add(nf.Result(i));
-        Return(nf, new SetVal(set));
-    }
-
-    private void StepDict(NodeFrame nf, List<DictEntry> entries)
-    {
-        // 每条目**两个**子节点:先键后值(键也是表达式了 —— `{"a": 1}` 里的 `"a"`)
-        if (nf.Count < entries.Count * 2)
-        {
-            var e = entries[nf.Count / 2];
-            PushChild(nf, nf.Count % 2 == 0 ? e.Key : e.Value);
-            return;
-        }
-
-        var dict = new Dictionary<RuntimeValue, RuntimeValue>();
-        for (int i = 0; i < entries.Count; i++)
-            dict[BuiltinClasses.KeyArg(nf.Result(2 * i), "字典的键")] = nf.Result(2 * i + 1);
-        Return(nf, new DictVal(dict));
+        var vals = new List<RuntimeValue>(nf.Count);
+        for (int i = 0; i < nf.Count; i++) vals.Add(nf.Result(i));
+        Return(nf, wrap(vals));
     }
 
     private void StepLambda(NodeFrame nf, LambdaExpr lam)
@@ -229,7 +220,7 @@ public partial class Interpreter
     private static ObjectVal AsClass(RuntimeValue v, string what)
         => v as ObjectVal is { IsClass: true } cls
             ? cls
-            : throw new RuntimeException($"'{what}' 的类型注解要是个类型，得到 {v.Type}", ErrorKind.Type);
+            : throw new RuntimeException(Messages.T("runtime.class.type_annotation_not_type", what, v.Type), ErrorKind.Type);
 
     private void StepVarDef(NodeFrame nf, VarDefinition v)
     {
@@ -271,7 +262,7 @@ public partial class Interpreter
         // `by a`:变量槽
         if (slot.Path is IdentifierExpr id)
         {
-            var v = nf.Scope.LookupVar(id.Name) ?? throw new RuntimeException($"未定义的变量 '{id.Name}'", ErrorKind.Name);
+            var v = nf.Scope.LookupVar(id.Name) ?? throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", id.Name), ErrorKind.Name);
             CheckSlot(v, id.Name);
             Return(nf, v.Value);
             return;
@@ -287,13 +278,13 @@ public partial class Interpreter
 
         var target = nf.Result(0);
         if (target is not ObjectVal obj)
-            throw new RuntimeException(Messages.T("runtime.eval.by_read_requires_object", target.Type), ErrorKind.Type);
+            throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", "读取", target.Type), ErrorKind.Type);
         // 取槽本身(`by x.a`)也认接口实现那条:作用域里没有生效的实现时才是「没有字段」。
         // 这一支**不绑接收者**(只取 `.Slot`)—— `by` 取出来的就是实现 scope 里那条 property,
         // 之后再 `Get ()` / `Set v` 时已经没有"这次服务谁"可言,`instance` 会**明确报错**。
         var field = obj.Scope.LookupField(ma.Member)
                     ?? BuiltinClasses.TraitSlot(this, obj, ma.Member)?.Slot
-                    ?? throw new RuntimeException($"对象没有字段 '{ma.Member}'", ErrorKind.Attribute);
+                    ?? throw new RuntimeException(Messages.T("runtime.member.no_field", ma.Member), ErrorKind.Attribute);
         BoxedValue.GateRead(field, ma.Member, this);
         if (!CheckFieldAccess(field, obj)) throw BoxedValue.AccessDenied(field, ma.Member);
         CheckSlot(field, ma.Member);
@@ -306,43 +297,56 @@ public partial class Interpreter
             throw new RuntimeException(Messages.T("runtime.eval.by_target_not_property", name), ErrorKind.Type);
     }
 
+    // "在这个作用域上建一格雷,并打上 `by` 记号" —— `by a := …`、`by a.x := …`、
+    // 引擎挂在类上的那类槽,三处都是这两句,顺序也一致(先落值,再把记号打在同一个槽上)。
+    private static Variable DefineSlot(Scope scope, string name, RuntimeValue value)
+    {
+        var v = scope.DefineOrReplace(name, value);
+        v.SetAttr(Attr.By);
+        return v;
+    }
+
     private void StepSlotAssign(NodeFrame nf, SlotAssign sa)
     {
+        // 两条路的形状完全不同(变量槽没有"先求接收者"那一步),分开写才看得清各自推到第几步
+        if (sa.Path is IdentifierExpr id) StepSlotAssignVar(nf, sa, id);
+        else StepSlotAssignMember(nf, sa, (MemberAccess)sa.Path);
+    }
+
+    private void StepSlotAssignVar(NodeFrame nf, SlotAssign sa, IdentifierExpr id)
+    {
         // 变量槽:`by a = X`
-        if (sa.Path is IdentifierExpr id)
+        if (nf.Count == 0)
         {
-            if (nf.Count == 0)
-            {
-                PushChild(nf, sa.Value);
-                return;
-            }
+            PushChild(nf, sa.Value);
+            return;
+        }
 
-            var val = nf.Result(0);
-            var v = nf.Scope.LookupVar(id.Name);
-            // `by X := …` 是**定义**:名字只在外层有(比如全局那个 `Any` / `list` 别名)时,
-            // 要在这层建一个新槽把外层遮住 —— 不是去"换"外层那个变量里的 property
-            // (`=` 那种没 `:=`,才必须已有槽可换 —— 那正是"赋值要求字段已存在"要挡的)。
-            // 本层有的(父类平铺进来的槽、接口体上一趟建的槽)照旧走换槽那条。
-            if (sa.Define && v != null && !nf.Scope.Contains(id.Name)) v = null;
-            if (v == null)
-            {
-                if (!sa.Define) throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", id.Name), ErrorKind.Name);
-                v = nf.Scope.DefineOrReplace(id.Name, val);
-                v.SetAttr(Attr.By);
-                Return(nf, val);
-                return;
-            }
-
-            if (v.HasAttr(Attr.Core) && !IsUnsafe)
-                throw new RuntimeException(Messages.T("runtime.member.core_field_requires_unsafe", id.Name), ErrorKind.Access);
-            CheckSlot(v, id.Name);
-            v.ReplaceSlot(val);
+        var val = nf.Result(0);
+        var v = nf.Scope.LookupVar(id.Name);
+        // `by X := …` 是**定义**:名字只在外层有(比如全局那个 `Any` / `list` 别名)时,
+        // 要在这层建一个新槽把外层遮住 —— 不是去"换"外层那个变量里的 property
+        // (`=` 那种没 `:=`,才必须已有槽可换 —— 那正是"赋值要求字段已存在"要挡的)。
+        // 本层有的(父类平铺进来的槽、接口体上一趟建的槽)照旧走换槽那条。
+        if (sa.Define && v != null && !nf.Scope.Contains(id.Name)) v = null;
+        if (v == null)
+        {
+            if (!sa.Define) throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", id.Name), ErrorKind.Name);
+            DefineSlot(nf.Scope, id.Name, val);
             Return(nf, val);
             return;
         }
 
+        if (v.HasAttr(Attr.Core) && !IsUnsafe)
+            throw new RuntimeException(Messages.T("runtime.member.core_field_requires_unsafe", id.Name), ErrorKind.Access);
+        CheckSlot(v, id.Name);
+        v.ReplaceSlot(val);
+        Return(nf, val);
+    }
+
+    private void StepSlotAssignMember(NodeFrame nf, SlotAssign sa, MemberAccess ma)
+    {
         // 成员槽:`by a.x = X` —— 先求接收者,再求新值
-        var ma = (MemberAccess)sa.Path;
         if (nf.Count == 0)
         {
             PushChild(nf, ma.Object);
@@ -357,13 +361,12 @@ public partial class Interpreter
 
         var target = nf.Result(0);
         if (target is not ObjectVal obj)
-            throw new RuntimeException(Messages.T("runtime.eval.by_assign_requires_object", target.Type), ErrorKind.Type);
+            throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", "赋值", target.Type), ErrorKind.Type);
         var val2 = nf.Result(1);
         if (sa.Define)
         {
             // `:=`:在那个对象上建槽(成员不存在也行,和 `obj.a := v` 一条规矩:定义不查门禁)
-            var made = obj.Scope.DefineOrReplace(ma.Member, val2);
-            made.SetAttr(Attr.By);
+            DefineSlot(obj.Scope, ma.Member, val2);
             Return(nf, val2);
             return;
         }
@@ -386,13 +389,12 @@ public partial class Interpreter
         {
             CheckMemberAccess(clsSlot, obj, ma.Member);
             clsSlot.CheckWritable();
-            var made = obj.Scope.DefineOrReplace(ma.Member, val2);
-            made.SetAttr(Attr.By);
+            DefineSlot(obj.Scope, ma.Member, val2);
             Return(nf, val2);
             return;
         }
 
-        if (field == null) throw new RuntimeException(Messages.T("runtime.member.unknown_field", ma.Member), ErrorKind.Attribute);
+        if (field == null) throw new RuntimeException(Messages.T("runtime.member.no_field", ma.Member), ErrorKind.Attribute);
         CheckMemberAccess(field, obj, ma.Member);
         CheckSlot(field, ma.Member);
         field.ReplaceSlot(val2);

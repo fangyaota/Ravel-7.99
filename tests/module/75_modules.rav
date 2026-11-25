@@ -197,4 +197,4 @@ try { eval "# 模块 private 变量外部不可访问\nReferencesPath = [\"tests
 # first done
 # second done
 # done
-# 108_module_private: 变量 'priv_y' 是私有的
+# 108_module_private: 字段 'priv_y' 是私有的

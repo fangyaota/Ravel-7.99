@@ -13,7 +13,7 @@ internal static class SysCore
         if (g is not FunctionVal gf) throw new RuntimeException(Messages.T("runtime.builtin.property_requires_getter", g.Type), ErrorKind.Argument);
         return FunctionVal.From(s => s is FunctionVal sf
             ? new PropertyVal(gf, sf)
-            : throw new RuntimeException("property 需要 setter 函数", ErrorKind.Argument));
+            : throw new RuntimeException(Messages.T("runtime.builtin.property_requires_setter"), ErrorKind.Argument));
     }
 
     [Sys("Assert")]
@@ -47,7 +47,7 @@ internal static class SysCore
     public static RuntimeValue SetErrorHook(Interpreter self, RuntimeValue a)
     {
         self.ErrorHook = a as FunctionVal
-            ?? throw new RuntimeException($"SetErrorHook 要一个函数，得到 {a.Type}", ErrorKind.Argument);
+            ?? throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "SetErrorHook ", "一个函数", a.Type), ErrorKind.Argument);
         return VoidVal.Instance;
     }
 
@@ -58,7 +58,7 @@ internal static class SysCore
     [Sys("Default")]
     public static RuntimeValue Default(RuntimeValue type)
         => type is ObjectVal t ? BuiltinClasses.DefaultValue(t)
-            : throw new RuntimeException($"default 要一个类型，得到 {type.Type}", ErrorKind.Type);
+            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "default ", "一个类型", type.Type), ErrorKind.Type);
 
     [Sys("RejectType")]
     public static RuntimeValue RejectType(RuntimeValue value, RuntimeValue type)

@@ -1,0 +1,72 @@
+# IoMem:内存里的文件系统与 IO 单子动作,从 io.rav 拆出来(见 docs/审查报告-2026-11-24.md D10①)。
+# 这里只有"不碰硬盘"的假条目(MemFile / MemDir)和把读写包成 IoMonad.Action 的那几个函数。
+# 接口 IEntry / IFile / IDir 由 io.rav 在全局声明,本文件加载时它们已经在作用域里。
+# 调用面仍走 `Io.MemFile` 等门面名 —— io.rav 里有同名转发,这里只是它们的实现处。
+
+using "iomonad.rav"
+
+ravel "IoMem"
+
+readonly ReadAction := (f: IFile) => { IoMonad.Action (() => { f.Read (); }); }
+readonly WriteAction := (f: IFile text: string) => { IoMonad.Action (() => { f.Write text; (); }); }
+readonly AppendAction := (f: IFile text: string) => { IoMonad.Action (() => { f.Append text; (); }); }
+
+readonly EachLineAction := (f: IFile g: function) => {
+    IoMonad.Action (() => { (Io.Lines f).Foreach (l: string) => { g l; }; (); });
+}
+
+readonly MemFile ::= class {
+    Label: string = ""
+    Text: string = ""
+
+    init = (label: string text: string) => { Label = label; Text = text; this; }
+
+    Name := () => { Label; }
+    Exists := () => { true; }
+    IsDir := () => { false; }
+    Read := () => { Text; }
+    Write := (t: string) => { Text = t; (); }
+    Append := (t: string) => { Text = Text + t; (); }
+    Size := () => { Text.Length (); }
+    Delete := () => { Text = ""; (); }
+}
+
+readonly MemDir ::= class {
+    Label: string = ""
+    Kids: dict = {->}
+
+    init = (label: string) => { Label = label; this; }
+
+    Name := () => { Label; }
+    Exists := () => { true; }
+    IsDir := () => { true; }
+    Delete := () => { Kids = {->}; (); }
+
+    Add := (e: object) => { Kids.Set (e.Name ()) e; this; }
+
+    List := () => {
+        names := (Kids.Keys ()).Sort ()
+        out := {->}
+        names.Foreach (n: string) => { out.Set n (Kids.Get n); }
+        out
+    }
+    Files := () => { Filter (false); }
+    Dirs := () => { Filter (true); }
+
+    Filter := (wantDir: bool) => {
+        out := {->}
+        all := List ()
+        (all.Keys ()).Foreach (n: string) => {
+            e := all.Get n
+            ((e.IsDir ()) == wantDir) { out.Set n e; } { 0; }
+        }
+        out
+    }
+}
+
+impl (IEntry MemFile {;})
+impl (IFile MemFile {;})
+impl (IEntry MemDir {;})
+impl (IDir MemDir {;})
+
+ravel ""

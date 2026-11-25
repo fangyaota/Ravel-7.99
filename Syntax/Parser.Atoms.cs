@@ -360,13 +360,12 @@ public partial class Parser
         if (@params.Count == 1)
             return new LambdaExpr(@params[0], body) { Line = line, Column = col };
 
-        Expression result = body;
-        for (int i = @params.Count - 1; i >= 0; i--)
+        // 最里面那层直接拿体;再往外每层都把里层的 lambda 收成一条语句包进去
+        Expression result = new LambdaExpr(@params[^1], body) { Line = line, Column = col };
+        for (var i = @params.Count - 2; i >= 0; i--)
         {
-            var layer = i == @params.Count - 1
-                ? body
-                : new BlockExpr([new ExpressionStatement(result) { Line = line, Column = col }])
-                    { Line = line, Column = col, Source = source };
+            var layer = new BlockExpr([new ExpressionStatement(result) { Line = line, Column = col }])
+                { Line = line, Column = col, Source = source };
             result = new LambdaExpr(@params[i], layer) { Line = line, Column = col };
         }
 

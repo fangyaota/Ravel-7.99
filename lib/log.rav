@@ -61,8 +61,7 @@ readonly Logger ::= class {
 
     Emit := (text: string) => {
         !(Sink.IsEmpty ()) {
-            System.AppendText Sink (text + "
-")
+            System.AppendText Sink (text + "\n")
         } {
             ToErr { System.WriteLineErr text; } { System.WriteLine text; }
         }

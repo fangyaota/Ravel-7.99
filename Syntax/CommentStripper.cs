@@ -132,7 +132,10 @@ public static class CommentStripper
     }
 
     private static bool Same(Token a, Token b)
+        // 换行也要比 Lexeme:词法器把 `;` 也发成 Newline(lexeme 是 ";"),不比就看不见
+        // "分号被换成真换行"这种掉包。列与长度仍不比 —— 注释剥掉、空行折叠之后,
+        // 留下来的那枚换行跨度本来就可能变。
         => a.Type == b.Type
-           && (a.Type == TokenType.Newline
-               || (a.Lexeme == b.Lexeme && a.Column == b.Column && a.Length == b.Length));
+           && a.Lexeme == b.Lexeme
+           && (a.Type == TokenType.Newline || (a.Column == b.Column && a.Length == b.Length));
 }

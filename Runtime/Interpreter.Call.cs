@@ -33,7 +33,7 @@ public partial class Interpreter
                 }
 
                 if (cf.IsFinalAfter(1))
-                    _top = new ControlFrame(cf.Kind, cf.Args.Add(arg), VoidVal.Instance) { Parent = sink, Scope = sink.Scope, CallSite = (_top as NodeFrame)?.Node };
+                    PushControl(sink, cf.Kind, cf.Args.Add(arg));
                 else
                     _top = sink.WithResult(cf.Accumulate(arg));
                 break;
@@ -57,7 +57,7 @@ public partial class Interpreter
                 // 这条**读得到**((currentScope ()).Lookup "x" 那枚 property 的 `.Attrs ()`
                 // 就是出口),但**不拦谁** —— `BoxedValue` 那条"模块外面读不到"走的是
                 // **成员查找**,而参数不是成员。"和变量定义一个待遇"这条规矩盖到它,
-                // 于是 `(z: int) => …` 体里读得出 `[private]`。见 CONTEXT.md。
+                // 于是 `(z: int) => …` 体里读得出 `[private]`。
                 if (lam.ParamAttrs is null
                     || !lam.ParamAttrs.Any(a => a is Attr.Public or Attr.Private or Attr.Protected))
                     paramVar.SetAttr(Attr.Private);
@@ -92,16 +92,15 @@ public partial class Interpreter
                 CallClassInto(sink, cv, arg);
                 break;
             case ComposeVal comp:
-            {
-                var cargs = RList<RuntimeValue>.Empty.Add(comp.Original).Add(comp.Block).Add(arg).Add(new BoolVal(comp.IsPrepend));
-                _top = new ControlFrame(ControlKind.Compose, cargs, VoidVal.Instance) { Parent = sink, Scope = sink.Scope, CallSite = (_top as NodeFrame)?.Node };
+                PushControl(sink, ControlKind.Compose,
+                    RList<RuntimeValue>.Empty.Add(comp.Original).Add(comp.Block).Add(arg).Add(new BoolVal(comp.IsPrepend)));
                 break;
-            }
             case BoundTraitOp bto:
-                _top = new ControlFrame(ControlKind.TraitOp,
+                // 这一格**从前就不记调用点**(报错位置另有来源),照旧不记:
+                // 记上会把某些报错的行列挪到 `Get`/`Set` 那一句上。
+                PushControl(sink, ControlKind.TraitOp,
                     RList<RuntimeValue>.Empty.Add(bto.Self).Add(arg).Add(new StringVal(bto.OpName)),
-                    VoidVal.Instance)
-                { Parent = sink, Scope = sink.Scope };
+                    callSite: false);
                 break;
             // `T.GetImplements ()` / `I.GetImplementors ()` —— 类型与接口之间那两个方向的问题。
             // **当场算**:实现是登记在作用域里的,而求值器手里正好有当前作用域(内置方法的体没有),
@@ -112,11 +111,8 @@ public partial class Interpreter
                     : BuiltinClasses.Implementors(this, q.Self));
                 break;
             case PartialCtor pc:
-            {
-                var cargs = RList<RuntimeValue>.Empty.Add(pc.Partial).Add(arg).Add(pc.Target);
-                _top = new ControlFrame(ControlKind.CtorApply, cargs, VoidVal.Instance) { Parent = sink, Scope = sink.Scope, CallSite = (_top as NodeFrame)?.Node };
+                PushControl(sink, ControlKind.CtorApply, RList<RuntimeValue>.Empty.Add(pc.Partial).Add(arg).Add(pc.Target));
                 break;
-            }
             case ContinuationVal k:
                 // 用 `Continuation f` **包**出来的那一枚:调它 = 调它包着的那枚函数
                 // (库里 `callcc` 的包装就是这么派的 —— "先还原控制状态、再跳"写在那枚里,
@@ -166,15 +162,24 @@ public partial class Interpreter
     {
         if (t.ClassBody == null)
             throw new RuntimeException(Messages.T("runtime.call.not_a_constructor", t.DisplayName), ErrorKind.Type);   // 是类,但没类体(Every/Any/Void/Ravel/Scope/Property…)
-        _top = new ControlFrame(ControlKind.ClassInit, RList<RuntimeValue>.Empty.Add(t).Add(arg), VoidVal.Instance)
-        {
-            Parent = sink,
-            Scope = sink.Scope,
-            CallSite = (_top as NodeFrame)?.Node,
-        };
+        PushControl(sink, ControlKind.ClassInit, RList<RuntimeValue>.Empty.Add(t).Add(arg));
     }
 
     // ======================== 合成控制帧的推帧助手 ========================
+
+    // 合成一帧控制帧无非这几样(父帧、入参、初态,以及要不要记调用点),
+    // 从前每一处手搓一遍四行 —— 漏一个 `Scope` 或记错 `CallSite` 都不会编译不过,
+    // 只会让报错位置跑到别处去。收在这里,参数表就是全部约定。
+    private void PushControl(Frame sink, ControlKind kind, RList<RuntimeValue> args,
+                             RuntimeValue? state = null, bool callSite = true)
+    {
+        _top = new ControlFrame(kind, args, state ?? VoidVal.Instance)
+        {
+            Parent = sink,
+            Scope = sink.Scope,
+            CallSite = callSite ? (_top as NodeFrame)?.Node : null,
+        };
+    }
 
     private void PushCallAssign(NodeFrame nf, FunctionVal bound, RuntimeValue arg, string target)
     {

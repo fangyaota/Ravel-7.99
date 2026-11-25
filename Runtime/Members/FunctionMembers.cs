@@ -7,7 +7,7 @@ internal static class FunctionMembers
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(FunctionMembers), ObjectMembers.Set);
 
     private static FunctionVal AsFunction(RuntimeValue s, string what)
-        => s as FunctionVal ?? throw new RuntimeException($"{what} 只对函数有意义，{s.Type} 不行", ErrorKind.Type);
+        => s as FunctionVal ?? throw new RuntimeException(Messages.T("runtime.function.only_for_functions", what, s.Type), ErrorKind.Type);
 
     [ClassMethod("Name")]
     private static RuntimeValue Name(RuntimeValue self, RuntimeValue arg)
@@ -48,14 +48,14 @@ internal static class FunctionMembers
     [ClassMethod("Prepend")]
     private static RuntimeValue Prepend(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not FunctionVal p) throw new RuntimeException(Messages.T("runtime.function.prepend_needs_function", arg.Type), ErrorKind.Argument);
+        if (arg is not FunctionVal p) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "prepend ", "函数实参", arg.Type), ErrorKind.Argument);
         return AsFunction(self, "Prepend").Prepend(p);
     }
 
     [ClassMethod("Append")]
     private static RuntimeValue Append(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not FunctionVal p) throw new RuntimeException(Messages.T("runtime.function.append_needs_function", arg.Type), ErrorKind.Argument);
+        if (arg is not FunctionVal p) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "append ", "函数实参", arg.Type), ErrorKind.Argument);
         return AsFunction(self, "Append").Append(p);
     }
 }

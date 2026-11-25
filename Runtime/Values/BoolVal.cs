@@ -14,9 +14,12 @@ public record BoolVal : FunctionVal
 
     public override ObjectVal Type => ClassType ??= BuiltinClasses.Bool;
 
-    private Scope? _table;
-
-    public override Scope Scope => _table ??= new Values.ValueTable(this);
+    // 成员表走基类那张 `ConditionalWeakTable`(见 `RuntimeValue.ValueMemberTable`),
+    // 不再自己攒一个字段:自己攒等于给 record 多一份"读没读过成员"的状态,
+    // 和 `IntVal` 那边就成了两套缓存(踩过:池子里的值读过成员就开始不等于自己)。
+    // 要的是只读的那张(值类型的成员表都是只读的);**不能写成 `=> MemberScope`** ——
+    // 基类 `ObjectVal.MemberScope` 正是 `=> Scope`,那样会绕回来。
+    public override Scope Scope => ValueMemberTable(this);
 
     public virtual bool Equals(BoolVal? other) => other is not null && Value == other.Value;
 

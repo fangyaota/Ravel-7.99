@@ -1,4 +1,4 @@
-namespace Ravel;
+namespace Ravel.Cli;
 
 using System.Text;
 using Ravel.Runtime;
@@ -13,17 +13,9 @@ internal static class Strip
             return false;
         }
 
-        var files = new List<string>();
-        foreach (var path in paths)
-        {
-            if (Directory.Exists(path)) files.AddRange(Directory.GetFiles(path, "*.rav", SearchOption.AllDirectories));
-            else if (File.Exists(path)) files.Add(path);
-            else
-            {
-                Console.WriteLine($"找不到: {path}");
-                return false;
-            }
-        }
+        // 目录展开的规矩和 ast 共用一份(PathSet):目录递归收 *.rav、文件直取、
+        // 有一个找不到就报一句并放弃。
+        if (!PathSet.TryCollect(paths, out var files)) return false;
 
         long removed = 0;
         foreach (var file in files)

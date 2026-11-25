@@ -1,5 +1,5 @@
-#中文
 
+#中文
 [parse.compile]
 
 [parse.lexer]
@@ -58,41 +58,50 @@ wildcard_cannot_be_annotated = "通配符 '_' 不允许带类型注解"
 [runtime.builtin]
 assert_requires_bool = "assert 要求布尔条件，得到 {0}"
 property_requires_getter = "property 要求提供 getter，得到 {0}"
+property_requires_setter = "property 需要 setter 函数"
 
 [runtime.call]
 default_continuation_not_callable = "无法调用空的续延"
 function_not_invoked = "函数 {0} 未被调用"
+needs_argument_type = "{0}需要{1}，得到 {2}"
 not_a_constructor = "{0} 无法作为构造器使用"
 not_a_function = "{0} 并非可调用的值"
+type_has_no_constructor = "类型 {0} 没有构造器"
+type_not_constructible = "类型 {0} 不能作为构造器调用"
 wrong_block_count = "true/false 要求两个代码块，得到 {0}"
 
+needs_argument = "{0} 需要{1}"
 [runtime.class]
-cast_to_bigfraction_invalid = "无法将 {0} 转换为 bigfraction"
-cast_to_bigint_invalid = "无法将 {0} 转换为 bigint"
-cast_to_fraction_invalid = "无法将 {0} 转换为 fraction"
-cast_to_int_invalid = "无法将 {0} 转换为 int"
-cast_to_real_invalid = "无法将 {0} 转换为 real"
+bigfraction_denominator_needs_int = "大分数需要整数分母"
+bigfraction_zero_denominator = "大分数的分母不能为零"
+char_codepoint_out_of_range = "char：码位 {0} 超出范围（0..65535）"
+char_conversion_invalid = "char：无法转换 {0}"
+char_needs_single_char = "char：字符串长度必须为 1，得到 {0}"
 code_block_attached_twice = "同一代码块被附加两次"
 code_block_attached_twice_append = "同一代码块被附加两次，append 方式"
 code_block_required = "class 要求一个代码块"
 expected_implementation = "此处要求实现记录，得到 {0}"
+fraction_denominator_needs_int = "分数需要 int 分母"
 fraction_string_invalid = "无效的分数格式字符串 '{0}'"
+fraction_zero_denominator = "分数的分母不能为零"
 impl_required = "{1} 要求先实现 {2}"
-int_value_out_of_range = "数值 {0} 超出 int 的表示范围"
 interface_body_not_block = "接口体要求一个代码块，得到 {0}"
 interface_reserved_slot_name = "接口不允许使用保留的槽名 '{1}'"
 interpreter_required = "函数 {0} 要求 Interpreter 形参"
 method_bad_signature = "类方法 {0}.{1} 的签名无效"
 nan_to_int_invalid = "NaN 无法转换为 int"
-native_function_bad_signature = "函数 {0} 的签名无效"
 no_default_value = "类型 {0} 未提供默认值"
+no_such_builtin_class = "{0}：没有内置类 '{1}'"
 requirement_not_interface = "要求表中的第 {0} 项并非接口"
 sealed = "{0} 已被密封"
 sort_incomparable_types = "排序时元素类型不一致"
-string_to_bigint_invalid = "字符串 '{0}' 无法转换为 bigint"
-string_to_int_invalid = "字符串 '{0}' 无法转换为 int"
-string_to_real_invalid = "字符串 '{0}' 无法转换为 real"
+type_annotation_not_type = "'{0}' 的类型注解必须是类型，得到 {1}"
 type_is_interface = "接口上不允许再附加代码块"
+
+bad_signature = "{0} 的签名无效"
+[runtime.compile]
+crashed = "编译 {0} 失败：{1}：{2}"
+failed = "{0} 没编过：\n{1}"
 
 [runtime.dict]
 key_not_found = "给定的键不在字典中：{0}"
@@ -101,26 +110,23 @@ not_a_pair = "dict.Contains 要求 pair 类型的实参，得到 {0}"
 
 [runtime.eval]
 assignment_target_invalid = "赋值左侧要求变量或字段，得到 {0}"
-by_assign_requires_object = "'by' 赋值要求对象属性，得到 {0}"
-by_read_requires_object = "'by' 读取要求对象属性，得到 {0}"
 by_target_not_property = "'{0}' 并非 by 属性"
 compound_assignment_no_own_members = "复合赋值要求对象具备自身成员，得到 {0}"
 compound_assignment_target_invalid = "复合赋值的目标要求变量，得到 {0}"
 definition_used_as_expression = "定义语句不允许作为表达式使用"
 not_operand_not_bool = "运算符 '!' 要求布尔操作数，得到 {0}"
 
+operand_must_be_bool = "{0} {1}边必须是 bool"
+by_needs_property = "'by' {0}要求对象属性，得到 {1}"
 [runtime.function]
-append_needs_function = "append 要求函数实参，得到 {0}"
-prepend_needs_function = "prepend 要求函数实参，得到 {0}"
+body_not_callable = "{0} 的 Body 不应被直接调用"
+only_for_functions = "{0} 只适用于函数，{1} 不适用"
 set_scope_needs_scope = "setScope 要求 Scope 实参，得到 {0}"
 
 [runtime.interop]
-builtin_bad_signature = "内置函数 '{0}' 的签名无效"
 builtin_registered_twice = "内置函数 '{0}' 被重复注册"
 class_value_needs_runtime_value = "ClassValue 仅允许标注在 RuntimeValue 字段上"
-conversion_failed = "无法将 {1} 转换为 {2}"
-expected_integer = "{0} 要求整数实参"
-expected_number = "{0} 要求数值实参"
+conversion_failed = "无法将 {0} 转换为 {1}"
 no_registered_converter = "{1} 缺少已注册的转换器"
 ravel_function_not_callable = ".NET 代码无法调用 Ravel 函数"
 unsupported_implements = "Implements 仅支持 IValue"
@@ -128,14 +134,12 @@ value_not_convertible = "该值无法转换为 .NET 值"
 
 [runtime.io]
 byte_out_of_range = "{0} 的第 {1} 项并非字节"
-chdir_dir_not_found = "切换工作目录失败：未找到该目录：{0}"
 copy_target_is_directory = "复制失败：目标为目录：{0}"
 delete_dir_not_empty = "删除失败：目录非空：{0}"
 delete_not_found = "删除失败：未找到目标：{0}"
 env_name_empty = "环境变量名不允许为空"
 env_var_missing = "环境变量 '{0}' 未设置"
 file_not_found = "未找到文件：{1}"
-list_dir_not_found = "列目录失败：未找到该目录：{0}"
 native_exception = "执行 {0} 期间 .NET 引发了 {1}"
 not_byte_list = "{0} 要求字节列表"
 open_failed = "无法打开 '{0}'：{1}"
@@ -143,85 +147,101 @@ open_path_not_found = "无法打开 '{0}'：路径未找到"
 operation_failed = "{0} 失败：{1}"
 parent_dir_not_found = "未找到父目录：{1}"
 path_is_directory = "{1} 为目录，并非文件"
+process_start_failed = "进程启动失败"
 
+dir_op_failed = "{0}失败：未找到该目录：{1}"
 [runtime.json]
-at_index_out_of_range = "Json.At 索引 {0} 超出范围"
 count_not_applicable = "Json.Count 无法用于 {0}，此处要求对象或数组"
 extract_unknown_integer = "Json.Extract: 认不出的整数 {0}"
 extract_unsupported = "Json.Extract: {0} 无法转换为 Ravel 值"
 get_key_missing = "Json.Get 找不到键 {0}，对象共 {1} 个键"
 nesting_too_deep = "Json 嵌套层数超出 {0}"
-not_array = "{0} 要求数组，得到 {1}"
-not_object = "{0} 要求对象，得到 {1}"
 parse_error = "Json 第 {0} 行第 {1} 列无法解析"
 trailing_content = "Json 首个值之后存在多余内容"
-value_not_representable = "Json: {0} 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()"
+value_not_representable = "Json：{0} 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()"
+needs_kind = "{0} 要求{1}，得到 {2}"
 [runtime.list]
 index_needs_int = "{0} 要求 int 实参"
 
 [runtime.member]
 core_field_requires_unsafe = "字段 '{0}' 要求 unsafe 上下文"
-field_not_accessible = "字段 '{0}' 的可见性为 {1}"
 internal_field_not_writable = "internal 字段 '{0}' 不允许从外部写入"
-unknown_field = "对象未包含字段 '{0}'"
+no_field = "对象没有字段 '{0}'"
 unknown_method = "{0} 未包含方法 '{1}'"
 value_type_has_no_members = "{0} 为值类型，成员 {1} 不允许赋值"
 
+field_private = "字段 '{0}' 是私有的"
+field_protected = "字段 '{0}' 是受保护的"
 [runtime.module]
 ambiguous_import = "using 存在歧义：{1} 均匹配"
+circular_import = "检测到循环引用：{0}"
+file_not_found = "找不到文件：{0}"
 
 [runtime.operator]
-fraction_result_out_of_int_range = "分数结果超出 int 的表示范围"
+colon_needs_type = "':' 的右边必须是类型，得到 {0}"
+divide_by_zero = "运算符 '{0}' 的除数为零"
+exponent_too_large = "指数过大：{0} 超出 32 位范围"
+fraction_result_out_of_int_range = "{0}分数结果超出 int 的表示范围"
 incomparable_types = "无法比较 {0} 与 {1}"
-pow_fraction_out_of_int_range = "'**' 的分数结果超出 int 的表示范围"
+not_exact_number = "{0} 不是精确的数"
 pow_result_out_of_int_range = "{0} ** {1} 超出 int 的表示范围"
 pow_zero_negative_exponent = "0 的负数次幂无定义"
 shift_count_negative = "移位数不允许为负：{0}"
 shift_count_not_non_negative_int = "移位数要求非负 int，得到 {0}"
+unary_minus_unsupported = "一元 '-' 不支持 {0}"
 unsupported = "运算符 '{1}' 无法应用于类型 {0}"
+unsupported_between = "'{0}' 不支持 {1} 与 {2} 之间"
+unsupported_operand = "运算符 '{0}' 不支持 {1} 操作数"
+value_out_of_int_range = "{0} 超出 int 范围（int 是 32 位）"
 
 [runtime.pair]
 
 [runtime.range]
 endpoint_needs_number = "区间端点要求数值，得到 {0}"
 endpoint_not_boundable = "端点无法取值为 {0}"
-first_on_empty = "First：序列为空"
 fraction_zero_denominator = "端点分数的分母为零"
 infinite_endpoint_not_boundable = "端点无法取值为无穷"
-last_on_empty = "Last：序列为空"
 unbounded_has_no_last = "无界区间无末项"
 whole_has_no_first = "全区间无首项"
 
+[runtime.reflect]
+type_not_found = "找不到 .NET 类型 '{0}'"
+ctor_count = "{0} 没有 {1} 个参数的公开构造器（候选：{2}）"
+args_mismatch = "{0} 的实参不匹配：{1} 个重载均不接受：{2}"
+net_threw = "{0} 时 .NET 抛出异常：{1}：{2}"
+bind_mismatch = "{0} 的实参不匹配：{1}"
+no_member = "{0} 上没有 {1} 个参数的{2}成员 '{3}'（{4}）"
+not_type = "{0} 必须是 DotNetType"
+args_not_list = "参数表必须是 list，得到 {0}"
+
 [runtime.scope]
 already_defined = "'{0}' 已被定义"
+assignment_to_readonly = "无法给只读变量 '{0}' 赋值"
 assignment_to_undefined = "未定义的变量 '{0}' 无法赋值"
-define_needs_string = "Define 要求字符串名称，得到 {0}"
-lookup_needs_string = "Lookup 要求字符串名称，得到 {0}"
 readonly_redefine = "只读变量 '{0}' 不允许重新定义"
-remove_needs_string = "Remove 要求字符串名称，得到 {0}"
-shadows_inherited_member = "'{0}' 为继承得到的成员，不允许遮蔽"
-shadows_module_member = "'{0}' 为 {1} 的成员，不允许遮蔽"
 undefined_variable = "未定义的变量 '{0}'"
-value_members_read_only = "值类型的成员为只读"
+value_members_read_only = "值类型的成员表是只读的"
 variable_unreadable = "变量 '{0}' 无法读取"
 
+value_members_write = "值类型的成员表是只读的：不能{0} '{1}'"
+shadows_member = "'{0}' 为{1}，不允许遮蔽"
 [runtime.seq]
-expected_function_argument = "{0} 要求函数实参"
 pipe_lhs_not_function = "运算符 '<|' 的左侧要求函数，得到 {0}"
 
 [runtime.sequence]
-empty_collection = "{0}：序列为空"
+callback_must_return_bool = "{0} 的函数必须返回 bool，得到 {1}"
 extreme_on_empty = "{0}：空序列无法取 {1}"
-join_needs_string = "Join 要求字符串分隔符，得到 {0}"
+find_no_match = "Find：没有满足条件的元素"
+method_needs_sequence = "序列方法只适用于 list / set / dict / pair，得到 {0}"
 
+sequence_empty = "{0}：{1}为空"
 [runtime.string]
-index_of_not_found = "IndexOf 未找到 {0}"
-last_index_of_not_found = "LastIndexOf 未找到 {0}"
 slice_both_unbounded = "切片的两个端点均未提供"
-slice_out_of_range = "{0}：{1} 超出范围，长度为 {2}"
 split_empty_separator = "分隔符不允许为空"
 
+search_not_found = "{0} 未找到 {1}"
 [runtime.task]
+failed = "任务失败：{0}"
 handle_not_ready = "句柄尚未就绪"
 wait_any_empty_handles = "WaitAny 要求至少一个句柄"
 
@@ -229,10 +249,37 @@ wait_any_empty_handles = "WaitAny 要求至少一个句柄"
 parse_format_mismatch = "ParseTime 无法解析 '{0}'"
 
 [runtime.value]
+float_suffix_needs_int = "后缀 '{0}' 只能用于整数：{1} 是小数"
+int_suffix_out_of_range = "'{0}i' 超出 int 范围"
 unknown_operator = "'{0}' 并非运算符"
+unknown_unary_operator = "未知的一元运算符：{0}"
 
 [runtime.shared]
-at_needs_index = "At 要求下标实参，得到 {0}"
-at_needs_int = "At 要求 int 实参，得到 {0}"
 slice_needs_range = "Slice 要求区间实参，得到 {0}"
-index_out_of_range = "{0}：索引 {1} 超出范围，长度为 {2}"
+index_out_of_range = "{0}：{1} 超出范围，长度为 {2}"
+[structures.deque]
+
+[structures.graph]
+not_weighted = "{0} 没有权重"
+weight_no_edge = "Weight：{0} 和 {1} 之间没有边"
+toposort_cycle = "TopoSort：图里有环，拓扑排序不存在"
+path_disconnected = "Path：{0} 到 {1} 不连通"
+distance_disconnected = "Distance：{0} 到 {1} 不连通"
+negative_weight = "{0}.AddEdge：权重不能为负数"
+no_vertex = "{0}：图里没有顶点 {1}"
+needs_directed = "{0} 需要有向图，得到 {1}"
+
+[structures.heap]
+
+[structures.ops]
+no_items = "{0}：不是序列"
+
+[structures.queue]
+
+[structures.sorted_dict]
+key_missing = "SortedDict.Get：键不存在：{0}"
+
+[structures.sorted_set]
+
+[structures.stack]
+

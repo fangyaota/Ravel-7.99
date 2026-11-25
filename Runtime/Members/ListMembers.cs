@@ -17,7 +17,7 @@ internal sealed class ListMembers : SequenceMembers
         var lst = (ListVal)s;
         var n = lst.Elements.Count;
         if (i.Value < 0 || i.Value > (allowEnd ? n : n - 1))
-            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", what, i.Value, n), ErrorKind.Index);
+            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", what, $"索引 {i.Value}", n), ErrorKind.Index);
         return lst;
     }
 
@@ -35,7 +35,7 @@ internal sealed class ListMembers : SequenceMembers
     {
         if (arg is RangeVal)
             throw new RuntimeException(
-                Messages.T("runtime.shared.at_needs_index", arg),
+                Messages.T("runtime.call.needs_argument_type", "At ", "下标实参", arg),
                 ErrorKind.Argument);
 
         var lst = Indexed(self, arg, "list.At");

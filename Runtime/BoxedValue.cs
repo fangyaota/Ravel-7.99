@@ -147,8 +147,14 @@ public readonly struct BoxedValue(RuntimeValue value, Interpreter interp)
         return false;
     }
 
+    // **读侧和写侧走同一个说法、同一个错误族**:文案交给 `Messages.T` 才翻得动,
+    // `ErrorKind.Access` 才能让 `catch (AccessError e)` 抓住读私有成员
+    // (从前这里缺省成 `ErrorKind.Error`,落到的是 `Exception` —— 读抓不住、写抓得住)。
+    // 写侧见 `Interpreter.Binary.cs` 的 `:` 那一支。
     internal static RuntimeException AccessDenied(Variable vr, string name)
-        => new($"变量 '{name}' 是{(vr.HasAttr(Attr.Private) ? "私有的" : "受保护的")}");
+        => new(Messages.T(vr.HasAttr(Attr.Private)
+            ? "runtime.member.field_private"
+            : "runtime.member.field_protected", name), ErrorKind.Access);
 
     public override string ToString() => Value.ToString();
 }

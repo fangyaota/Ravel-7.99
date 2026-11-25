@@ -42,18 +42,10 @@ internal static partial class BuiltinClasses
 
     public static readonly ClassVal Exception;
 
-    public static readonly ClassVal TypeError;
-    public static readonly ClassVal NameError;
-    public static readonly ClassVal AttributeError;
-    public static readonly ClassVal IndexError;
-    public static readonly ClassVal KeyError;
-    public static readonly ClassVal ZeroDivisionError;
-    public static readonly ClassVal AssertionError;
-    public static readonly ClassVal AccessError;
-    public static readonly ClassVal ArgumentError;
-    public static readonly ClassVal ValueError;
-    public static readonly ClassVal IoError;
-    public static readonly ClassVal RegexError;
+    // 十二个错误族不在这儿各立一个字段了：名字、错误族、类对象都在 `ErrorClasses` 那张表里
+    // （见 BuiltinClasses.Errors.cs），用到某族时 `e.Type` 取那一枚。
+    // 少一份名单就少一处能忘的地方 —— 从前加一个错误类型要同时改建类、挂 parent、进
+    // `AllTypes`、挂类体、注册进模块这五处，漏一处的症状是"类建出来了但 `catch` 抓不住"。
 
     public static readonly ClassVal Json;
 
@@ -107,18 +99,8 @@ internal static partial class BuiltinClasses
         BaseInterface = New("BaseInterface");
         IValue = New("IValue");
         Exception = New("Exception");
-        TypeError = New("TypeError");
-        NameError = New("NameError");
-        AttributeError = New("AttributeError");
-        IndexError = New("IndexError");
-        KeyError = New("KeyError");
-        ZeroDivisionError = New("ZeroDivisionError");
-        AssertionError = New("AssertionError");
-        AccessError = New("AccessError");
-        ArgumentError = New("ArgumentError");
-        ValueError = New("ValueError");
-        IoError = New("IoError");
-        RegexError = New("RegexError");
+        // 错误族按表建，顺序不变（`New` 会把类对象按调用次序推进 `ByName`）。
+        foreach (var e in ErrorClasses) e.Type = New(e.Name);
         Json = New("Json");
         DotNetObject = New("DotNetObject");
         DotNetType = New("DotNetType");
@@ -159,18 +141,7 @@ internal static partial class BuiltinClasses
         Link(Property, Object, Type);
         Link(Exception, Object, Type);
         // 错误那一族 —— 都挂在 Exception 下面(`try (e: Exception)` 照旧全接)
-        Link(TypeError, Exception, Type);
-        Link(NameError, Exception, Type);
-        Link(AttributeError, Exception, Type);
-        Link(IndexError, Exception, Type);
-        Link(KeyError, Exception, Type);
-        Link(ZeroDivisionError, Exception, Type);
-        Link(AssertionError, Exception, Type);
-        Link(AccessError, Exception, Type);
-        Link(ArgumentError, Exception, Type);
-        Link(ValueError, Exception, Type);
-        Link(IoError, Exception, Type);
-        Link(RegexError, Exception, Type);
+        foreach (var e in ErrorClasses) Link(e.Type, Exception, Type);
         Link(Json, Object, Type);
         // 反射那两个值 —— 直挂 `Object`（它们不是"值类型"：按身份认，不做 IValue）
         Link(DotNetObject, Object, Type);
@@ -203,11 +174,11 @@ internal static partial class BuiltinClasses
                      Fraction, BigFraction, Range, Function, Block, Continuation,
                      List, Set, Dict, Pair, Waitable, Void, Type, Interface, BaseInterface, IValue,
                      Ravel, Exception, Json, DotNetObject, DotNetType, ScopeType, Property,
-                     TypeError, NameError, AttributeError, IndexError, KeyError,
-                     ZeroDivisionError, AssertionError, AccessError, ArgumentError, ValueError,
-                     IoError, RegexError
                  })
             AllTypes.Add(t);
+
+        // 错误族仍排在末尾 —— `AllTypes` 的次序就是对外可见的类型编号，不能挪。
+        foreach (var e in ErrorClasses) AllTypes.Add(e.Type);
 
         // 数据类型和插件`using "x.dll"`带来的类都由 `BuiltinClasses.AddType` 自己往前推这个数
         _builtinCount = AllTypes.Count;
@@ -342,16 +313,9 @@ internal static partial class BuiltinClasses
         }));
     }
 
-    internal static bool SealedUp(ObjectVal t)
-    {
-        for (var cur = t; cur != null; cur = cur.Parent)
-        {
-            if (cur.IsSealed) return true;
-            if (ReferenceEquals(cur.Parent, cur)) break;
-        }
-
-        return false;
-    }
+    // "它自己或链上任一祖先被 seal 了吗" —— 判"有没有"和判"是谁"是同一趟走,
+    // 从前这里和下面那个函数是两份逐字相同的循环,改一处很容易漏另一处。
+    internal static bool SealedUp(ObjectVal t) => SealedAncestor(t) != null;
 
     private static ObjectVal? SealedAncestor(ObjectVal t)
     {
@@ -468,7 +432,7 @@ internal static partial class BuiltinClasses
     internal static ClassVal ClassOf(string name, string what = "类型")
         => ByName.TryGetValue(name, out var t)
             ? t
-            : throw new RuntimeException($"{what}: 没有 '{name}' 这个内置类", ErrorKind.Name);
+            : throw new RuntimeException(Messages.T("runtime.class.no_such_builtin_class", what, name), ErrorKind.Name);
 
     internal static ClassVal? ClassOrNull(string name)
         => ByName.TryGetValue(name, out var t) ? t : null;

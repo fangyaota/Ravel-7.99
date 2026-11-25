@@ -148,7 +148,7 @@ internal static class SysFiles
     public static RuntimeValue ListDir(RuntimeValue a) => Fs("列目录", () =>
     {
         var p = PathOf(a, "ListDir");
-        if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.list_dir_not_found", p), ErrorKind.Io);
+        if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.dir_op_failed", "列目录", p), ErrorKind.Io);
 
         var entries = new Dictionary<RuntimeValue, RuntimeValue>();
         foreach (var d in Directory.EnumerateDirectories(p)) entries[new StringVal(Path.GetFileName(d))] = new BoolVal(true);
@@ -205,7 +205,7 @@ internal static class SysFiles
     public static RuntimeValue ChDir(RuntimeValue a) => Fs("切目录", () =>
     {
         var p = PathOf(a, "ChDir");
-        if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.chdir_dir_not_found", p), ErrorKind.Io);
+        if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.dir_op_failed", "切换工作目录", p), ErrorKind.Io);
         Directory.SetCurrentDirectory(p);
         return VoidVal.Instance;
     });

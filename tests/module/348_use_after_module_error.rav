@@ -1,0 +1,15 @@
+# 模块体抛错之后,再 `using` 同一个文件**不该**报「检测到循环引用」。
+# 从前 `_loading` 只在 `using` 成功返回那一刻弹,模块体半路抛错就永远留在栈上:
+# 下一次 `using` 同一个文件被当成循环引用;而 `_loaded` 已经记过一笔,
+# 所以就算不报循环引用,也会静默地"跳过重读"。
+# 现在一次顶层运行算一次事务,错误交接后按 Using 帧记下的深度截断(见 Runtime/Interpreter.Stack.cs)。
+ReferencesPath = ["tests/module/"]
+try { using "347_throw_body.rav"; } (e: Exception) => { print "第一次: 接住了"; }
+try { using "347_throw_body.rav"; } (e: Exception) => { print "第二次: 接住了"; }
+print "完了"
+# --- expected ---
+# 347 模块体开始
+# 第一次: 接住了
+# 347 模块体开始
+# 第二次: 接住了
+# 完了

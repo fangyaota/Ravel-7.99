@@ -17,8 +17,25 @@ public partial class Interpreter
             Scope = _rootScope
         };
         _result = VoidVal.Instance;
-        while (_top != null) StepOnce();
-        return _result;
+        // **一次顶层运行是一次事务**:加载栈的推移本来只写在 `using` 那两处(进去推一格、
+        // 出来收一格),但模块体抛错时"出来"那一步走不到 —— 栈上的 `Using` 帧随异常一起没了,
+        // `_loading` 里留下的那格就永远在:下一次 `using` 同一个文件会被当成循环引用报出来,
+        // 而且 `_currentModule` 也粘住(它只在 `_loading` 清空时才复位)。
+        // 显式栈里没有"把 `StepUsing` 包进 try/finally"这条退路(帧是延续,异常不是经 C#
+        // 栈抛过来的,只包住那一个方法等于什么都没包),所以把归位放在**这一趟运行的出入口**:
+        // 进来记下深度,出去按深度截断。
+        var loadingDepth = _loading.Count;
+        try
+        {
+            while (_top != null) StepOnce();
+            return _result;
+        }
+        finally
+        {
+            // `_loaded` 那格也要一起撤(口径同 `RestoreLoading`):半路失败的模块并不算"加载好了",
+            // 留着它,下一次 `using` 会直接跳过重读、拿到一个空 AST —— 那是另一种"静默不对"。
+            UnwindLoading(loadingDepth);
+        }
     }
 
     private Scope AmbientScope()
@@ -56,6 +73,10 @@ public partial class Interpreter
 
     private void StepOnce()
     {
+        // 上一步可能把错误交给 Ravel 侧、并跳回了 try 站点 —— 那一下会甩掉出错时还挂在链上的
+        // `Using` 帧,却没有谁回来弹 `_loading`(见 `ReapLoading`)。先让加载栈跟帧链对齐再往下走。
+        if (_loading.Count > 0) ReapLoading();
+
         CurrentScope = _top.Scope;
         try
         {
@@ -124,6 +145,16 @@ public partial class Interpreter
         return VoidVal.Instance;
     }
 
+    // 把加载栈退回 `depth` 那一层。**唯一一份**实现:一次顶层运行退出时(见 `RunStack`)、
+    // 以及每一步开始时收拾"模块体被异常甩掉"的残局(见 `ReapLoading`)都走它。
+    // 连 `_loaded` 一起撤:半路失败的模块不算"加载好了",留着那笔,下一次 `using` 会跳过
+    // 重读、拿到空 AST —— 循环引用的误报换成了静默不对,更难看。正常跑完的那一格不走这儿
+    // (见 `StepUsing`:那个文件确实加载好了,只弹栈)。
+    private void UnwindLoading(int depth)
+    {
+        while (_loading.Count > depth) _loaded.Remove(_loading.Pop());
+    }
+
     internal FunctionVal? ErrorHook
     {
         get => _errorHook;
@@ -136,6 +167,30 @@ public partial class Interpreter
 
     private RuntimeException? _handed;
 
+    // 收拾"模块体被异常甩掉"的残局:那个 `using` 的 `Using` 帧跟着异常一起没了,再没人回来
+    // 弹 `_loading`,而下一步还要接着跑(Ravel 侧的 handler 接住之后继续)。
+    //
+    // 判据是"`Using` 帧还在不在链上":链上最内层那个 `Using` 帧就是此刻真正还在跑的 `using`,
+    // 它的 `State` 记着进来**之前**的加载深度(见 `StepUsing`),所以活着的深度是 `d + 1`。
+    // 一个 `Using` 帧都没有 = 没有模块在跑,活着的深度是 0。
+    //
+    // 为什么放在步边界、而不放在 `HandToRavelHandler` 里:那时 handler 还没跳回 try 站点,
+    // `_top` 还在出错那一串帧上,把 `try` 装在模块体**内部**的情形(frames 里还挂着那个模块
+    // 自己的 `Using` 帧)会被当成"模块死了"而把它那一格弹掉 —— 模块体还要继续跑,跑完
+    // `StepUsing` 的完成分支再 `_loading.Pop()`,就在空栈上崩了。跳回之后才谈得上"谁还活着"。
+    private void ReapLoading()
+    {
+        var live = 0;
+        for (var f = (Frame?)_top; f != null; f = f.Parent)
+            if (f is ControlFrame { Kind: ControlKind.Using, State: ListVal { Elements: [_, IntVal d] } })
+            {
+                live = d.Value + 1;
+                break;
+            }
+
+        if (live < _loading.Count) UnwindLoading(live);
+    }
+
     private bool HandToRavelHandler(RuntimeException ex)
     {
         // **重入保护**:库正在处理一个错误时,处理代码自己又出错了 —— 不再回库,
@@ -143,12 +198,25 @@ public partial class Interpreter
         if (_reporting) return false;
         if (_errorHook is not { } hook) return false;
 
+        // 这里**不动** `_loading`:此刻 handler 还没跳回 try 站点,看不出哪些 `using` 还活着
+        // (把 `try` 装在模块体内部时就分不清"模块死了"和"模块正要接着跑")。
+        // 残局留给下一步开始时的 `ReapLoading` 收 —— 那时已经跳回 try 站点,判据才成立。
+
         _handed = ex;
         _reporting = true;
         try
         {
             // 钩子体内一般会 escape 回 try 的 callcc,所以 sink 取冒泡点即可
             CallInto(_top.Parent ?? _top, hook, BuiltinClasses.NewException(ex.Message, ex.Kind));
+        }
+        catch
+        {
+            // **钩子自己炸了**:把这一格撤掉。`_handed` 是留给 `Unhandled` 取走的"这次异常",
+            // 只有钩子真的把错误交给了 Ravel 侧才该留着;半路抛错时留着它,下一个读到
+            // `Handed` 的地方(见 `Builtins/SysCore.cs`)拿到的就是**上一次**那个陈旧异常。
+            // 这里的错误照常往外冒,由它自己走 `catch` / `finally` 那几条路。
+            _handed = null;
+            throw;
         }
         finally
         {

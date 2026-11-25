@@ -21,7 +21,7 @@ internal static class SysRegistry
             if (m.GetCustomAttribute<SysAttribute>() is not { } attr) continue;
 
             if (!Check(m, out var why))
-                throw new InvalidOperationException(Messages.T("runtime.interop.builtin_bad_signature",attr.Name));
+                throw new InvalidOperationException(Messages.T("runtime.class.bad_signature", $"内置函数 '{attr.Name}'"));
             if (found.Any(f => f.Item1 == attr.Name))
                 throw new InvalidOperationException(Messages.T("runtime.interop.builtin_registered_twice",attr.Name));
 

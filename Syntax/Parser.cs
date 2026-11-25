@@ -51,17 +51,26 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
     public static Program ParseSourceUnlowered(string source, string? fileName, bool moreControlFlow)
         => new Parser(new Lexer(source, fileName).Tokenize(), fileName, moreControlFlow).ParseTree();
 
+    // 文件头那几行 `#…`:撞见第一行不是 `#` 的就是代码开始了,再往后的指令不认
+    private static IEnumerable<string> HeaderLines(string source)
+    {
+        foreach (var raw in source.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0) continue;
+            if (line[0] != '#') yield break;
+            yield return line;
+        }
+    }
+
     // 文件头扫一遍：`#more-control-flow true` 得在开跑前就知道
     //（Interpreter 的跑与 eval 也要它；正文里再写只影响它后面）
     public static bool DeclaresMoreControlFlow(string source, bool fallback = true)
     {
         const string name = "more-control-flow";
         var on = fallback;                                    // 默认开,写 `#more-control-flow false` 才关
-        foreach (var raw in source.Split('\n'))
+        foreach (var line in HeaderLines(source))
         {
-            var line = raw.Trim();
-            if (line.Length == 0) continue;
-            if (line[0] != '#') break;                        // 见到代码了,后面不认
             var body = line[1..].TrimStart();
             if (!body.StartsWith(name)) continue;
             var value = body[name.Length..].Trim();
@@ -86,12 +95,8 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
     // 转储出来的是**脱糖后**的程序：文件头写 `#program --no-lower=true`,回读时别再脱一遍。
     public static bool DeclaresNoLower(string source)
     {
-        foreach (var raw in source.Split('\n'))
+        foreach (var line in HeaderLines(source))
         {
-            var line = raw.Trim();
-            if (line.Length == 0) continue;
-            if (line[0] != '#') return false;
-
             if (!line.StartsWith("#program", StringComparison.Ordinal)) continue;
             var rest = line["#program".Length..].Trim();
             if (rest.StartsWith("--no-lower=", StringComparison.Ordinal))
@@ -106,13 +111,10 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
 
     private static bool Declares(string source, string name)
     {
-        foreach (var raw in source.Split('\n'))
+        foreach (var line in HeaderLines(source))
         {
-            var line = raw.Trim();
-            if (line.Length == 0) continue;
-            if (line[0] != '#') return false;                 // 见到代码了,后面不认
             if (line != "#program" && !line.StartsWith("#program ")) continue;
-            foreach (var part in line[8..].Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            foreach (var part in line["#program".Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 if (part == name || part == name + "=true") return true;
         }
         return false;
@@ -205,6 +207,39 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         while (Match(TokenType.Newline))
         {
         }
+    }
+
+    // 从 from 往后扫,一边数括号深度,一边只看"本层"(深度 0)的 token:命中 hit 就返回它的下标。
+    // 本层先收尾(还没进括号就撞见右括号)、遇到 EOF、或 stopAtNewline 时遇到换行,都算没扫到,返回 -1。
+    // 起始位置落在哪一层由调用方决定:从 `(` 本身起算时,配对的那个 `)` 只把深度减回 0,
+    // 扫描会越过它继续看 —— 所以 `f (a) .. b` 认得出括号后面的 `..`;从 `(` 里面起算,
+    // 则一撞见配对的 `)` 就收手。两种问法只差这一个偏移,共用这一处扫描。
+    private int ScanDepthZero(int from, Func<Token, bool> hit, bool stopAtNewline = false)
+    {
+        var depth = 0;
+        for (var i = from; i < tokens.Count; i++)
+        {
+            var t = tokens[i];
+            switch (t.Type)
+            {
+                case TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace:
+                    depth++;
+                    break;
+                case TokenType.RightParen or TokenType.RightBracket or TokenType.RightBrace:
+                    if (depth == 0) return -1;
+                    depth--;
+                    break;
+                case TokenType.EndOfFile:
+                    return -1;
+                case TokenType.Newline when stopAtNewline:
+                    return -1;
+                default:
+                    if (depth == 0 && hit(t)) return i;
+                    break;
+            }
+        }
+
+        return -1;
     }
 
     private SyntaxException ParseError(string message)

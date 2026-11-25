@@ -28,30 +28,19 @@ internal static partial class BuiltinClasses
         BuiltinCtor(BigFraction, MakeCaster(CastToBigFraction));
         Exception.ClassBody = ExceptionBody();   // 普通类:字段 + 构造器(见下)
         // 错误那一族各拿**自己的一份**(Message 字段 + 那个构造器)。
-        //
         // **不能共用同一个块对象** —— 它们和 `Exception` 在**同一条祖先链**上,
         // 同一个块挂两层会被 `Install` 当成"同一个块重复挂"挡下来(那是对的:
         // 实例化时它会跑两遍,里面那条 `Message := …` 第二次静默盖掉第一次)。
         // 从前这儿是 `var errBody = Exception.ClassBody;` 大家共用一份,靠"类体不可变、
         // 又都平铺进同一个实例作用域"说没关系 —— 那是绕开判据,不是判据不对。
-        TypeError.ClassBody = ExceptionBody();
-        NameError.ClassBody = ExceptionBody();
-        AttributeError.ClassBody = ExceptionBody();
-        IndexError.ClassBody = ExceptionBody();
-        KeyError.ClassBody = ExceptionBody();
-        ZeroDivisionError.ClassBody = ExceptionBody();
-        AssertionError.ClassBody = ExceptionBody();
-        AccessError.ClassBody = ExceptionBody();
-        ArgumentError.ClassBody = ExceptionBody();
-        ValueError.ClassBody = ExceptionBody();
-        IoError.ClassBody = ExceptionBody();
-        RegexError.ClassBody = ExceptionBody();
+        // 名单只有一份,见 `ErrorClasses` —— 每族仍然各调一次 `ExceptionBody()`。
+        foreach (var e in ErrorClasses) e.Type.ClassBody = ExceptionBody();
         BuiltinCtor(Json, MakeCaster(CastToJson));   // 原生值 → Json(见 BuiltinClasses.Json.cs)
         // `function ()` 就是空函数。函数没有"零值"之外的内容,这一格留着;
         // 值类型(`int` / `string` …)那些不留 —— 它们的 `()` 不是默认值,默认值走 `default`。
         BuiltinCtor(Function, FunctionVal.From(v => v is VoidVal
             ? EmptyFunction()
-            : throw new RuntimeException($"function 收一枚函数，得到 {v.Type}", ErrorKind.Type)));
+            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "function ", "一个函数", v.Type), ErrorKind.Type)));
         BuiltinCtor(List, MakeDefaultCaster(List));
         // `Continuation f` —— 把一枚函数**当成**续延(调它 = 调那枚函数)。
         // 库里的 `callcc` 靠这条把"先还原控制状态、再跳回去"那层也做成续延:
@@ -62,7 +51,7 @@ internal static partial class BuiltinClasses
             VoidVal => ContinuationVal.Default,
             ContinuationVal c => c,                                  // 已经是续延,原样(包两层没意义)
             FunctionVal f => new ContinuationVal((Frame?)null, f),
-            _ => throw new RuntimeException($"Continuation 收一枚函数，得到 {val.Type}", ErrorKind.Type),
+            _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Continuation ", "一个函数", val.Type), ErrorKind.Type),
         }));
         // `Pair k v` —— 值类型的构造器一次只收一格(与 `int` / `bool` 同一套口子),
         // 所以第一格交回"还差第二格"的函数。造出来的一对不可变,也没有第二条路。
@@ -82,19 +71,19 @@ internal static partial class BuiltinClasses
         => FunctionVal.From(cast);
 
     private static FunctionVal MakeDefaultCaster(ObjectVal type)
-        => MakeCaster(_ => throw new RuntimeException($"类型 {type.DisplayName} 不能作为构造器调用", ErrorKind.Type));
+        => MakeCaster(_ => throw new RuntimeException(Messages.T("runtime.call.type_not_constructible", type.DisplayName), ErrorKind.Type));
 
     private static IntVal FromBig(System.Numerics.BigInteger v)
         => v >= int.MinValue && v <= int.MaxValue
             ? IntVal.Of((int)v)
-            : throw new RuntimeException($"数值 {v} 超出 int 范围（int 是 32 位，大数用 bigint）", ErrorKind.Value);
+            : throw new RuntimeException(Messages.T("runtime.operator.value_out_of_int_range", v), ErrorKind.Value);
 
     private static IntVal FromDouble(double v)
     {
         if (double.IsNaN(v)) throw new RuntimeException(Messages.T("runtime.class.nan_to_int_invalid"), ErrorKind.Value);
         if (v < int.MinValue || v > int.MaxValue)
             // 插值用 RealVal 而不是裸 double:后者的无穷是"∞",值的形式该是 ASCII
-            throw new RuntimeException(Messages.T("runtime.class.int_value_out_of_range", new RealVal(v)), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.operator.value_out_of_int_range", new RealVal(v)), ErrorKind.Value);
         return IntVal.Of((int)v);
     }
 
@@ -106,7 +95,7 @@ internal static partial class BuiltinClasses
         if (val is StringVal s)
         {
             if (int.TryParse(s.Value, out var n)) return IntVal.Of(n);
-            throw new RuntimeException(Messages.T("runtime.class.string_to_int_invalid", s.Value), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", $"'{s.Value}'", "int"), ErrorKind.Value);
         }
 
         if (val is BoolVal b) return IntVal.Of(b.Value ? 1 : 0);
@@ -115,7 +104,7 @@ internal static partial class BuiltinClasses
         // 分数先在 BigInteger 里除，免得 int 除法自己先溢出（MinValue / -1）
         if (val is FractionVal fr) return FromBig((System.Numerics.BigInteger)fr.Num / fr.Den);
         if (val is BigFractionVal bfr) return FromBig(bfr.Num / bfr.Den);
-        throw new RuntimeException(Messages.T("runtime.class.cast_to_int_invalid", val.Type), ErrorKind.Type);
+        throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "int"), ErrorKind.Type);
     }
 
     internal static RuntimeValue CastToFloat(RuntimeValue val)
@@ -128,17 +117,17 @@ internal static partial class BuiltinClasses
         if (val is StringVal s)
         {
             if (double.TryParse(s.Value, out var n)) return new RealVal(n);
-            throw new RuntimeException(Messages.T("runtime.class.string_to_real_invalid", s.Value), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", $"'{s.Value}'", "real"), ErrorKind.Value);
         }
 
-        throw new RuntimeException(Messages.T("runtime.class.cast_to_real_invalid", val.Type), ErrorKind.Type);
+        throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "real"), ErrorKind.Type);
     }
 
     // bool/string 不写成 `ConvertDirect(...)`,那是**互相递归**(ConvertDirect 正是按类型
     // 分发到这几个 CastToXxx 上),会转不出来。
     internal static RuntimeValue CastToBool(RuntimeValue val)
         => val is BoolVal b ? b
-            : throw new RuntimeException($"无法将 {val.Type} 转换为 bool", ErrorKind.Type);
+            : throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "bool"), ErrorKind.Type);
 
     internal static RuntimeValue CastToString(RuntimeValue val)
         => val is StringVal s ? s
@@ -149,10 +138,10 @@ internal static partial class BuiltinClasses
         CharVal c => c,
         IntVal i => i.Value is >= 0 and <= char.MaxValue
             ? new CharVal((char)i.Value)
-            : throw new RuntimeException($"char: 码位 {i.Value} 超出范围（0..65535）", ErrorKind.Value),
+            : throw new RuntimeException(Messages.T("runtime.class.char_codepoint_out_of_range", i.Value), ErrorKind.Value),
         StringVal s when s.Value.Length == 1 => new CharVal(s.Value[0]),
-        StringVal s => throw new RuntimeException($"char: 字符串得正好一个字符，得到 {s.Value.Length} 个", ErrorKind.Value),
-        _ => throw new RuntimeException($"char: 转不了 {val.Type}", ErrorKind.Type),
+        StringVal s => throw new RuntimeException(Messages.T("runtime.class.char_needs_single_char", s.Value.Length), ErrorKind.Value),
+        _ => throw new RuntimeException(Messages.T("runtime.class.char_conversion_invalid", val.Type), ErrorKind.Type),
     };
 
     internal static RuntimeValue CastToBigInt(RuntimeValue val)
@@ -162,16 +151,16 @@ internal static partial class BuiltinClasses
         if (val is StringVal s)
         {
             if (System.Numerics.BigInteger.TryParse(s.Value, out var n)) return new BigIntVal(n);
-            throw new RuntimeException(Messages.T("runtime.class.string_to_bigint_invalid", s.Value), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", $"'{s.Value}'", "bigint"), ErrorKind.Value);
         }
 
         if (val is RealVal f)
             // `(BigInteger)double` 对 NaN/Inf 抛的是 C# 的 OverflowException ——
             // 它不是 RuntimeException,Ravel 的 try 接不住,会一路把程序打掉。
             return double.IsNaN(f.Value) || double.IsInfinity(f.Value)
-                ? throw new RuntimeException($"数值 {f} 不能转换为 bigint（NaN 和无穷没有对应的整数）", ErrorKind.Value)
+                ? throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", f, "bigint"), ErrorKind.Value)
                 : new BigIntVal((System.Numerics.BigInteger)f.Value);
-        throw new RuntimeException(Messages.T("runtime.class.cast_to_bigint_invalid", val.Type), ErrorKind.Type);
+        throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "bigint"), ErrorKind.Type);
     }
 
     internal static RuntimeValue CastToFraction(RuntimeValue val)
@@ -179,9 +168,9 @@ internal static partial class BuiltinClasses
         // int 当分子,再收一个 int 分母
         if (val is IntVal i)
             return FunctionVal.From(d =>
-                d is not IntVal dd ? throw new RuntimeException("分数需要 int 分母", ErrorKind.Type)
+                d is not IntVal dd ? throw new RuntimeException(Messages.T("runtime.class.fraction_denominator_needs_int"), ErrorKind.Type)
                 : dd.Value != 0 ? new FractionVal(i.Value, dd.Value)
-                : throw new RuntimeException("分数的分母不能为零", ErrorKind.ZeroDivision));
+                : throw new RuntimeException(Messages.T("runtime.class.fraction_zero_denominator"), ErrorKind.ZeroDivision));
         if (val is FractionVal f) return f;
         if (val is StringVal s)
         {
@@ -191,7 +180,7 @@ internal static partial class BuiltinClasses
             throw new RuntimeException(Messages.T("runtime.class.fraction_string_invalid", s.Value), ErrorKind.Value);
         }
 
-        throw new RuntimeException(Messages.T("runtime.class.cast_to_fraction_invalid", val.Type), ErrorKind.Type);
+        throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "fraction"), ErrorKind.Type);
     }
 
     internal static RuntimeValue CastToBigFraction(RuntimeValue val)
@@ -199,12 +188,12 @@ internal static partial class BuiltinClasses
         static System.Numerics.BigInteger GetBi(RuntimeValue v) => v is IntVal i ? i.Value : ((BigIntVal)v).Value;
         if (val is IntVal || val is BigIntVal)
             return FunctionVal.From(d =>
-                d is not (IntVal or BigIntVal) ? throw new RuntimeException("大分数需要整数分母", ErrorKind.Type)
-                : GetBi(d).IsZero ? throw new RuntimeException("大分数的分母不能为零", ErrorKind.ZeroDivision)
+                d is not (IntVal or BigIntVal) ? throw new RuntimeException(Messages.T("runtime.class.bigfraction_denominator_needs_int"), ErrorKind.Type)
+                : GetBi(d).IsZero ? throw new RuntimeException(Messages.T("runtime.class.bigfraction_zero_denominator"), ErrorKind.ZeroDivision)
                 : new BigFractionVal(GetBi(val), GetBi(d)));
         if (val is FractionVal fr) return new BigFractionVal(fr.Num, fr.Den);
         if (val is BigFractionVal bf) return bf;
-        throw new RuntimeException(Messages.T("runtime.class.cast_to_bigfraction_invalid", val.Type), ErrorKind.Type);
+        throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "bigfraction"), ErrorKind.Type);
     }
 
     private static BlockVal ExceptionBody()

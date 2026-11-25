@@ -123,11 +123,11 @@ try { print (sd8.Get [1]); } (e: Exception) => { print ("8: " + string e); }  # 
 # Stack
 # true
 # true
-# 1: Stack.Pop: 空栈没有可弹的
-# 2: Queue.Peek: 空队列没有头可看
-# 3: Heap.Pop: 空的，没有可弹的
-# 4: Deque.PopFront: 空的双端队列没有可弹的
-# 5: SortedSet.Min: 空集合没有最小
-# 6: SortedDict.Get: 键不存在: nope
+# 1: Stack.Pop：栈为空
+# 2: Queue.Peek：队列为空
+# 3: Heap.Pop：堆为空
+# 4: Deque.PopFront：双端队列为空
+# 5: SortedSet.Min：集合为空
+# 6: SortedDict.Get：键不存在：nope
 # 7: 无法比较 String 与 Integer
 # 8: 无法比较 List 与 List

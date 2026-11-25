@@ -41,7 +41,7 @@ internal static class SysTask
         foreach (var e in agg.Flatten().InnerExceptions)
             if (e is RuntimeException) return e;
 
-        return new RuntimeException("那个活儿没干成:" + Innermost(agg), ErrorKind.Io);
+        return new RuntimeException(Messages.T("runtime.task.failed", Innermost(agg)), ErrorKind.Io);
     }
 
     private static string Innermost(Exception ex)

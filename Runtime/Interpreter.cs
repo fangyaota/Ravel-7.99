@@ -166,7 +166,7 @@ public partial class Interpreter
         => new($"'{owner}' 标了 by，但它的值不是 property（{prop.Type} 上没有 {what}）");
 
     internal static T As<T>(RuntimeValue v, string what) where T : RuntimeValue
-        => v as T ?? throw new RuntimeException($"{what}需要{ArgNames.Of(typeof(T))}，得到 {v.Type}", ErrorKind.Type);
+        => v as T ?? throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what, ArgNames.Of(typeof(T)), v.Type), ErrorKind.Type);
 
     internal static string Show(RuntimeValue v) => v.ToString();
 }

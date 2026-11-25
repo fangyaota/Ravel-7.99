@@ -15,7 +15,7 @@ internal static class ObjectOperatorMembers
     private static RuntimeValue TypeTest(Interpreter interp, RuntimeValue self, RuntimeValue type)
         => type is ObjectVal t
             ? new BoolVal(BuiltinClasses.Matches(interp, self, t))
-            : throw new RuntimeException($"':' 的右边要是一个类型，得到 {type.Type}", ErrorKind.Type);
+            : throw new RuntimeException(Messages.T("runtime.operator.colon_needs_type", type.Type), ErrorKind.Type);
 
     [ClassOp("==")]
     private static RuntimeValue Equal(RuntimeValue a, RuntimeValue b)

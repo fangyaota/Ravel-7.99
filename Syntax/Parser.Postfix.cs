@@ -284,29 +284,9 @@ public partial class Parser
         return index;
     }
 
+    // `f (a .. b)` 里的 `..` 才算区间:从 `(` 的里面起算,一撞见配对的 `)` 就收手
     private bool RangeInsideParens()
-    {
-        var depth = 0;
-        for (var i = _pos + 1; i < tokens.Count; i++)
-        {
-            switch (tokens[i].Type)
-            {
-                case TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace:
-                    depth++;
-                    break;
-                case TokenType.RightParen or TokenType.RightBracket or TokenType.RightBrace:
-                    if (depth == 0) return false;
-                    depth--;
-                    break;
-                case TokenType.DotDot when depth == 0:
-                    return true;
-                case TokenType.EndOfFile:
-                    return false;
-            }
-        }
-
-        return false;
-    }
+        => ScanDepthZero(_pos + 1, static t => t.Type == TokenType.DotDot) >= 0;
 
     // 成员链:`.名字` 与 `?.`
     private Expression ParseMemberChain(Expression e, Postfix policy, bool guarded = false)

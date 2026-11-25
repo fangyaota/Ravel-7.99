@@ -105,18 +105,16 @@ readonly Request := (spec: dict) => {
     Send (spec.Get "url") ((spec.ContainsKey "method") { spec.Get "method"; } { "GET"; }) spec
 }
 
-readonly private PathOr := (p: object) => { ((typeof p) == string) { p; } { p.Path; } }
-
 readonly Download := (url: string path: object) => {
-    Response (Native.HttpDownload {"url"-> url "path"-> (PathOr path)});
+    Response (Native.HttpDownload {"url"-> url "path"-> (Io.PathOf path)});
 }
 
 readonly Upload := (url: string path: object) => {
-    Response (Native.HttpUpload {"url"-> url "path"-> (PathOr path)});
+    Response (Native.HttpUpload {"url"-> url "path"-> (Io.PathOf path)});
 }
 
 readonly private UploadTo := (url: string path: object field: string) => {
-    Response (Native.HttpUpload {"url"-> url "path"-> (PathOr path) "field"-> field});
+    Response (Native.HttpUpload {"url"-> url "path"-> (Io.PathOf path) "field"-> field});
 }
 
 readonly private OnceTask := (g: Tasks.TaskGroup spec: dict) => {
@@ -151,19 +149,19 @@ readonly private HeadTask := (url: string) => { SendTask url "HEAD" {->}; }
 
 readonly DownloadTask := (url: string path: object) => {
     Tasks.Task (g: Tasks.TaskGroup) => {
-        Response (g.Await (Tasks.Of (Native.HttpDownloadTask {"url"-> url "path"-> (PathOr path)})));
+        Response (g.Await (Tasks.Of (Native.HttpDownloadTask {"url"-> url "path"-> (Io.PathOf path)})));
     }
 }
 
 readonly private UploadTask := (url: string path: object) => {
     Tasks.Task (g: Tasks.TaskGroup) => {
-        Response (g.Await (Tasks.Of (Native.HttpUploadTask {"url"-> url "path"-> (PathOr path)})));
+        Response (g.Await (Tasks.Of (Native.HttpUploadTask {"url"-> url "path"-> (Io.PathOf path)})));
     }
 }
 
 readonly private UploadToTask := (url: string path: object field: string) => {
     Tasks.Task (g: Tasks.TaskGroup) => {
-        Response (g.Await (Tasks.Of (Native.HttpUploadTask {"url"-> url "path"-> (PathOr path) "field"-> field})));
+        Response (g.Await (Tasks.Of (Native.HttpUploadTask {"url"-> url "path"-> (Io.PathOf path) "field"-> field})));
     }
 }
 

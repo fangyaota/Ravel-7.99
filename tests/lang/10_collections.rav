@@ -262,14 +262,14 @@ ravel ""
 # 2
 # [100 200]
 # [b c]
-# 1: Where 的函数要交回 bool，得到 Integer
-# 2: Find: 没有满足条件的元素
-# 3: Any 要求函数实参
+# 1: Where 的函数必须返回 bool，得到 Integer
+# 2: Find：没有满足条件的元素
+# 3: Any 需要函数实参
 # 4: First：序列为空
 # 5: Min：空序列无法取 Min
 # 6: 无法比较 String 与 Integer
 # 7: 无法比较 Integer 与 String
-# 8: Concat 需要一个容器（list / set / dict / 栈 队列 堆…），得到 Integer
+# 8: Concat 需要一个容器（list / set / dict / 栈 / 队列 / 堆 …），得到 Integer
 # []
 # 7
 # false

@@ -1,4 +1,5 @@
 using "math.rav"
+using "radix.rav"
 
 ravel "Format"
 
@@ -49,9 +50,14 @@ readonly Fmt := (tpl: string args: object) => {
     out
 }
 
+readonly private NeedFill := (fill: string) => {
+    assert (!(fill.IsEmpty ())) "Format: 填充串不能是空的（填不满会死循环）"
+    fill
+}
+
 readonly Pad := (s: string n: int fill: string) => {
-    assert (!(fill.IsEmpty ())) "Format.Pad: 填充串不能是空的（填不满会死循环）"
-    (Filler n (s.Length ()) fill) + s
+    body := Filler n (s.Length ()) (NeedFill fill)
+    body + s
 }
 
 readonly PadL := (s: string n: int) => { s + (Filler n (s.Length ()) " "); }
@@ -60,10 +66,11 @@ readonly PadR := (s: string n: int) => { (Filler n (s.Length ()) " ") + s; }
 
 readonly Center := (s: string n: int fill: string) => {
     need := n - (s.Length ())
+    f := NeedFill fill
     need <= 0 { s; } {
-        left := (Filler (need / 2) 0 fill)
+        left := (Filler (need / 2) 0 f)
         rightN := need - (left.Length ())
-        left + s + (Filler rightN 0 fill)
+        left + s + (Filler rightN 0 f)
     }
 }
 
@@ -112,28 +119,12 @@ readonly Thousands := (x: object) => {
     (neg { "-"; } { ""; }) + out + frac
 }
 
-readonly private Digits := "0123456789abcdef"
-
-readonly private InBase := (n: object base: int) => {
-    assert ((base >= 2) && (base <= 16)) ("Format: 进制要在 2..16，得到 " + (string base))
-    left := bigint n
-    zero := bigint 0
-    left == zero { "0"; } {
-        neg := left < zero
-        neg { left = zero - left; } { 0; }
-        step := bigint base
-        out := ""
-        while { left > zero; } {
-            out = (string (Digits.At (int (left % step)))) + out
-            left = left / step;
-        }
-        (neg { "-"; } { ""; }) + out
-    }
-}
-
-readonly Hex := (n: object) => { InBase n 16; }
-readonly Bin := (n: object) => { InBase n 2; }
-readonly Oct := (n: object) => { InBase n 8; }
+# 进制换算本身在 `radix.rav`:十六进制 `encoding.rav` 也要,而它不该为了一个查表
+# 顺手把 `math.rav` 拖进来。这里只留公开别名,别处一直写的是 `Format.Hex`。
+readonly Hex := Radix.Hex
+readonly HexUpper := Radix.HexUpper
+readonly Bin := Radix.Bin
+readonly Oct := Radix.Oct
 
 readonly Bytes := (n: int) => {
     units := ["B" "KB" "MB" "GB" "TB"]

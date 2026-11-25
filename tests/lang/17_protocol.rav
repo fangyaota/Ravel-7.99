@@ -233,7 +233,7 @@ ravel ""
 # 实现: I 已被密封
 # true
 # 隔一层: `A` 被 seal 了 —— 不能再被继承（`B` 就在它的链上）
-# 不是类: seal 要一个类（或接口），得到 Integer
+# 不是类: seal 需要一个类或接口，得到 Integer
 # int: `Integer` 被 seal 了 —— 不能再被继承
 # list: `List` 被 seal 了 —— 不能再被继承
 # dict: `Dict` 被 seal 了 —— 不能再被继承

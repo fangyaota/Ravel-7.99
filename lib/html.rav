@@ -67,44 +67,52 @@ readonly private AttrsText := (attrs: object) => {
     out
 }
 
-readonly Render := (n: object) => {
-    out := ""
-    walk := (x: object) => {
+readonly private Walk := (n: object sink: function elem: function) => {
+    go := (x: object depth: int) => {
         x : list {
-            x.Foreach (k: object) => { walk k; }
+            x.Foreach (k: object) => { go k depth; }
         } {
             x : dict {
                 kind := x.GetOr "kind" ""
                 kind == "text" {
-                    out += (TextEscape (x.GetOr "text" ""));
+                    sink (TextEscape (x.GetOr "text" ""));
                 } {
                     kind == "raw" {
-                        out += (x.GetOr "text" "");
+                        sink (x.GetOr "text" "");
                     } {
-                        name := x.GetOr "name" ""
-                        out += ("<" + name + (AttrsText (x.GetOr "attrs" {->})))
-                        IsVoid name {
-                            out += ">"
-                        } {
-                            out += ">"
-                            (x.GetOr "kids" []).Foreach (k: object) => { walk k; }
-                            out += ("</" + name + ">")
-                        }
+                        elem x depth go
                     }
                 }
             } {
 
                 (x : Option) {
-                    (x.IsNone ()) { 0; } { out += (TextEscape (string (x.Value))); }
+                    (x.IsNone ()) { 0; } { sink (TextEscape (string (x.Value))); }
                 } {
                     ((x : void) || (x == "")) { 0; } {
-                        out += (TextEscape (string x));
+                        sink (TextEscape (string x));
                     }
                 }
             }
         }
     }
-    walk n
+    go n 0
+}
+
+readonly Render := (n: object) => {
+    out := ""
+    sink := (s: string) => { out += s; }
+    elem := (x: object depth: int go: function) => {
+        name := x.GetOr "name" ""
+        sink ("<" + name + (AttrsText (x.GetOr "attrs" {->})))
+        IsVoid name {
+            sink (">")
+        } {
+            sink (">")
+            (x.GetOr "kids" []).Foreach (k: object) => { go k depth; }
+            sink ("</" + name + ">")
+        }
+    }
+    Walk n sink elem
     out
 }
 
@@ -140,54 +148,32 @@ readonly private IsBlock := (x: object) => {
 
 readonly Pretty := (n: object) => {
     out := ""
-    emit := (x: object depth: int) => {
-        x : list {
-            x.Foreach (k: object) => { emit k depth; }
+    sink := (s: string) => { out += s; }
+    elem := (x: object depth: int go: function) => {
+        name := x.GetOr "name" ""
+        open := "<" + name + (AttrsText (x.GetOr "attrs" {->}))
+        kids := x.GetOr "kids" []
+        IsVoid name {
+            sink (open + ">")
         } {
-            x : dict {
-                kind := x.GetOr "kind" ""
-                kind == "text" {
-                    out += (TextEscape (x.GetOr "text" ""));
-                } {
-                    kind == "raw" {
-                        out += (x.GetOr "text" "");
-                    } {
-                        name := x.GetOr "name" ""
-                        open := "<" + name + (AttrsText (x.GetOr "attrs" {->}))
-                        kids := x.GetOr "kids" []
-                        IsVoid name {
-                            out += (open + ">")
-                        } {
-                            (IsBlockTag name) && (HasBlockKid kids) {
-                                out += (open + ">")
-                                out += "\n"
-                                kids.Foreach (k: object) => {
-                                    out += (Pad (depth + 1))
-                                    emit k (depth + 1)
-                                    out += "\n"
-                                }
-                                out += (Pad depth)
-                                out += ("</" + name + ">")
-                            } {
-                                out += (open + ">")
-                                kids.Foreach (k: object) => { emit k depth; }
-                                out += ("</" + name + ">")
-                            }
-                        }
-                    }
+            (IsBlockTag name) && (HasBlockKid kids) {
+                sink (open + ">")
+                sink ("\n")
+                kids.Foreach (k: object) => {
+                    sink (Pad (depth + 1))
+                    go k (depth + 1)
+                    sink ("\n")
                 }
+                sink (Pad depth)
+                sink ("</" + name + ">")
             } {
-                (x : Option) {
-                    (x.IsNone ()) { 0; } { out += (TextEscape (string (x.Value))); }
-                } {
-                    ((x : void) || (x == "")) { 0; } {
-                        out += (TextEscape (string x));
-                    }
-                }
+                sink (open + ">")
+                kids.Foreach (k: object) => { go k depth; }
+                sink ("</" + name + ">")
             }
         }
     }
-    emit n 0
+    Walk n sink elem
     out
 }
 

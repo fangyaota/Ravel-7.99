@@ -22,29 +22,7 @@ public partial class Parser
     // 包裹语法里先探一眼:这一层有没有 `for`?有才按推导式解。
     // 判据只看本层(括号/方括号/花括号里的 `for` 不算)。
     private bool ForAhead()
-    {
-        var depth = 0;
-        for (var i = _pos; i < tokens.Count; i++)
-        {
-            var t = tokens[i];
-            switch (t.Type)
-            {
-                case TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace:
-                    depth++;
-                    break;
-                case TokenType.RightParen or TokenType.RightBracket or TokenType.RightBrace:
-                    if (depth == 0) return false;   // 这一层收尾了,`for` 不在里面
-                    depth--;
-                    break;
-                case TokenType.Identifier when depth == 0 && t.Lexeme == "for":
-                    return true;
-                case TokenType.EndOfFile:
-                    return false;
-            }
-        }
-
-        return false;
-    }
+        => ScanDepthZero(_pos, static t => t.Type == TokenType.Identifier && t.Lexeme == "for") >= 0;
 
     // 从已经解析出来的值往后接 `for 名字 in 源 (if 条件)*` 与后续子句。
     private Comprehension ParseComprehension(Expression value, Expression? dictValue, CompKind kind)

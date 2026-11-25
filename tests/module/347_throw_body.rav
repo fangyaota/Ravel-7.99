@@ -1,0 +1,6 @@
+# 给 348_use_after_module_error.rav 当靶子:模块体半路抛错。
+# 它自己单独跑也是一次"预期的失败",所以带 `# expect-error`(和 129/130 的配对方式一样)。
+ReferencesPath = ["tests/module/"]
+print "347 模块体开始"
+throw (Exception "模块体自己炸了")
+# expect-error

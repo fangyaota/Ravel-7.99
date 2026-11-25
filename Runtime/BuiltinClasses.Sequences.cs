@@ -16,7 +16,7 @@ internal static partial class BuiltinClasses
         // 谁有 `ToList ()` 谁就是容器。`Impl` 是同步的可以直接调(插件登记的方法就是它)。
         _ when v.MemberScope.LookupField("ToList")?.Value is BuiltinMethodVal m
               && m.Impl(v, VoidVal.Instance) is ListVal l => [.. l.Elements],
-        _ => throw new RuntimeException($"{what} 需要一个容器（list / set / dict / 栈 队列 堆…），得到 {v.Type}", ErrorKind.Argument),
+        _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", "一个容器（list / set / dict / 栈 / 队列 / 堆 …）", v.Type), ErrorKind.Argument),
     };
 
     internal static ListVal SortByKey(IEnumerable<RuntimeValue> xs, Func<RuntimeValue, RuntimeValue> key)
@@ -41,7 +41,7 @@ internal static partial class BuiltinClasses
     internal static int IntArg(RuntimeValue a, string what)
         => a is IntVal i
             ? i.Value
-            : throw new RuntimeException($"{what} 需要 int 参数，得到 {a.Type}", ErrorKind.Argument);
+            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", " int 参数", a.Type), ErrorKind.Argument);
 
     internal static bool Less(RuntimeValue a, RuntimeValue b)
     {

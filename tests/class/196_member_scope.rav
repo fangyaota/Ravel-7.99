@@ -166,7 +166,7 @@ print (C ()).a
 two.Dispose ()
 try { q4 := C (); print q4.a; } (e: Exception) => { print ("6: " + string e); }
 # --- expected ---
-# 1: ':' 的右边要是一个类型，得到 Integer
+# 1: ':' 的右边必须是类型，得到 Integer
 # 2: 这一格要的是 C，得到 Integer
 # 3: 7
 # Block
@@ -187,7 +187,7 @@ try { q4 := C (); print q4.a; } (e: Exception) => { print ("6: " + string e); }
 # Integer
 # Real
 # Integer
-# 1: ':' 的右边要是一个类型，得到 Integer
+# 1: ':' 的右边必须是类型，得到 Integer
 # 2: 未定义的变量 'nope'
 # done
 # true

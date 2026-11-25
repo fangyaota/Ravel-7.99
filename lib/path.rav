@@ -1,0 +1,15 @@
+# Path:纯路径运算,从 io.rav 拆出来(见 docs/审查报告-2026-11-24.md D10①)。
+# 只委托 System.Path* 原生能力,不读也不写任何文件内容。
+# 调用面仍走 `Io.Join` 等门面名 —— io.rav 里有同名转发,这里只是它们的实现处。
+
+ravel "Path"
+
+readonly Current := () => { System.CurrentDir (); }
+readonly ChDir := (p: string) => { System.ChDir p; (); }
+
+readonly Join := (a: string b: string) => { System.PathJoin a b; }
+readonly DirName := (p: string) => { System.PathDir p; }
+readonly BaseName := (p: string) => { System.PathBase p; }
+readonly Ext := (p: string) => { System.PathExt p; }
+
+ravel ""

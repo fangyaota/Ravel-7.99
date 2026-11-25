@@ -40,28 +40,7 @@ public class Lexer(string source, string? file = null)
             }
 
             // 换行 → Newline token(连着几个换行合成一个,所以它的跨度是那几个字符)
-            if (c == '\n')
-            {
-                int startLine = _line;
-                while (_pos < source.Length && source[_pos] == '\n')
-                {
-                    Advance();
-                    _line++;
-                    _col = 1;
-                }
-
-                // **行首是 `.` → 这个换行当 `|>` 用**(`f x y` 换行 `.a` ≡ `f x y |> .a`)。
-                // 只在词法这一层动手:下游本来就认得 `|>`,而 `|>` 对 `.成员` 的规矩正是
-                // "挂到左边那条值上" —— 于是 `xs.Map (…)` 换行 `.Sum ()` 是整条的成员,
-                // 不必再立一套"挂到某个实参"的重挂。括号里的换行本来不发 token,这里一样认。
-                if (LeadingDotAhead(out var dotLine, out var dotCol)
-                    && (tokens.Count == 0
-                        || tokens[^1].Type is not (TokenType.Newline or TokenType.PipeInto)))
-                    tokens.Add(new Token(TokenType.PipeInto, "|>", dotLine, dotCol, 2));
-                else if (NewlineCounts() && (tokens.Count == 0 || tokens[^1].Type != TokenType.PipeInto))
-                    tokens.Add(new Token(TokenType.Newline, "\\n", _line - 1, 1, _line - startLine));
-                continue;
-            }
+            if (EmitNewline(tokens, c)) continue;
 
             // 分号 → 视作换行
             if (c == ';')
@@ -74,110 +53,24 @@ public class Lexer(string source, string? file = null)
             }
 
             // 注释 # 到行尾 —— 除非它是一条开关（`#ignoreTypes true`）
-            if (c == '#')
-            {
-                int start = _pos;
-                while (_pos < source.Length && source[_pos] != '\n')
-                    _pos++;
-                var text = source[start.._pos];
-                if (DirectiveValue(text) is { } value)
-                    tokens.Add(new Token(TokenType.Directive, value, _line, _col, text.Length));
-                else
-                    Comments.Add((start, _pos - start));
-                _col++;
-                continue;
-            }
+            if (EmitCommentOrDirective(tokens, c)) continue;
 
             // ========== 多字符运算符 ==========
             if (MatchMultiChar(tokens)) continue;
 
             // ========== 单字符 ==========
 
-            TokenType? single = c switch
-            {
-                '~' => TokenType.Tilde,       // `~x` = `{x;}`（见 ParsePrimary 里那一支）
-                ':' => TokenType.Colon,
-                '=' => TokenType.Equal,
-                '<' => TokenType.Less,
-                '>' => TokenType.Greater,
-                '@' => TokenType.At,          // 标签
-                '+' => TokenType.Plus,
-                '-' => TokenType.Minus,
-                '*' => TokenType.Star,
-                '/' => TokenType.Slash,
-                '%' => TokenType.Percent,
-                '&' => TokenType.And,
-                '^' => TokenType.Caret,
-                '!' => TokenType.Bang,
-                '(' => TokenType.LeftParen,
-                ')' => TokenType.RightParen,
-                '[' => TokenType.LeftBracket,
-                ']' => TokenType.RightBracket,
-                '{' => TokenType.LeftBrace,
-                '}' => TokenType.RightBrace,
-                ',' => TokenType.Comma,
-                '.' => TokenType.Dot,
-                '|' => TokenType.Pipe,
-                _ => null,
-            };
-
-            if (single is { } tt)
+            if (SingleCharOps.TryGetValue(c, out var single))
             {
                 int line = _line, col = _col;
                 Advance();
-                tokens.Add(new Token(tt, c.ToString(), line, col, 1));
-                TrackGroup(tt);
+                tokens.Add(new Token(single, c.ToString(), line, col, 1));
+                TrackGroup(single);
                 continue;
             }
 
-            // 数字
-            if (char.IsDigit(c))
-            {
-                tokens.Add(ReadNumber());
-                continue;
-            }
-
-            // 原始字符串 `"""…"""`。**要排在普通字符串前面** ——
-            // 不然开头那两下先被当成空串 `""` 吃掉,后面剩个孤零零的引号。
-            if (c == '"' && _pos + 2 < source.Length && source[_pos + 1] == '"' && source[_pos + 2] == '"')
-            {
-                tokens.Add(ReadRawString());
-                continue;
-            }
-
-            // f-string:`f"…"`。前缀**紧贴**引号 —— `f "x"` 仍然是"拿 f 去叫 x",
-            // 中间那个空格就是分水岭。`f"""…"""` 不认(原始字符串里 `{` 不该有身份)。
-            if (c == 'f' && _pos + 1 < source.Length && source[_pos + 1] == '"'
-                && !(_pos + 3 < source.Length && source[_pos + 2] == '"' && source[_pos + 3] == '"'))
-            {
-                int fLine = _line, fCol = _col;
-                _pos++;                                  // 吃掉前缀,引号留给 ReadString
-                _col++;
-                var fstr = ReadString(fstring: true);
-                tokens.Add(fstr.At(fLine, fCol, fstr.Length + 1));
-                continue;
-            }
-
-            // 字符串
-            if (c == '"')
-            {
-                tokens.Add(ReadString());
-                continue;
-            }
-
-            // 字符
-            if (c == '\'')
-            {
-                tokens.Add(ReadChar());
-                continue;
-            }
-
-            // 标识符 / 关键字
-            if (IsIdentStart(c))
-            {
-                tokens.Add(ReadIdentifier());
-                continue;
-            }
+            // 数字 / 字符串 / 字符 / 标识符
+            if (EmitWordOrLiteral(tokens, c)) continue;
 
             // `$` 落到这儿 = 写到**字符串外面**来了。它的地盘只剩插值那一处,
             // 所以直说清楚,顺带把"想封右边该写什么"一并告诉他 —— 比"未预期的字符"有用。
@@ -194,19 +87,124 @@ public class Lexer(string source, string? file = null)
             throw new SyntaxException(Messages.T("parse.lexer.unexpected_char", c), new SourceSpot(file, _line, _col));
         }
 
-        // **行首是二元运算符 → 那个换行不算数**(上一句自己接下去)。
-        //
-        // 为什么在这一层、而不是解析器里:换行一旦发出去,表达式就收了尾 —— 再想让
-        // "上一句"接着长,得回退重读一整条语句(那正是这门语言最怕的那种翻倍)。
-        // 在**发 token 之前**抽掉,下游一个字都不用改。
-        //
-        // 只管**真换行**:`;` 是**明写的**分隔符,它后面写运算符是另一回事(照旧报错)。
-        // 括号里的换行本来就不算数(见 `NewlineCounts`),走不到这儿。
-        //
-        // 从后往前走:抽掉一格不会打乱还没看的那几格的编号。
-        // **运算符定义不算**:`< := f` 那种,打头就是运算符,可那是它在**定义**
-        // (见 `ParseOperatorDefinition` 的四种收尾:`:=` / `::=` / `: 注解 =` / `:: 注解 =`)。
-        // 判据往后多看一枚 —— 运算符后面紧跟定义符/注解符的,就是那种,不能接上一行。
+        // **行首是二元运算符 → 那个换行不算数**(上一句自己接下去),见 StripLeadingInfixNewlines
+        StripLeadingInfixNewlines(tokens);
+
+        tokens.Add(new Token(TokenType.EndOfFile, "", _line, _col, 0));
+        return tokens;
+    }
+
+    // 换行 → Newline token(连着几个换行合成一个,所以它的跨度是那几个字符)
+    private bool EmitNewline(List<Token> tokens, char c)
+    {
+        if (c != '\n') return false;
+
+        int startLine = _line;
+        while (_pos < source.Length && source[_pos] == '\n')
+        {
+            Advance();
+            _line++;
+            _col = 1;
+        }
+
+        // **行首是 `.` → 这个换行当 `|>` 用**(`f x y` 换行 `.a` ≡ `f x y |> .a`)。
+        // 只在词法这一层动手:下游本来就认得 `|>`,而 `|>` 对 `.成员` 的规矩正是
+        // "挂到左边那条值上" —— 于是 `xs.Map (…)` 换行 `.Sum ()` 是整条的成员,
+        // 不必再立一套"挂到某个实参"的重挂。括号里的换行本来不发 token,这里一样认。
+        if (LeadingDotAhead(out var dotLine, out var dotCol)
+            && (tokens.Count == 0
+                || tokens[^1].Type is not (TokenType.Newline or TokenType.PipeInto)))
+            tokens.Add(new Token(TokenType.PipeInto, "|>", dotLine, dotCol, 2));
+        else if (NewlineCounts() && (tokens.Count == 0 || tokens[^1].Type != TokenType.PipeInto))
+            tokens.Add(new Token(TokenType.Newline, "\\n", _line - 1, 1, _line - startLine));
+        return true;
+    }
+
+    // 注释 # 到行尾 —— 除非它是一条开关（`#ignoreTypes true`）
+    private bool EmitCommentOrDirective(List<Token> tokens, char c)
+    {
+        if (c != '#') return false;
+
+        int start = _pos;
+        while (_pos < source.Length && source[_pos] != '\n')
+            _pos++;
+        var text = source[start.._pos];
+        if (DirectiveValue(text) is { } value)
+            tokens.Add(new Token(TokenType.Directive, value, _line, _col, text.Length));
+        else
+            Comments.Add((start, _pos - start));
+        // 整段注释都算走过(和 `ReadNumber` / `ReadIdentifier` 一个口径):吃掉的每个字符
+        // 都该进列号,否则以注释结尾的文件里,EOF 那枚 token 的列还停在 `#` 上
+        _col += text.Length;
+        return true;
+    }
+
+    // 数字 / 原始串 / f-string / 普通串 / 字符 / 标识符 —— 谁先谁后有讲究,见各条注释
+    private bool EmitWordOrLiteral(List<Token> tokens, char c)
+    {
+        // 数字
+        if (char.IsDigit(c))
+        {
+            tokens.Add(ReadNumber());
+            return true;
+        }
+
+        // 原始字符串 `"""…"""`。**要排在普通字符串前面** ——
+        // 不然开头那两下先被当成空串 `""` 吃掉,后面剩个孤零零的引号。
+        if (c == '"' && _pos + 2 < source.Length && source[_pos + 1] == '"' && source[_pos + 2] == '"')
+        {
+            tokens.Add(ReadRawString());
+            return true;
+        }
+
+        // f-string:`f"…"`。前缀**紧贴**引号 —— `f "x"` 仍然是"拿 f 去叫 x",
+        // 中间那个空格就是分水岭。`f"""…"""` 不认(原始字符串里 `{` 不该有身份)。
+        if (c == 'f' && _pos + 1 < source.Length && source[_pos + 1] == '"'
+            && !(_pos + 3 < source.Length && source[_pos + 2] == '"' && source[_pos + 3] == '"'))
+        {
+            int fLine = _line, fCol = _col;
+            _pos++;                                  // 吃掉前缀,引号留给 ReadString
+            _col++;
+            var fstr = ReadString(fstring: true);
+            tokens.Add(fstr.At(fLine, fCol, fstr.Length + 1));
+            return true;
+        }
+
+        // 字符串
+        if (c == '"')
+        {
+            tokens.Add(ReadString());
+            return true;
+        }
+
+        // 字符
+        if (c == '\'')
+        {
+            tokens.Add(ReadChar());
+            return true;
+        }
+
+        // 标识符 / 关键字
+        if (!IsIdentStart(c)) return false;
+        tokens.Add(ReadIdentifier());
+        return true;
+    }
+
+    // **行首是二元运算符 → 那个换行不算数**(上一句自己接下去)。
+    //
+    // 为什么在这一层、而不是解析器里:换行一旦发出去,表达式就收了尾 —— 再想让
+    // "上一句"接着长,得回退重读一整条语句(那正是这门语言最怕的那种翻倍)。
+    // 在**发 token 之前**抽掉,下游一个字都不用改。
+    //
+    // 只管**真换行**:`;` 是**明写的**分隔符,它后面写运算符是另一回事(照旧报错)。
+    // 括号里的换行本来就不算数(见 `NewlineCounts`),走不到这儿。
+    //
+    // 从后往前走:抽掉一格不会打乱还没看的那几格的编号。
+    // **运算符定义不算**:`< := f` 那种,打头就是运算符,可那是它在**定义**
+    // (见 `ParseOperatorDefinition` 的四种收尾:`:=` / `::=` / `: 注解 =` / `:: 注解 =`)。
+    // 判据往后多看一枚 —— 运算符后面紧跟定义符/注解符的,就是那种,不能接上一行。
+    private static void StripLeadingInfixNewlines(List<Token> tokens)
+    {
         for (var i = tokens.Count - 1; i > 0; i--)
             if (tokens[i - 1].Type == TokenType.Newline
                 && tokens[i - 1].Lexeme != ";"
@@ -215,9 +213,6 @@ public class Lexer(string source, string? file = null)
                     || tokens[i + 1].Type is not (TokenType.ColonEqual or TokenType.ColonColonEqual
                                                 or TokenType.Equal or TokenType.Colon)))
                 tokens.RemoveAt(i - 1);
-
-        tokens.Add(new Token(TokenType.EndOfFile, "", _line, _col, 0));
-        return tokens;
     }
 
     // 这个换行之后(跳过空行、缩进、注释行)是不是一行以 `.成员` 开头。
@@ -249,6 +244,35 @@ public class Lexer(string source, string? file = null)
     }
 
     // ==================== helpers ====================
+
+    // 单字符 → token。谁该在表里、谁不该,和下面那张多字符表是一套(漏了的会掉到
+    // "未预期的字符"那一句)
+    private static readonly Dictionary<char, TokenType> SingleCharOps = new()
+    {
+        ['~'] = TokenType.Tilde,       // `~x` = `{x;}`（见 ParsePrimary 里那一支）
+        [':'] = TokenType.Colon,
+        ['='] = TokenType.Equal,
+        ['<'] = TokenType.Less,
+        ['>'] = TokenType.Greater,
+        ['@'] = TokenType.At,          // 标签
+        ['+'] = TokenType.Plus,
+        ['-'] = TokenType.Minus,
+        ['*'] = TokenType.Star,
+        ['/'] = TokenType.Slash,
+        ['%'] = TokenType.Percent,
+        ['&'] = TokenType.And,
+        ['^'] = TokenType.Caret,
+        ['!'] = TokenType.Bang,
+        ['('] = TokenType.LeftParen,
+        [')'] = TokenType.RightParen,
+        ['['] = TokenType.LeftBracket,
+        [']'] = TokenType.RightBracket,
+        ['{'] = TokenType.LeftBrace,
+        ['}'] = TokenType.RightBrace,
+        [','] = TokenType.Comma,
+        ['.'] = TokenType.Dot,
+        ['|'] = TokenType.Pipe,
+    };
 
     private static readonly (string Text, TokenType Type)[] MultiCharOps =
     [

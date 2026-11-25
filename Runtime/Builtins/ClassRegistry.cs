@@ -43,7 +43,7 @@ internal static class ClassRegistry
         var takesSelf = ps.Length > 0 && ps[0].ParameterType == typeof(Interpreter);
         var arity = ps.Length - (takesSelf ? 1 : 0);
         if (arity is < 1 or > 3 || ps.Skip(takesSelf ? 1 : 0).Any(p => p.ParameterType != typeof(RuntimeValue)))
-            throw new InvalidOperationException(Messages.T("runtime.class.native_function_bad_signature", m.Name));
+            throw new InvalidOperationException(Messages.T("runtime.class.bad_signature", $"函数 {m.Name}"));
 
         if (takesSelf && self is null)
             throw new InvalidOperationException(Messages.T("runtime.class.interpreter_required", m.Name));

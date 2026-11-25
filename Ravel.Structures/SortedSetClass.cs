@@ -1,8 +1,9 @@
 namespace Ravel.Runtime;
 
+// 四件套在基类 `StructureOps` 里(见那个文件顶上);这个类只留有序集合自己的增删查和两头。
 [RavelModule("Structures")]
 [RavelClass("SortedSet")]
-internal static class SortedSetClass
+internal sealed class SortedSetClass : StructureOps
 {
     [ClassCtor]
     public static RuntimeValue New(RuntimeValue arg)
@@ -29,29 +30,13 @@ internal static class SortedSetClass
     public static RuntimeValue Min(RuntimeValue self)
         => Val(self).Elements.Count > 0
             ? Val(self).Elements.Min!
-            : throw PluginKit.Fail("SortedSet.Min: 空集合没有最小", ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "SortedSet.Min", "集合"), ErrorKind.Index);
 
     [ClassMethod("Max")]
     public static RuntimeValue Max(RuntimeValue self)
         => Val(self).Elements.Count > 0
             ? Val(self).Elements.Max!
-            : throw PluginKit.Fail("SortedSet.Max: 空集合没有最大", ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "SortedSet.Max", "集合"), ErrorKind.Index);
 
-    [ClassMethod("Count")]
-    public static RuntimeValue Count(RuntimeValue self) => IntVal.Of(Val(self).Elements.Count);
-
-    [ClassMethod("IsEmpty")]
-    public static RuntimeValue IsEmpty(RuntimeValue self) => new BoolVal(Val(self).Elements.Count == 0);
-
-    [ClassMethod("ToList")]
-    public static RuntimeValue ToList(RuntimeValue self) => new ListVal([.. Val(self).Elements]);
-
-    [ClassMethod("Clear")]
-    public static RuntimeValue Clear(RuntimeValue self)
-    {
-        Val(self).Elements.Clear();
-        return VoidVal.Instance;
-    }
-
-    private static SortedSetVal Val(RuntimeValue self) => (SortedSetVal)self;
+    private static SortedSetVal Val(RuntimeValue self) => StructureCast.Val<SortedSetVal>(self);
 }

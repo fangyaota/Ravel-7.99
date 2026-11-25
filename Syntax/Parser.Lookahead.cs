@@ -101,6 +101,8 @@ public partial class Parser
         return off;
     }
 
+    // 与 ScanDepthZero 同一个骨架,但一路上要记三样状态(有没有 '->' / 换行 / 分号),收尾还要交回整块
+    // 的结论 —— 塞进去只会让两边都多出用不上的参数
     private (bool Arrow, bool Newline) ScanBraceBody()
     {
         int depth = 1;
@@ -181,27 +183,7 @@ public partial class Parser
         return false;
     }
 
+    // `(a b) .. c` 是区间,不是调用:从 `(` 本身起算,配对的 `)` 只把深度减回 0,后面的 `..` 仍看得见
     private bool HasDotDotAhead()
-    {
-        var depth = 0;
-        for (var i = _pos; i < tokens.Count; i++)
-        {
-            switch (tokens[i].Type)
-            {
-                case TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace:
-                    depth++;
-                    break;
-                case TokenType.RightParen or TokenType.RightBracket or TokenType.RightBrace:
-                    if (depth == 0) return false;      // 这一层到头,没 ..
-                    depth--;
-                    break;
-                case TokenType.DotDot when depth == 0:
-                    return true;
-                case TokenType.EndOfFile:
-                    return false;
-            }
-        }
-
-        return false;
-    }
+        => ScanDepthZero(_pos, static t => t.Type == TokenType.DotDot) >= 0;
 }

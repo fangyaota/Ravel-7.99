@@ -1,0 +1,85 @@
+# IoJson:把 Json 文档包成 IFile / IDir 条目,从 io.rav 拆出来(见 docs/审查报告-2026-11-24.md D10①)。
+# 读写落在 Json 值本身,落盘的事由 JsonFile 借 Io.File 完成。
+# 接口 IEntry / IFile / IDir 由 io.rav 在全局声明,本文件加载时它们已经在作用域里。
+# 调用面仍走 `Io.JsonNode` / `Io.JsonFile` 等门面名 —— io.rav 里有同名转发,这里只是它们的实现处。
+
+using "path.rav"
+
+ravel "IoJson"
+
+readonly JsonNode ::= class {
+    Label: string = ""
+    Value: Json = Json ()
+    Parent: object = ()
+
+    init = (label: string value: Json parent: object) => {
+        Label = label
+        Value = value
+        Parent = parent
+        this;
+    }
+
+    Name := () => { Label; }
+    Exists := () => { true; }
+
+    IsDir := () => { ((Value.Kind ()) == "object") || ((Value.Kind ()) == "array"); }
+
+    Read := () => { Value.Text (); }
+    Size := () => { (Read ()).Length (); }
+
+    Write := (t: string) => { Replace (Json.FromString t); (); }
+    Append := (t: string) => { throw (Exception ("JSON 的节点没有追写这回事：" + Label)); }
+
+    Delete := () => {
+        ((typeof Parent) == JsonNode) {
+            (Parent).Drop Label
+            ();
+        } { throw (Exception ("这是个根节点，没有爹可摘：" + Label)); }
+    }
+
+    Replace := (v: Json) => {
+        ((typeof Parent) == JsonNode) { (Parent).Put Label v; } { Value = v; }
+        ();
+    }
+
+    Put := (name: string v: Json) => {
+        ((Value.Kind ()) == "array") { Value.SetAt (int name) v; } { Value.Set name v; }
+        ();
+    }
+    Drop := (name: string) => {
+        ((Value.Kind ()) == "array") { Value.RemoveAt (int name); } { Value.Remove name; }
+        ();
+    }
+
+    Child := (name: string) => { Kid name; }
+
+    List := () => {
+        out := {->}
+        ((Value.Kind ()) == "array") {
+            i := 0
+            while { i < (Value.Count ()); } {
+                n := string i
+                out.Set n (JsonNode n (Value.At i) this)
+                i += 1
+            }
+        } {
+            ((Value.Keys ()).Sort ()).Foreach (k: string) => { out.Set k (Kid k); }
+        }
+        out
+    }
+
+    Kid := (name: string) => {
+        (IsDir ()) {
+            ((Value.Kind ()) == "array") { JsonNode name (Value.At (int name)) this; } { JsonNode name (Value.Get name) this; }
+        } { throw (Exception ("JSON 的节点 '" + Label + "' 不是目录（" + (Value.Kind ()) + "），没有孩子可取")); }
+    }
+}
+
+impl (IEntry JsonNode {;})
+impl (IFile JsonNode {;})
+impl (IDir JsonNode {;})
+
+readonly JsonFile := (p: object) => { JsonNode (Path.BaseName (Io.PathOf p)) (Json.FromString ((Io.File (Io.PathOf p)).Read ())) (); }
+readonly JsonOf := (v: Json) => { JsonNode "json" v (); }
+
+ravel ""

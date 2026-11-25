@@ -15,8 +15,7 @@ internal static class ReflectModule
                     .FirstOrDefault(x => x is not null);
         if (t is null)
             throw PluginKit.Fail(
-                $"找不到 .NET 类型 '{n}'。核心库写全名(`\"System.Console\"`);"
-                + "别的程序集里的先把它 `using` 进来(插件的 dll 都在),再写**带程序集的全名**", ErrorKind.Name);
+                Messages.T("runtime.reflect.type_not_found", n), ErrorKind.Name);
         return new DotNetTypeVal(t);
     }
 
@@ -29,8 +28,9 @@ internal static class ReflectModule
             .Where(c => c.GetParameters().Length == argv.Length).ToList();
         if (ctors.Count == 0)
             throw PluginKit.Fail(
-                $"{type.Name} 没有 {argv.Length} 个参数的公开构造器。有的是:"
-                + ArityList(type.GetConstructors().Select(c => c.GetParameters().Length)), ErrorKind.Argument);
+                Messages.T("runtime.reflect.ctor_count", type.Name, argv.Length,
+                           ArityList(type.GetConstructors().Select(c => c.GetParameters().Length))),
+                ErrorKind.Argument);
         return TryEach(ctors, c => c.Invoke(argv), "构造 " + type.Name);
     }
 
@@ -97,7 +97,7 @@ internal static class ReflectModule
                 last = ex.Message;
             }
         }
-        throw PluginKit.Fail($"{what} 的实参对不上（{pick.Count} 个同参数个数的重载都试过）：{last}", ErrorKind.Type);
+        throw PluginKit.Fail(Messages.T("runtime.reflect.args_mismatch", what, pick.Count, last), ErrorKind.Type);
     }
 
     private static RuntimeValue Invoke(Func<object?> go, string what)
@@ -106,12 +106,12 @@ internal static class ReflectModule
         catch (TargetInvocationException ex)
         {
             var inner = ex.InnerException ?? ex;
-            throw PluginKit.Fail($"{what} 的时候 .NET 抛了:{inner.GetType().Name}: {inner.Message}", ErrorKind.Value);
+            throw PluginKit.Fail(Messages.T("runtime.reflect.net_threw", what, inner.GetType().Name, inner.Message), ErrorKind.Value);
         }
     }
 
     private static RuntimeException BindFail(string what, ArgumentException ex)
-        => PluginKit.Fail($"{what} 的实参对不上:{ex.Message}", ErrorKind.Type);
+        => PluginKit.Fail(Messages.T("runtime.reflect.bind_mismatch", what, ex.Message), ErrorKind.Type);
 
     private static RuntimeException NoMember(Type type, string name, int n, bool static_)
     {
@@ -121,7 +121,7 @@ internal static class ReflectModule
         var more = arities.Count > 0
             ? $"有这个名字,但参数个数对不上。它有的是:{ArityList(arities)}"
             : $"没有这个名字。用 `Reflect.Type \"…\" |> .Members ()` 或 `t.Members ()` 列一下有什么";
-        return PluginKit.Fail($"{type.Name} 上没有 {n} 个参数的{scope}成员 '{name}' —— {more}", ErrorKind.Attribute);
+        return PluginKit.Fail(Messages.T("runtime.reflect.no_member", type.Name, n, scope, name, more), ErrorKind.Attribute);
     }
 
     private static string ArityList(IEnumerable<int> arities)
@@ -134,13 +134,13 @@ internal static class ReflectModule
     {
         DotNetTypeVal t => t,
         DotNetVal d => new DotNetTypeVal(d.Value?.GetType() ?? typeof(object)),
-        _ => throw PluginKit.Fail($"{what}得是个 `DotNetType`（`Reflect.Type \"…\"` 交回的那种）", ErrorKind.Type)
+        _ => throw PluginKit.Fail(Messages.T("runtime.reflect.not_type", what), ErrorKind.Type)
     };
 
     private static object?[] Args(RuntimeValue v) => v switch
     {
         ListVal l => [.. l.Elements.Select(PluginKit.ToNet)],
         VoidVal => [],
-        _ => throw PluginKit.Fail($"参数表得写成 `list`（比如 `[\"hi\" 42]`，空的写 `[]`），得到 {v.Type}", ErrorKind.Argument)
+        _ => throw PluginKit.Fail(Messages.T("runtime.reflect.args_not_list", v.Type), ErrorKind.Argument)
     };
 }

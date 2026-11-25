@@ -7,7 +7,7 @@ internal static class CompileWarnings
     public static List<(int Line, int Column)> Report(IReadOnlyList<Statement> statements, string? file)
         => Report(new Program([.. statements]) { Source = file });
 
-    public static List<(int Line, int Column)> Report(Program p)
+    private static List<(int Line, int Column)> Report(Program p)
     {
         // 同一个位置只报一次(和运行期那几条一个规矩)。遍历本身不会重复走到同一枚节点,
         // 但 `Report` 可能被同一个程序叫两遍(REPL 里重放那种),留着保险。
@@ -63,13 +63,6 @@ internal static class CompileWarnings
             }
 
         return hits.OrderBy(h => h.At.Line).ThenBy(h => h.At.Column);
-    }
-
-    private static (string? Head, int Depth) Chain(Expression e)
-    {
-        var depth = 0;
-        while (e is CallExpr c) { depth++; e = c.Function; }
-        return (e is IdentifierExpr id ? id.Name : null, depth);
     }
 
     private static IEnumerable<IReadOnlyList<Statement>> Blocks(Program p)

@@ -54,7 +54,7 @@ public class Scope(Scope? parent = null)
         if (TableOf is { } owner && _vars?.ContainsKey(name) != true
             && owner.MemberScope.LookupField(name) is not null)
             throw new RuntimeException(
-                Messages.T("runtime.scope.shadows_module_member", name, owner.Type));
+                Messages.T("runtime.scope.shadows_member", name, " " + owner.Type + " 的成员"));
 
         // **继承来的"钉住的"成员也不许遮**(`:` / `===` / `!==` / `->`,见 `Attr.NoShadow`)。
         // 只查**成员链**(`LookupField` 走类型/实例那套),不查词法外层 —— 上面那条注释说的
@@ -65,7 +65,7 @@ public class Scope(Scope? parent = null)
             var pinnedSlot = LookupField(name);
             if (pinnedSlot is not null && pinnedSlot.HasAttr(Attr.NoShadow))
                 throw new RuntimeException(
-                    Messages.T("runtime.scope.shadows_inherited_member", name), ErrorKind.Access);
+                    Messages.T("runtime.scope.shadows_member", name, "继承得到的成员"), ErrorKind.Access);
         }
         var v = new Variable(name, initialValue) { Site = site };
         (_vars ??= [])[name] = v;
@@ -89,7 +89,7 @@ public class Scope(Scope? parent = null)
     public void RemoveHere(string name) => _vars?.Remove(name);
 
     public Variable Lookup(string name)
-        => Find(name) ?? throw new RuntimeException($"未定义的变量 '{name}'", ErrorKind.Name);
+        => Find(name) ?? throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", name), ErrorKind.Name);
 
     public Variable? TryLookup(string name) => Find(name);
 

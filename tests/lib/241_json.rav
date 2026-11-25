@@ -157,9 +157,9 @@ print "end"
 # 1: Json 第 2 行第 5 列无法解析
 # 2: Json 第 2 行第 3 列无法解析
 # 3: Json.Get 找不到键 zz，对象共 1 个键
-# 4: Json.At 索引 5 超出范围
-# 5: Json: Own 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
-# 6: Json: Fraction 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
+# 4: Json.At：索引 5 超出范围，长度为 1
+# 5: Json：Own 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
+# 6: Json：Fraction 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
 # {"a":1,"b":[1,2,3],"c":"新加的"}
 # {"a":{"x":true},"b":[1,2,3],"c":"新加的"}
 # true
@@ -170,7 +170,7 @@ print "end"
 # 9: Json.SetAt 要求数组，得到 Object
 # 10: Json.Remove 要求对象，得到 Array
 # 11: Json.SetAt：索引 9 超出范围，长度为 3
-# 12: Json: Fraction 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
+# 12: Json：Fraction 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
 # 7: 类型 'Type' 未包含方法 'Kind'
 # number
 # 99

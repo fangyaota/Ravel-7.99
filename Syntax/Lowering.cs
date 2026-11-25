@@ -435,13 +435,7 @@ public sealed class Lowering
     {
         var at = p;
 
-        // **这一格自己写的那份修饰符**(`[private x]` / `{"k" -> readonly v}`)和外层传下来的
-        // 那份**叠起来** —— 从外到里按写的次序摞:`(private [readonly a b])` 里 `a` 拿到
-        // `private readonly`,而 `b` 只有 `private`。下面**每一处**都用 `eff`,不再碰 `attrs` ——
-        // 中间量(`__g` / `__d`)也跟着走,和原来 `attrs` 的待遇一样(反正那些名字用户写不出来)。
-        var eff = p.Attrs is null ? attrs
-                : attrs is null ? p.Attrs
-                : [.. attrs, .. p.Attrs];
+        var eff = EffectiveAttrs(p, attrs);
 
         // **这一格自己带了类型**(`[x: int]` / `{n: int}` / `[[a b]: list]`):当场验,不成**拒收**。
         //
@@ -456,17 +450,7 @@ public sealed class Lowering
         var ownType = p.Type;
         if (p.Type is { } want && !p.IgnoreType)
         {
-            if (!outerDone)
-            {
-                var isType = new BinaryExpr(source, ":", Lower(want)) { Line = at.Line, Column = at.Column };
-                var msg = Concat(at, Lit(who is null ? "这一格要的是 " : $"参数 {who} 需要 ", at),
-                                     TypeName(Lower(want), at), Lit("，得到 ", at), ValueType(source, at));
-                // 脱糖造出来的那道 —— 求值照跑,印出来时跳过(它是"体里的检查",不是体)
-                outs.Add(new ExpressionStatement(If(Not(isType, at), Reject(msg, at), at))
-                {
-                    Line = at.Line, Column = at.Column, Synthetic = true,
-                });
-            }
+            if (!outerDone) EmitOwnTypeCheck(want, source, at, who, outs);
             p = p with { Type = null };                  // 验过了(或提上去了),下面按形状拆
         }
 
@@ -612,75 +596,107 @@ public sealed class Lowering
                 return;
 
             case ListPattern l:
-            {
-                // 先确认它**能按顺序取** —— 不然下面那句 `GetEnumerator` 报的是
-                // 「类型 'Integer' 没有方法 'GetEnumerator'」,用户看不出来是自己的模式用错了地方
-                var notSeq = new BinaryExpr(
-                    new StringLiteral("要的是能按顺序取的东西（list / set / dict / 字符串 / Generator…），得到 ")
-                        { Line = at.Line, Column = at.Column },
-                    "+",
-                    Call(Ident("string", at), Call(Ident("typeof", at), source)))
-                    { Line = at.Line, Column = at.Column };
-                outs.Add(ExprStmt(If(
-                    Not(new BinaryExpr(source, ":", Ident("IEnumerable", at)) { Line = at.Line, Column = at.Column }, at),
-                    Reject(notSeq, at), at), at));
-
-                var g = Fresh("__g");
-                var gid = Ident(g, at);
-                outs.Add(Define(g, null, Call0(Member(source, "GetEnumerator")), TempAttrs(eff), at));
-
-                // **零格**(`[]`):要求它是**空的** —— 走一步还有东西就拒收。
-                // (`Some` / `None` 分派靠这条收尾:`[v]` 认有值那半,`[]` 认空那半。)
-                if (l.Parts.Count == 0)
-                {
-                    outs.Add(ExprStmt(If(Call0(Member(gid, "MoveNext")),
-                        Reject(Str("要的是空的，可这一串还有东西"), at), at), at));
-                    return;
-                }
-
-                var k = 0;
-                foreach (var part in l.Parts)
-                {
-                    if (part is RestPattern) { Bind(part, gid, eff, outs); continue; }
-
-                    // **先走一步再取** —— 游标站在"还没读的那个"前面(见 `lib/iterator.rav`)。
-                    // 走不动 = 这一串比模式短,同样是"形状对不上"。
-                    k += 1;
-                    outs.Add(ExprStmt(If(
-                        Not(Call0(Member(gid, "MoveNext")), at),
-                        Reject(Str($"要第 {k} 格，可这一串已经到底了"), at), at), at));
-
-                    switch (part)
-                    {
-                        case SkipPattern:
-                            break;                       // 走了这一步就是"跳过",没有别的
-                        case NamePattern n:
-                            // **走 `Bind` 那道口子**(不是就地 Define)—— 类型检查在它的入口
-                            Bind(n, Member(gid, "Current"), eff, outs);
-                            break;
-                        case PlacePattern pp:
-                            // 位置那格不用中间量:游标上这一格直接写过去。
-                            BindPlace(pp.Place, Member(gid, "Current"), at);
-                            outs.Add(BindPlace(pp.Place, Member(gid, "Current"), at));
-                            break;
-                        default:
-                        {
-                            // 嵌套:先落到一个中间量上,再拿它当下一次解构的源
-                            var t = Fresh("__d");
-                            outs.Add(Define(t, null, Member(gid, "Current"), TempAttrs(eff), at));
-                            Bind(part, Ident(t, at), eff, outs);
-                            break;
-                        }
-                    }
-                }
-
+                BindListCursor(l, source, at, eff, outs);
                 return;
-            }
         }
 
         // 到不了:上面每一支都覆盖了,新增模式忘了接这里就会掉出来。
         throw new InvalidOperationException("引擎内部:Lowering 里有个模式没接分支 —— " + p.GetType().Name);
     }
+
+    // **列表那一格**:`[a b]` / `[x: int y]`。游标(`__g`)先落地,再一格一格往前挪。
+    //
+    // 单独一支:它是唯一需要**游标**的模式 —— "跳过"在这儿是"走一步",不在同一段循环里
+    // 就做不成;单独搁出来只为了让 `Bind` 那支 switch 还能一眼看完有些什么形状。
+    private void BindListCursor(ListPattern l, Expression source, AstNode at, List<string>? eff,
+                                List<Statement> outs)
+    {
+        // 先确认它**能按顺序取** —— 不然下面那句 `GetEnumerator` 报的是
+        // 「类型 'Integer' 没有方法 'GetEnumerator'」,用户看不出来是自己的模式用错了地方
+        var notSeq = new BinaryExpr(
+            new StringLiteral("要的是能按顺序取的东西（list / set / dict / 字符串 / Generator…），得到 ")
+                { Line = at.Line, Column = at.Column },
+            "+",
+            Call(Ident("string", at), Call(Ident("typeof", at), source)))
+            { Line = at.Line, Column = at.Column };
+        outs.Add(ExprStmt(If(
+            Not(new BinaryExpr(source, ":", Ident("IEnumerable", at)) { Line = at.Line, Column = at.Column }, at),
+            Reject(notSeq, at), at), at));
+
+        var g = Fresh("__g");
+        var gid = Ident(g, at);
+        outs.Add(Define(g, null, Call0(Member(source, "GetEnumerator")), TempAttrs(eff), at));
+
+        // **零格**(`[]`):要求它是**空的** —— 走一步还有东西就拒收。
+        // (`Some` / `None` 分派靠这条收尾:`[v]` 认有值那半,`[]` 认空那半。)
+        if (l.Parts.Count == 0)
+        {
+            outs.Add(ExprStmt(If(Call0(Member(gid, "MoveNext")),
+                Reject(Str("要的是空的，可这一串还有东西"), at), at), at));
+            return;
+        }
+
+        var k = 0;
+        foreach (var part in l.Parts)
+        {
+            if (part is RestPattern) { Bind(part, gid, eff, outs); continue; }
+
+            // **先走一步再取** —— 游标站在"还没读的那个"前面(见 `lib/iterator.rav`)。
+            // 走不动 = 这一串比模式短,同样是"形状对不上"。
+            k += 1;
+            outs.Add(ExprStmt(If(
+                Not(Call0(Member(gid, "MoveNext")), at),
+                Reject(Str($"要第 {k} 格，可这一串已经到底了"), at), at), at));
+
+            switch (part)
+            {
+                case SkipPattern:
+                    break;                       // 走了这一步就是"跳过",没有别的
+                case NamePattern n:
+                    // **走 `Bind` 那道口子**(不是就地 Define)—— 类型检查在它的入口
+                    Bind(n, Member(gid, "Current"), eff, outs);
+                    break;
+                case PlacePattern pp:
+                    // 位置那格不用中间量:游标上这一格直接写过去。
+                    outs.Add(BindPlace(pp.Place, Member(gid, "Current"), at));
+                    break;
+                default:
+                {
+                    // 嵌套:先落到一个中间量上,再拿它当下一次解构的源
+                    var t = Fresh("__d");
+                    outs.Add(Define(t, null, Member(gid, "Current"), TempAttrs(eff), at));
+                    Bind(part, Ident(t, at), eff, outs);
+                    break;
+                }
+            }
+        }
+
+        return;
+    }
+
+    // 这一格自带的那道类型检查 —— 造一句 `if !(source : want) { reject … }` 进 `outs`。
+    // 外形是脱糖造出来的语句(`Synthetic`):求值照跑,印出来时跳过 —— 它属于"体里的检查"。
+    private void EmitOwnTypeCheck(Expression want, Expression source, AstNode at, string? who,
+                                  List<Statement> outs)
+    {
+        var isType = new BinaryExpr(source, ":", Lower(want)) { Line = at.Line, Column = at.Column };
+        var msg = Concat(at, Lit(who is null ? "这一格要的是 " : $"参数 {who} 需要 ", at),
+                             TypeName(Lower(want), at), Lit("，得到 ", at), ValueType(source, at));
+        // 脱糖造出来的那道 —— 求值照跑,印出来时跳过(它是"体里的检查",不是体)
+        outs.Add(new ExpressionStatement(If(Not(isType, at), Reject(msg, at), at))
+        {
+            Line = at.Line, Column = at.Column, Synthetic = true,
+        });
+    }
+
+    // **这一格自己写的那份修饰符**(`[private x]` / `{"k" -> readonly v}`)和外层传下来的
+    // 那份**叠起来** —— 从外到里按写的次序摞:`(private [readonly a b])` 里 `a` 拿到
+    // `private readonly`,而 `b` 只有 `private`。下面**每一处**都用 `eff`,不再碰 `attrs` ——
+    // 中间量(`__g` / `__d`)也跟着走,和原来 `attrs` 的待遇一样(反正那些名字用户写不出来)。
+    private static List<string>? EffectiveAttrs(Pattern p, List<string>? attrs)
+        => p.Attrs is null ? attrs
+            : attrs is null ? p.Attrs
+            : [.. attrs, .. p.Attrs];
 
     private static UnaryExpr Not(Expression operand, AstNode at)
         => new("!", operand) { Line = at.Line, Column = at.Column };

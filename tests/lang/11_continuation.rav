@@ -97,7 +97,7 @@ print ((sb.TypeOf ()).Name ())
 
 try {
     Reflect.Call "x" "Split" [1]
-} (e: Exception) => { print (e.Message.Contains "实参对不上"); }
+} (e: Exception) => { print (e.Message.Contains "实参不匹配"); }
 try {
     Reflect.Type "查无此类.Wat"
 } (e: Exception) => { print (e.Message.Contains "找不到 .NET 类型"); }
@@ -162,7 +162,7 @@ ravel ""
 # 7
 # [7]
 # true
-# 4: Continuation 收一枚函数，得到 Integer
+# 4: Continuation 需要一个函数，得到 Integer
 # [1 2]
 # <续延 default>
 # true

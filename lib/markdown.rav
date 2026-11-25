@@ -1,0 +1,209 @@
+# Markdown:一小套 markdown 解析 + HTML 组装,从 docsite.rav 拆出来(见 docs/审查报告-2026-11-24.md D10③)。
+# 只认行首块级标记(``` 代码块 / | 表格 / # 标题 / - 列表 / 段落)和行内标记(`code` / **粗体** / [链接](url))。
+# 产物是 Html 的节点树,怎么写盘由调用方决定;调用面统一走 `Markdown.` 前缀。
+
+using "html.rav"
+
+ravel "Markdown"
+
+readonly Sub := (s: string i: int n: int) => {
+    n <= 0 { ""; } { s.Slice [i..(i + n)); }
+}
+readonly private Mid := (s: string i: int j: int) => { Sub s i (j - i); }
+readonly LineAt := (lines: list i: int) => {
+    i < (lines.Count ()) { lines.At i; } { ""; }
+}
+readonly Tail := (s: string n: int) => { Sub s n ((s.Length ()) - n); }
+readonly Find := (s: string sub: string from: int) => {
+    at := -1
+    i := from
+    n := s.Length ()
+    m := sub.Length ()
+    while { ((i + m) <= n) && (at < 0); } {
+        (Sub s i m) == sub { at = i; } { 0; }
+        i += 1
+    }
+    at;
+}
+
+readonly Inline := (s: string) => {
+    out := []
+    i := 0
+    n := s.Length ()
+    while { i < n; } {
+        c := Mid s i (i + 1)
+
+        c == "\\" {
+            (i + 1) < n { out.Add (Html.Text (Mid s (i + 1) (i + 2))); i += 2; } { i += 1; }
+        } {
+            c == "`" {
+                out.Add (Code s i)
+                i = CodeEnd s i
+            } {
+                c == "*" {
+                    out.Add (Bold s i)
+                    i = BoldEnd s i
+                } {
+                    c == "[" {
+                        out.Add (LinkAt s i)
+                        i = LinkEnd s i
+                    } {
+                        out.Add (Html.Text c)
+                        i += 1
+                    }
+                }
+            }
+        }
+    }
+    out;
+}
+
+readonly Code := (s: string i: int) => {
+    j := Find s "`" (i + 1)
+    j < 0 { Html.Text (Mid s i (i + 1)); } { Html.Code (Mid s (i + 1) j); }
+}
+readonly private CodeEnd := (s: string i: int) => {
+    j := Find s "`" (i + 1)
+    j < 0 { i + 1; } { j + 1; }
+}
+
+readonly Bold := (s: string i: int) => {
+    j := Find s "**" (i + 2)
+    j < 0 { Html.Text (Mid s i (i + 1)); } { Html.El "strong" {->} (Inline (Mid s (i + 2) j)); }
+}
+readonly private BoldEnd := (s: string i: int) => {
+    j := Find s "**" (i + 2)
+    j < 0 { i + 1; } { j + 2; }
+}
+
+readonly private LinkAt := (s: string i: int) => {
+    j := Find s "]" (i + 1)
+    k := j < 0 { -1; } { Find s "(" (j + 1); }
+    e := k < 0 { -1; } { Find s ")" (k + 1); }
+    e < 0 { Html.Text (Mid s i (i + 1)); } {
+        Html.A (Mid s (k + 1) e) (Inline (Mid s (i + 1) j));
+    }
+}
+readonly private LinkEnd := (s: string i: int) => {
+    j := Find s "]" (i + 1)
+    k := j < 0 { -1; } { Find s "(" (j + 1); }
+    e := k < 0 { -1; } { Find s ")" (k + 1); }
+    e < 0 { i + 1; } { e + 1; }
+}
+
+readonly Head := (lvl: int at: int text: string) => {
+    Html.El ("h" + (string lvl)) {"id"-> ("s" + (string at))} (Inline text);
+}
+
+readonly private Cells := (line: string) => {
+    t := line.Trim ()
+    out := []
+    cur := ""
+    i := 0
+    n := t.Length ()
+    while { i < n; } {
+        c := Mid t i (i + 1)
+        (c == "\\") && ((i + 1) < n) {
+
+            cur += (Mid t (i + 1) (i + 2))
+            i += 2
+        } {
+            c == "|" {
+                out.Add (cur.Trim ())
+                cur = ""
+                i += 1
+            } {
+                cur += c
+                i += 1
+            }
+        }
+    }
+    out.Add (cur.Trim ())
+
+    ((out.Count ()) > 0) && ((out.At 0) == "") { out.Remove 0; } { 0; }
+    ((out.Count ()) > 0) && ((out.At ((out.Count ()) - 1)) == "") { out.Remove ((out.Count ()) - 1); } { 0; }
+    out;
+}
+
+readonly Table := (rows: list) => {
+    head := []
+    (Cells (rows.At 0)).Foreach (c: string) => { head.Add (Html.El "th" {->} (Inline c)); }
+    body := []
+    i := 2
+    while { i < (rows.Count ()); } {
+        cells := []
+        (Cells (rows.At i)).Foreach (c: string) => { cells.Add (Html.El "td" {->} (Inline c)); }
+        body.Add (Html.El "tr" {->} cells)
+        i += 1
+    }
+    Html.El "table" {->} [
+        (Html.El "thead" {->} [(Html.El "tr" {->} head)])
+        (Html.El "tbody" {->} body)
+    ]
+}
+
+readonly Md := (text: string) => {
+    lines := System.SplitLines text
+    out := []
+    i := 0
+    n := lines.Count ()
+    while { i < n; } {
+        t := (LineAt lines i).Trim ()
+        at := i + 1
+        done := false
+
+        t.StartsWith "```" {
+            i += 1
+            code := []
+            while { (i < n) && !(((LineAt lines i).Trim ()).StartsWith "```"); } {
+                code.Add (LineAt lines i)
+                i += 1
+            }
+            i += 1
+            out.Add (Html.Pre (code.Join "\n"))
+            done = true
+        } { 0; }
+
+        !done && (t.StartsWith "|") {
+            rows := []
+            while { (i < n) && (((LineAt lines i).Trim ()).StartsWith "|"); } {
+                rows.Add (LineAt lines i)
+                i += 1
+            }
+            out.Add (Table rows)
+            done = true
+        } { 0; }
+
+        !done && (t.StartsWith "#### ") { out.Add (Head 4 at (Tail t 5)); i += 1; done = true; } { 0; }
+        !done && (t.StartsWith "### ")  { out.Add (Head 3 at (Tail t 4)); i += 1; done = true; } { 0; }
+        !done && (t.StartsWith "## ")   { out.Add (Head 2 at (Tail t 3)); i += 1; done = true; } { 0; }
+        !done && (t.StartsWith "# ")    { out.Add (Head 1 at (Tail t 2)); i += 1; done = true; } { 0; }
+
+        !done && (t.StartsWith "- ") {
+            items := []
+            while { (i < n) && (((LineAt lines i).Trim ()).StartsWith "- "); } {
+                items.Add (Inline (Tail ((LineAt lines i).Trim ()) 2))
+                i += 1
+            }
+            out.Add (Html.Ul items)
+            done = true
+        } { 0; }
+
+        done { 0; } {
+            t == "" { i += 1; } {
+
+                cls := t.StartsWith "注意：" { "note"; } { None; }
+                out.Add (Html.El "p" {"class"-> cls} (Inline t))
+                i += 1
+            }
+        }
+    }
+    out;
+}
+
+readonly TitleOf := (src: string) => {
+    t := (LineAt (System.SplitLines src) 0)
+    t.StartsWith "# " { Tail t 2; } { t; }
+}
+
+ravel ""

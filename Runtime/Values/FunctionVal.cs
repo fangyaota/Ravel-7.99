@@ -23,7 +23,7 @@ public record FunctionVal : ObjectVal
     }
 
     public static RuntimeValue PlaceholderBody(string what)
-        => throw new RuntimeException($"{what} 的 Body 不该被调用 —— 它由求值器按类型分派(见 CallInto)，这里漏了一个 case");
+        => throw new RuntimeException(Messages.T("runtime.function.body_not_callable", what));
 
     public static FunctionVal From(Func<RuntimeValue, RuntimeValue> f)
         => new(null!, (_, a) => f(a));

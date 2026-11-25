@@ -1,8 +1,11 @@
 namespace Ravel.Runtime;
 
+// 四件套(`IsEmpty` / `Count` / `ToList` / `Clear`)在基类 `StructureOps` 里 —— 五个结构各抄一份
+// 一模一样的"数一数 / 清空 / 拍成列表",抄的意义只有"改一处忘四处"(见 StructureOps.cs 顶上)。
+// 这个类只留 Queue **自己**的那几件:进出和看头。
 [RavelModule("Structures")]
 [RavelClass("Queue")]
-internal static class QueueClass
+internal sealed class QueueClass : StructureOps
 {
     [ClassCtor]
     public static RuntimeValue New(RuntimeValue arg) => new QueueVal(Structure.Seed(arg, "Queue"));
@@ -26,29 +29,13 @@ internal static class QueueClass
     public static RuntimeValue Dequeue(RuntimeValue self)
         => Val(self).Items.Count > 0
             ? Val(self).Items.Dequeue()
-            : throw PluginKit.Fail("Queue.Dequeue: 空队列没有可出的", ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Queue.Dequeue", "队列"), ErrorKind.Index);
 
     [ClassMethod("Peek")]
     public static RuntimeValue Peek(RuntimeValue self)
         => Val(self).Items.Count > 0
             ? Val(self).Items.Peek()
-            : throw PluginKit.Fail("Queue.Peek: 空队列没有头可看", ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Queue.Peek", "队列"), ErrorKind.Index);
 
-    [ClassMethod("IsEmpty")]
-    public static RuntimeValue IsEmpty(RuntimeValue self) => new BoolVal(Val(self).Items.Count == 0);
-
-    [ClassMethod("Count")]
-    public static RuntimeValue Count(RuntimeValue self) => IntVal.Of(Val(self).Items.Count);
-
-    [ClassMethod("ToList")]
-    public static RuntimeValue ToList(RuntimeValue self) => new ListVal([.. Val(self).Items]);
-
-    [ClassMethod("Clear")]
-    public static RuntimeValue Clear(RuntimeValue self)
-    {
-        Val(self).Items.Clear();
-        return VoidVal.Instance;
-    }
-
-    private static QueueVal Val(RuntimeValue self) => (QueueVal)self;
+    private static QueueVal Val(RuntimeValue self) => StructureCast.Val<QueueVal>(self);
 }

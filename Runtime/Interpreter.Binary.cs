@@ -65,7 +65,7 @@ public partial class Interpreter
         if (nf.Count == 1)
         {
             var left = nf.Result(0);
-            if (left is not BoolVal lb) throw new RuntimeException(bin.Op + " 左边必须是 bool", ErrorKind.Type);
+            if (left is not BoolVal lb) throw new RuntimeException(Messages.T("runtime.eval.operand_must_be_bool", bin.Op, "左"), ErrorKind.Type);
             if (bin.Op == "&&" && !lb.Value)
             {
                 Return(nf, left);
@@ -83,7 +83,7 @@ public partial class Interpreter
         }
 
         var right = nf.Result(1);
-        if (right is not BoolVal) throw new RuntimeException(bin.Op + " 右边必须是 bool", ErrorKind.Type);
+        if (right is not BoolVal) throw new RuntimeException(Messages.T("runtime.eval.operand_must_be_bool", bin.Op, "右"), ErrorKind.Type);
         Return(nf, right);
     }
 
@@ -208,7 +208,7 @@ public partial class Interpreter
 
         var own = ov.Scope.LookupField(ma.Member) ?? BuiltinClasses.ClassBySlot(ov, ma.Member);
         var hit = own == null ? BuiltinClasses.TraitSlot(this, ov, ma.Member, allowPlain: true) : null;
-        var field = own ?? hit?.Slot ?? throw new RuntimeException($"对象没有字段 '{ma.Member}'", ErrorKind.Attribute);
+        var field = own ?? hit?.Slot ?? throw new RuntimeException(Messages.T("runtime.member.no_field", ma.Member), ErrorKind.Attribute);
         CheckMemberAccess(field, ov, ma.Member);
 
         if (field.HasAttr(Attr.By))
@@ -277,7 +277,9 @@ public partial class Interpreter
         if (field.HasAttr(Attr.Internal))
             throw new RuntimeException(Messages.T("runtime.member.internal_field_not_writable", member), ErrorKind.Access);
         if (!CheckFieldAccess(field, obj))
-            throw new RuntimeException(Messages.T("runtime.member.field_not_accessible", member, (field.HasAttr(Attr.Private) ? "私有的" : "受保护的")), ErrorKind.Access);
+            throw new RuntimeException(Messages.T(field.HasAttr(Attr.Private)
+                ? "runtime.member.field_private"
+                : "runtime.member.field_protected", member), ErrorKind.Access);
     }
 
     private void StepMemberAssign(NodeFrame nf, BinaryExpr bin, MemberAccess ma)
@@ -311,7 +313,7 @@ public partial class Interpreter
             var field = ownF ?? (ownF == null ? BuiltinClasses.TraitSlot(this, ov, ma.Member, allowPlain: true)?.Slot : null);
             if (field == null)
             {
-                if (!isDefine) throw new RuntimeException(Messages.T("runtime.member.unknown_field", ma.Member), ErrorKind.Attribute);
+                if (!isDefine) throw new RuntimeException(Messages.T("runtime.member.no_field", ma.Member), ErrorKind.Attribute);
             }
             else
             {
@@ -346,7 +348,7 @@ public partial class Interpreter
         //  接收者就是 nf.Result(0) 那个,所以两次各建一份激活格是等价的)
         var own2 = ov2.Scope.LookupField(ma.Member) ?? BuiltinClasses.ClassBySlot(ov2, ma.Member);
         var hit2 = own2 == null ? BuiltinClasses.TraitSlot(this, ov2, ma.Member, allowPlain: true) : null;
-        var field2 = own2 ?? hit2?.Slot ?? throw new RuntimeException($"对象没有字段 '{ma.Member}'", ErrorKind.Attribute);
+        var field2 = own2 ?? hit2?.Slot ?? throw new RuntimeException(Messages.T("runtime.member.no_field", ma.Member), ErrorKind.Attribute);
         WriteVariable(nf, field2, rv, PropOf(field2, hit2, ov2));
     }
 }

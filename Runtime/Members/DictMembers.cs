@@ -18,17 +18,16 @@ internal sealed class DictMembers : SequenceMembers
     [ClassMethod("Set")]
     private static RuntimeValue Assign(RuntimeValue self, RuntimeValue arg)
     {
-        var key = BuiltinClasses.KeyArg(arg, "dict.Set 的键");
         return FunctionVal.From(v =>
         {
-            ((DictVal)self).Entries[key] = v;
+            ((DictVal)self).Entries[arg] = v;
             return VoidVal.Instance;
         });
     }
 
     [ClassMethod("ContainsKey")]
     private static RuntimeValue HasKey(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((DictVal)self).Entries.ContainsKey(BuiltinClasses.KeyArg(arg, "dict.ContainsKey 的键")));
+        => new BoolVal(((DictVal)self).Entries.ContainsKey(arg));
 
     [ClassMethod("Keys")]
     private static RuntimeValue Keys(RuntimeValue self) => new ListVal([.. ((DictVal)self).Entries.Keys]);
@@ -42,7 +41,7 @@ internal sealed class DictMembers : SequenceMembers
 
     [ClassMethod("Remove")]
     private static RuntimeValue RemoveKey(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((DictVal)self).Entries.Remove(BuiltinClasses.KeyArg(arg, "dict.Remove 的键")));
+        => new BoolVal(((DictVal)self).Entries.Remove(arg));
 
     // `d.Contains (Pair k v)` —— 表里有没有"这一对"。
     // 从前是 `IEnumerable` 默认的那条(拿整条序列比元素),dict 上恒为 false,等于没有;
@@ -64,9 +63,8 @@ internal sealed class DictMembers : SequenceMembers
     [ClassMethod("GetOr")]
     private static RuntimeValue GetOrElse(RuntimeValue self, RuntimeValue arg)
     {
-        var key = BuiltinClasses.KeyArg(arg, "dict.GetOr 的键");
         var d = (DictVal)self;
-        return d.Entries.TryGetValue(key, out var v)
+        return d.Entries.TryGetValue(arg, out var v)
             ? FunctionVal.From(_ => v)        // 有:替代值收下但不用
             : FunctionVal.From(fallback => fallback);
     }

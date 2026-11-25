@@ -2,7 +2,8 @@ namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
-internal static class RealMembers
+// 六个比较运算符在基类 `NumericOpsMembers` 里（四种数值类共用一份，见那个文件顶上的说明）。
+internal sealed class RealMembers : NumericOpsMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(RealMembers), ObjectMembers.Set);
 
@@ -32,28 +33,4 @@ internal static class RealMembers
     [ClassOp("**")]
     private static RuntimeValue Pow(RuntimeValue a, RuntimeValue b)
         => new RealVal(Math.Pow(BuiltinClasses.AsDouble(a, "**"), BuiltinClasses.AsDouble(b, "**")));
-
-    [ClassOp("==")]
-    private static RuntimeValue Equal(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(BuiltinClasses.CompareNumeric(a, b, "==") == 0);
-
-    [ClassOp("!=")]
-    private static RuntimeValue NotEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(BuiltinClasses.CompareNumeric(a, b, "!=") != 0);
-
-    [ClassOp("<")]
-    private static RuntimeValue Less(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(BuiltinClasses.CompareNumeric(a, b, "<") < 0);
-
-    [ClassOp(">")]
-    private static RuntimeValue Greater(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(BuiltinClasses.CompareNumeric(a, b, ">") > 0);
-
-    [ClassOp("<=")]
-    private static RuntimeValue LessOrEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(BuiltinClasses.CompareNumeric(a, b, "<=") <= 0);
-
-    [ClassOp(">=")]
-    private static RuntimeValue GreaterOrEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(BuiltinClasses.CompareNumeric(a, b, ">=") >= 0);
 }

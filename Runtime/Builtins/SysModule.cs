@@ -48,19 +48,9 @@ internal static class SysModule
         DefType(scope, "IValue", BuiltinClasses.IValue);
         DefType(scope, "BaseInterface", BuiltinClasses.BaseInterface);   // 所有接口的基类
         DefType(scope, "Exception", BuiltinClasses.Exception);
-        // 错误那一族 —— 引擎报错时挑的就是它们(见 Runtime/BuiltinClasses.Errors.cs)
-        DefType(scope, "TypeError", BuiltinClasses.TypeError);
-        DefType(scope, "NameError", BuiltinClasses.NameError);
-        DefType(scope, "AttributeError", BuiltinClasses.AttributeError);
-        DefType(scope, "IndexError", BuiltinClasses.IndexError);
-        DefType(scope, "KeyError", BuiltinClasses.KeyError);
-        DefType(scope, "ZeroDivisionError", BuiltinClasses.ZeroDivisionError);
-        DefType(scope, "AssertionError", BuiltinClasses.AssertionError);
-        DefType(scope, "AccessError", BuiltinClasses.AccessError);
-        DefType(scope, "ArgumentError", BuiltinClasses.ArgumentError);
-        DefType(scope, "ValueError", BuiltinClasses.ValueError);
-        DefType(scope, "IoError", BuiltinClasses.IoError);
-        DefType(scope, "RegexError", BuiltinClasses.RegexError);
+        // 错误那一族 —— 引擎报错时挑的就是它们(见 Runtime/BuiltinClasses.Errors.cs)。
+        // 名字就那一份,别在这儿再抄一遍。
+        foreach (var e in BuiltinClasses.ErrorClasses) DefType(scope, e.Name, e.Type);
         DefType(scope, "Json", BuiltinClasses.Json);
     }
 

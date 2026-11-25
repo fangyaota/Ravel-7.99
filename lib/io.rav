@@ -1,6 +1,11 @@
-using "tasks.rav"
+# Io:文件系统条目门面。实现按职责分成三份(见 docs/审查报告-2026-11-24.md D10①):
+#   path.rav   纯路径运算(Join / DirName / BaseName / Ext / Current / ChDir)
+#   iomem.rav  内存里的假条目(MemFile / MemDir)与 IO 单子动作(ReadAction 族)
+#   jsonfs.rav 把 Json 文档包成条目(JsonNode / JsonFile / JsonOf)
+# 本文件保留硬盘条目 File / Dir、接口声明、以及把上面三份的实现登记到 `Io.` 名下的转发。
+# 转发是必需的:模块不转发成员,`Io.Join` 不会自己找到 `Path.Join`。
 
-using "iomonad.rav"
+using "tasks.rav"
 
 readonly IEntry ::= interface {
     by Exists : function = _
@@ -20,7 +25,31 @@ readonly IDir ::= interface IEntry {
     by List : function = _
 }
 
+using "path.rav"
+using "iomem.rav"
+using "jsonfs.rav"
+
 ravel "Io"
+
+# ---- 门面转发:名字留在 Io 下,实现在各自文件里 ----
+readonly Current := Path.Current
+readonly ChDir := Path.ChDir
+readonly Join := Path.Join
+readonly DirName := Path.DirName
+readonly BaseName := Path.BaseName
+readonly Ext := Path.Ext
+
+readonly ReadAction := IoMem.ReadAction
+readonly WriteAction := IoMem.WriteAction
+readonly AppendAction := IoMem.AppendAction
+readonly EachLineAction := IoMem.EachLineAction
+
+readonly MemFile := IoMem.MemFile
+readonly MemDir := IoMem.MemDir
+
+readonly JsonNode := IoJson.JsonNode
+readonly JsonFile := IoJson.JsonFile
+readonly JsonOf := IoJson.JsonOf
 
 readonly PathOf := (p: object) => {
     (typeof (p)) == string { p; } { p.Path; }
@@ -115,154 +144,6 @@ impl (IEntry File {;})
 impl (IFile File {;})
 impl (IEntry Dir {;})
 impl (IDir Dir {;})
-
-readonly ReadAction := (f: IFile) => { IoMonad.Action (() => { f.Read (); }); }
-readonly WriteAction := (f: IFile text: string) => { IoMonad.Action (() => { f.Write text; (); }); }
-readonly AppendAction := (f: IFile text: string) => { IoMonad.Action (() => { f.Append text; (); }); }
-readonly WriteLineAction := (f: IFile text: string) => { IoMonad.Action (() => { f.Append (text + "
-"); (); }); }
-
-readonly EachLineAction := (f: IFile g: function) => {
-    IoMonad.Action (() => { (Lines f).Foreach (l: string) => { g l; }; (); });
-}
-
-readonly MemFile ::= class {
-    Label: string = ""
-    Text: string = ""
-
-    init = (label: string text: string) => { Label = label; Text = text; this; }
-
-    Name := () => { Label; }
-    Exists := () => { true; }
-    IsDir := () => { false; }
-    Read := () => { Text; }
-    Write := (t: string) => { Text = t; (); }
-    Append := (t: string) => { Text = Text + t; (); }
-    Size := () => { Text.Length (); }
-    Delete := () => { Text = ""; (); }
-}
-
-readonly MemDir ::= class {
-    Label: string = ""
-    Kids: dict = {->}
-
-    init = (label: string) => { Label = label; this; }
-
-    Name := () => { Label; }
-    Exists := () => { true; }
-    IsDir := () => { true; }
-    Delete := () => { Kids = {->}; (); }
-
-    Add := (e: object) => { Kids.Set (e.Name ()) e; this; }
-
-    List := () => {
-        names := (Kids.Keys ()).Sort ()
-        out := {->}
-        names.Foreach (n: string) => { out.Set n (Kids.Get n); }
-        out
-    }
-    Files := () => { Filter (false); }
-    Dirs := () => { Filter (true); }
-
-    Filter := (wantDir: bool) => {
-        out := {->}
-        all := List ()
-        (all.Keys ()).Foreach (n: string) => {
-            e := all.Get n
-            ((e.IsDir ()) == wantDir) { out.Set n e; } { 0; }
-        }
-        out
-    }
-}
-
-impl (IEntry MemFile {;})
-impl (IFile MemFile {;})
-impl (IEntry MemDir {;})
-impl (IDir MemDir {;})
-
-readonly JsonNode ::= class {
-    Label: string = ""
-    Value: Json = Json ()
-    Parent: object = ()
-
-    init = (label: string value: Json parent: object) => {
-        Label = label
-        Value = value
-        Parent = parent
-        this;
-    }
-
-    Name := () => { Label; }
-    Exists := () => { true; }
-
-    IsDir := () => { ((Value.Kind ()) == "object") || ((Value.Kind ()) == "array"); }
-
-    Read := () => { Value.Text (); }
-    Size := () => { (Read ()).Length (); }
-
-    Write := (t: string) => { Replace (Json.FromString t); (); }
-    Append := (t: string) => { throw (Exception ("JSON 的节点没有追写这回事：" + Label)); }
-
-    Delete := () => {
-        ((typeof Parent) == JsonNode) {
-            (Parent).Drop Label
-            ();
-        } { throw (Exception ("这是个根节点，没有爹可摘：" + Label)); }
-    }
-
-    Replace := (v: Json) => {
-        ((typeof Parent) == JsonNode) { (Parent).Put Label v; } { Value = v; }
-        ();
-    }
-
-    Put := (name: string v: Json) => {
-        ((Value.Kind ()) == "array") { Value.SetAt (int name) v; } { Value.Set name v; }
-        ();
-    }
-    Drop := (name: string) => {
-        ((Value.Kind ()) == "array") { Value.RemoveAt (int name); } { Value.Remove name; }
-        ();
-    }
-
-    Child := (name: string) => { Kid name; }
-
-    List := () => {
-        out := {->}
-        ((Value.Kind ()) == "array") {
-            i := 0
-            while { i < (Value.Count ()); } {
-                n := string i
-                out.Set n (JsonNode n (Value.At i) this)
-                i += 1
-            }
-        } {
-            ((Value.Keys ()).Sort ()).Foreach (k: string) => { out.Set k (Kid k); }
-        }
-        out
-    }
-
-    Kid := (name: string) => {
-        (IsDir ()) {
-            ((Value.Kind ()) == "array") { JsonNode name (Value.At (int name)) this; } { JsonNode name (Value.Get name) this; }
-        } { throw (Exception ("JSON 的节点 '" + Label + "' 不是目录（" + (Value.Kind ()) + "），没有孩子可取")); }
-    }
-}
-
-impl (IEntry JsonNode {;})
-impl (IFile JsonNode {;})
-impl (IEntry JsonNode {;})
-impl (IDir JsonNode {;})
-
-readonly JsonFile := (p: object) => { JsonNode (BaseName (PathOf p)) (Json.FromString ((File (PathOf p)).Read ())) (); }
-readonly JsonOf := (v: Json) => { JsonNode "json" v (); }
-
-readonly Current := () => { System.CurrentDir (); }
-readonly ChDir := (p: string) => { System.ChDir p; (); }
-
-readonly Join := (a: string b: string) => { System.PathJoin a b; }
-readonly DirName := (p: string) => { System.PathDir p; }
-readonly BaseName := (p: string) => { System.PathBase p; }
-readonly Ext := (p: string) => { System.PathExt p; }
 
 readonly Lines := (f: IFile) => {
     Generator (y: function) => {

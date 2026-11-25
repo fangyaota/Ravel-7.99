@@ -136,10 +136,10 @@ ravel ""
 # 200_readonly_redefine: 'true' 已被定义
 # 42
 # 99
-# 69_access_private_err: 变量 'secret' 是私有的
+# 69_access_private_err: 字段 'secret' 是私有的
 # 10
 # 10
-# 71_access_protected_err: 变量 'val' 是受保护的
+# 71_access_protected_err: 字段 'val' 是受保护的
 # 72_access_unreadable: 变量 'x' 无法读取
 # 77
 # 1

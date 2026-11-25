@@ -1,9 +1,10 @@
 
-ravel "Httpd"
-
 using "native.rav"
 using "tasks.rav"
 using "encoding.rav"
+using "io.rav"
+
+ravel "Httpd"
 
 readonly private DefaultIdle := 15000;
 
@@ -297,7 +298,12 @@ readonly Server ::= class {
 
         rel := rest.StartsWith "/" { rest.Slice [1..(rest.Length ())); } { rest; }
 
-        (rel.Contains "..") || (rel.Contains "\\") { NotFound (); } { File g (dir + "/" + rel); }
+        parts := rel.Split "/"
+        bad := parts.Any ((seg: string) => {
+            hit := ((seg == "..") || (seg == ".")) || (seg == "")
+            hit
+        })
+        bad || (rel.Contains "\\") { NotFound (); } { File g (Io.Join dir rel); }
     }
 }
 

@@ -83,4 +83,4 @@ try { p.At 2; } (e: Exception) => { print ("1: " + string e); }
 # a
 # 1
 # a
-# 1: pair.At 的索引 2 越界 (一对只有 0 / 1 两格)
+# 1: pair.At：索引 2 超出范围，长度为 2

@@ -64,10 +64,11 @@
              Properties="Configuration=$(Configuration);IsPluginBuild=true" />
   </Target>
 
-  <!-- 拷到哪儿**分两趟**,因为平时 `build` 和 `publish -o out` 的落点不是同一个:
-       `$(OutDir)` 那份是 `bin/Debug/net10.0/`,而带 `-o` 发布时 `$(PublishDir)` 才是 out/。
-       插件必须在**跑起来的那个程序集旁边**,所以两边都得有。 -->
-  <Target Name="CopyPlugins" AfterTargets="Build" DependsOnTargets="BuildPlugins"
+  <!-- 插件 dll 的清单:**整份只写一遍**,build 与 publish 两趟的 Copy 共用。
+       清单里有通配符(`Microsoft.CodeAnalysis*.dll`、`SQLitePCLRaw.*.dll`、`runtimes/**/*`),
+       而插件要到 `BuildPlugins` 才编出来 —— 所以清单必须在那之后展开,只能放在 target 里;
+       挪到项目级 ItemGroup 会求值过早,干净树上直接展开成空,于是**静默少拷**。 -->
+  <Target Name="PreparePlugins" DependsOnTargets="BuildPlugins"
           Condition="'$(IsPluginBuild)' != 'true'">
     <ItemGroup>
       <PluginDll Include="Ravel.Structures/bin/$(Configuration)/net10.0/Ravel.Structures.dll" />
@@ -105,39 +106,45 @@
       <PluginDll Include="Ravel.Extensions/bin/$(Configuration)/net10.0/Numbers.dll" />
       <PluginNative Include="Ravel.Extensions/bin/$(Configuration)/net10.0/runtimes/**/*" />
     </ItemGroup>
-    <Copy SourceFiles="@(PluginDll)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 另外四样也跟着程序集走:标准库 / 例子 / 文档 / 文案。都不是编译产物,
+       但少了哪一样,`out/` 那一份就不自洽(解释器读源码跑,例子既指 `lib/` 又指 `docs/`)。
+       这些文件都在仓库里,项目级 ItemGroup 就够 —— 通配符不会展开成空。 -->
+  <ItemGroup>
+    <LibFile Include="lib/**/*" />
+    <ExampleFile Include="examples/**/*" />
+    <DocFile Include="docs/**/*" />
+    <I18nFile Include="i18n/**/*" />
+  </ItemGroup>
+
+  <!-- 拷到哪儿**分两趟**,因为平时 `build` 和 `publish -o out` 的落点不是同一个:
+       `$(OutDir)` 那份是 `bin/Debug/net10.0/`(VS Code 的 F5 用),带 `-o` 发布时
+       `$(PublishDir)` 才是 out/。插件和那四样都必须在**跑起来的那个程序集旁边**,
+       所以两边都得有。
+       每一趟的目标自己设一次 `$(DestDir)`(就是这一趟的落点),底下的 Copy 只认它 ——
+       不能把 DestDir 写成项目级属性:build 阶段 `$(PublishDir)` 还是空的,
+       MSBuild 的 target 每次构建又只跑一遍,所以两个落点只能各挂一个目标。
+       落点后面统一接 `/`:OutDir/PublishDir 带不带尾斜杠都不会拼出 `outplugins`。 -->
+  <Target Name="CopyPlugins" AfterTargets="Build" DependsOnTargets="PreparePlugins"
+          Condition="'$(IsPluginBuild)' != 'true'">
+    <PropertyGroup>
+      <DestDir>$(OutDir)</DestDir>
+    </PropertyGroup>
+    <Copy SourceFiles="@(PluginDll)" DestinationFolder="$(DestDir)/plugins" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(PluginNative)"
-          DestinationFiles="@(PluginNative->'$(OutDir)plugins/runtimes/%(RecursiveDir)%(Filename)%(Extension)')"
+          DestinationFiles="@(PluginNative->'$(DestDir)/plugins/runtimes/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="CopyPluginsToPublish" AfterTargets="Publish" DependsOnTargets="BuildPlugins"
+  <Target Name="CopyPluginsToPublish" AfterTargets="Publish" DependsOnTargets="PreparePlugins"
           Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <PluginDllP Include="Ravel.Structures/bin/$(Configuration)/net10.0/Ravel.Structures.dll" />
-      <PluginDllP Include="Ravel.Reflect/bin/$(Configuration)/net10.0/Ravel.Reflect.dll" />
-      <PluginDllP Include="Ravel.Generated/bin/$(Configuration)/net10.0/Ravel.Generated.dll" />
-      <PluginDllP Include="Ravel.Compile/bin/$(Configuration)/net10.0/Ravel.Compile.dll" />
-      <PluginDllP Include="Ravel.Compile/bin/$(Configuration)/net10.0/Ravel.Compile.deps.json" />
-      <PluginDllP Include="Ravel.Compile/bin/$(Configuration)/net10.0/Microsoft.CodeAnalysis*.dll" />
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/Ravel.Extensions.dll" />
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/Ravel.Extensions.deps.json" />
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/Microsoft.Data.Sqlite.dll" />
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/SQLitePCLRaw.*.dll" />
-      <!-- Cas(`CasNative.cs`)那一份 + 它拖来的四件:`AngouriMath` 用它自己的解析器
-           (`Antlr4.Runtime.Standard`),数值/集合/内部账本各一件。**`PeterO.Numbers` 的
-           程序集名叫 `Numbers.dll`** —— 按包名找会找不着。和 Sqlite 那几件一个道理:
-           主项目不带它们,插件得自己拖着走。 -->
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/AngouriMath.dll" />
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/Antlr4.Runtime.Standard.dll" />
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/GenericTensor.dll" />
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/HonkSharp.dll" />
-      <PluginDllP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/Numbers.dll" />
-      <PluginNativeP Include="Ravel.Extensions/bin/$(Configuration)/net10.0/runtimes/**/*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(PluginDllP)" DestinationFolder="$(PublishDir)plugins" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(PluginNativeP)"
-          DestinationFiles="@(PluginNativeP->'$(PublishDir)plugins/runtimes/%(RecursiveDir)%(Filename)%(Extension)')"
+    <PropertyGroup>
+      <DestDir>$(PublishDir)</DestDir>
+    </PropertyGroup>
+    <Copy SourceFiles="@(PluginDll)" DestinationFolder="$(DestDir)/plugins" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PluginNative)"
+          DestinationFiles="@(PluginNative->'$(DestDir)/plugins/runtimes/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
@@ -147,20 +154,20 @@
        搜索路径里有"程序集目录下的 lib/"(见 Runtime/ModuleSearchPath.cs),
        拷过去之后**从哪个工作目录跑都行** —— 不然 `out/` 只在工作目录里正好有 `lib/` 时才转得起来。 -->
   <Target Name="CopyLib" AfterTargets="Build" Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <LibFile Include="lib/**/*" />
-    </ItemGroup>
+    <PropertyGroup>
+      <DestDir>$(OutDir)</DestDir>
+    </PropertyGroup>
     <Copy SourceFiles="@(LibFile)"
-          DestinationFiles="@(LibFile->'$(OutDir)lib/%(RecursiveDir)%(Filename)%(Extension)')"
+          DestinationFiles="@(LibFile->'$(DestDir)/lib/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="CopyLibToPublish" AfterTargets="Publish" Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <LibFileP Include="lib/**/*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(LibFileP)"
-          DestinationFiles="@(LibFileP->'$(PublishDir)lib/%(RecursiveDir)%(Filename)%(Extension)')"
+    <PropertyGroup>
+      <DestDir>$(PublishDir)</DestDir>
+    </PropertyGroup>
+    <Copy SourceFiles="@(LibFile)"
+          DestinationFiles="@(LibFile->'$(DestDir)/lib/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
@@ -181,20 +188,20 @@
        **例子不进搜索路径** —— 它们是拿来跑的文件(`dotnet ravel.dll examples/http.rav`),
        不是拿来 `using` 的:那几个例子自己引的是 `lib/` 里的模块,按模块名找得到。 -->
   <Target Name="CopyExamples" AfterTargets="Build" Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <ExampleFile Include="examples/**/*" />
-    </ItemGroup>
+    <PropertyGroup>
+      <DestDir>$(OutDir)</DestDir>
+    </PropertyGroup>
     <Copy SourceFiles="@(ExampleFile)"
-          DestinationFiles="@(ExampleFile->'$(OutDir)examples/%(RecursiveDir)%(Filename)%(Extension)')"
+          DestinationFiles="@(ExampleFile->'$(DestDir)/examples/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="CopyExamplesToPublish" AfterTargets="Publish" Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <ExampleFileP Include="examples/**/*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(ExampleFileP)"
-          DestinationFiles="@(ExampleFileP->'$(PublishDir)examples/%(RecursiveDir)%(Filename)%(Extension)')"
+    <PropertyGroup>
+      <DestDir>$(PublishDir)</DestDir>
+    </PropertyGroup>
+    <Copy SourceFiles="@(ExampleFile)"
+          DestinationFiles="@(ExampleFile->'$(DestDir)/examples/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
@@ -204,20 +211,20 @@
        而且它还印"好了")。例子指 `lib/`、又指 `docs/`,三样得一起走。
        落点照旧分两份:平时的 `$(OutDir)`、发布的 `$(PublishDir)`。 -->
   <Target Name="CopyDocs" AfterTargets="Build" Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <DocFile Include="docs/**/*" />
-    </ItemGroup>
+    <PropertyGroup>
+      <DestDir>$(OutDir)</DestDir>
+    </PropertyGroup>
     <Copy SourceFiles="@(DocFile)"
-          DestinationFiles="@(DocFile->'$(OutDir)docs/%(RecursiveDir)%(Filename)%(Extension)')"
+          DestinationFiles="@(DocFile->'$(DestDir)/docs/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="CopyDocsToPublish" AfterTargets="Publish" Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <DocFileP Include="docs/**/*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(DocFileP)"
-          DestinationFiles="@(DocFileP->'$(PublishDir)docs/%(RecursiveDir)%(Filename)%(Extension)')"
+    <PropertyGroup>
+      <DestDir>$(PublishDir)</DestDir>
+    </PropertyGroup>
+    <Copy SourceFiles="@(DocFile)"
+          DestinationFiles="@(DocFile->'$(DestDir)/docs/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
@@ -228,20 +235,20 @@
   </ItemGroup>
 
   <Target Name="CopyI18n" AfterTargets="Build" Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <I18nFile Include="i18n/**/*" />
-    </ItemGroup>
+    <PropertyGroup>
+      <DestDir>$(OutDir)</DestDir>
+    </PropertyGroup>
     <Copy SourceFiles="@(I18nFile)"
-          DestinationFiles="@(I18nFile->'$(OutDir)i18n/%(RecursiveDir)%(Filename)%(Extension)')"
+          DestinationFiles="@(I18nFile->'$(DestDir)/i18n/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="CopyI18nToPublish" AfterTargets="Publish" Condition="'$(IsPluginBuild)' != 'true'">
-    <ItemGroup>
-      <I18nFileP Include="i18n/**/*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(I18nFileP)"
-          DestinationFiles="@(I18nFileP->'$(PublishDir)i18n/%(RecursiveDir)%(Filename)%(Extension)')"
+    <PropertyGroup>
+      <DestDir>$(PublishDir)</DestDir>
+    </PropertyGroup>
+    <Copy SourceFiles="@(I18nFile)"
+          DestinationFiles="@(I18nFile->'$(DestDir)/i18n/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 

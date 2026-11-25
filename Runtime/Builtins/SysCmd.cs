@@ -33,7 +33,7 @@ internal static class SysCmd
         };
 
         using var proc = System.Diagnostics.Process.Start(psi)
-            ?? throw new RuntimeException("跑命令失败: 进程起不来", ErrorKind.Io);
+            ?? throw new RuntimeException(Messages.T("runtime.io.process_start_failed"), ErrorKind.Io);
         // 两路输出**同时**抽走(各自一个任务)—— 顺序读会在大输出时死锁。
         var outTask = ReadAllBytes(proc.StandardOutput.BaseStream);
         var errTask = ReadAllBytes(proc.StandardError.BaseStream);

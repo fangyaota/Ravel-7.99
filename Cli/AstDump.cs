@@ -15,30 +15,11 @@ internal static class AstDump
             return false;
         }
 
-        //
-        var cwd = Directory.GetCurrentDirectory();
-        var files = new List<(string Path, string Rel)>();
-        foreach (var path in paths)
-        {
-            if (Directory.Exists(path))
-                files.AddRange(Directory.GetFiles(path, "*.rav", SearchOption.AllDirectories).Select(Rel));
-            else if (File.Exists(path)) files.Add(Rel(path));
-            else
-            {
-                Console.WriteLine($"找不到: {path}");
-                return false;
-            }
-        }
-
+        // 目录展开的规矩和 strip 共用一份(PathSet);这里只管排序,
+        // 输出顺序按原路径定,和入参顺序无关。
+        if (!PathSet.TryCollectRelative(paths, out var files)) return false;
         files.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
 
-        (string Path, string Rel) Rel(string f)
-        {
-            var rel = Path.GetRelativePath(cwd, Path.GetFullPath(f));
-            return (f, rel.StartsWith("..") ? Path.GetFileName(f) : rel);
-        }
-
-        //
         try { Console.OutputEncoding = new UTF8Encoding(false); }
         catch (IOException) { /* 没有控制台,不管它 */ }
         using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));

@@ -49,7 +49,7 @@ internal static class JsonMembers
             throw new RuntimeException(Messages.T("runtime.shared.slice_needs_range", arg.Type), ErrorKind.Argument);
 
         var arr = ((JsonVal)self).Token as JArray
-            ?? throw new RuntimeException(Messages.T("runtime.json.not_array", "Json.Slice", ((JsonVal)self).Token.Type), ErrorKind.Type);
+            ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", "Json.Slice", "数组", ((JsonVal)self).Token.Type), ErrorKind.Type);
         var (from, to, reverse) = StringMembers.SliceBounds(rng, arr.Count, "Json.Slice");
         IEnumerable<JToken> items = arr.Skip(from).Take(to - from);
         if (reverse) items = items.Reverse();
@@ -61,14 +61,14 @@ internal static class JsonMembers
     {
         if (arg is RangeVal)
             throw new RuntimeException(
-                Messages.T("runtime.shared.at_needs_index", arg),
+                Messages.T("runtime.call.needs_argument_type", "At ", "下标实参", arg),
                 ErrorKind.Argument);
 
         var i = BuiltinClasses.IntArg(arg, "Json.At");
         var arr = ((JsonVal)self).Token as JArray
-            ?? throw new RuntimeException(Messages.T("runtime.json.not_array", "Json.At", ((JsonVal)self).Token.Type), ErrorKind.Type);
+            ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", "Json.At", "数组", ((JsonVal)self).Token.Type), ErrorKind.Type);
         if (i < 0 || i >= arr.Count)
-            throw new RuntimeException(Messages.T("runtime.json.at_index_out_of_range",i), ErrorKind.Index);
+            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", "Json.At", $"索引 {i}", arr.Count), ErrorKind.Index);
         return new JsonVal(arr[i]);
     }
 

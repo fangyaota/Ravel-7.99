@@ -71,6 +71,6 @@ internal static class SysTime
     {
         BigIntVal b => DateTimeOffset.FromUnixTimeMilliseconds((long)b.Value).LocalDateTime,
         IntVal i => DateTimeOffset.FromUnixTimeMilliseconds(i.Value).LocalDateTime,
-        _ => throw new RuntimeException($"{what} 的毫秒数需要 bigint，得到 {v.Type}", ErrorKind.Type),
+        _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " 的毫秒数", " bigint", v.Type), ErrorKind.Type),
     };
 }

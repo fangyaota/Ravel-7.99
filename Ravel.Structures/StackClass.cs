@@ -1,8 +1,9 @@
 namespace Ravel.Runtime;
 
+// 四件套在基类 `StructureOps` 里(见那个文件顶上);这个类只留 Stack 自己的进出和看顶。
 [RavelModule("Structures")]
 [RavelClass("Stack")]
-internal static class StackClass
+internal sealed class StackClass : StructureOps
 {
     [ClassCtor]
     public static RuntimeValue New(RuntimeValue arg) => new StackVal(Structure.Seed(arg, "Stack"));
@@ -26,29 +27,13 @@ internal static class StackClass
     public static RuntimeValue Pop(RuntimeValue self)
         => Val(self).Items.Count > 0
             ? Val(self).Items.Pop()
-            : throw PluginKit.Fail("Stack.Pop: 空栈没有可弹的", ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Stack.Pop", "栈"), ErrorKind.Index);
 
     [ClassMethod("Peek")]
     public static RuntimeValue Peek(RuntimeValue self)
         => Val(self).Items.Count > 0
             ? Val(self).Items.Peek()
-            : throw PluginKit.Fail("Stack.Peek: 空栈没有顶可看", ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Stack.Peek", "栈"), ErrorKind.Index);
 
-    [ClassMethod("IsEmpty")]
-    public static RuntimeValue IsEmpty(RuntimeValue self) => new BoolVal(Val(self).Items.Count == 0);
-
-    [ClassMethod("Count")]
-    public static RuntimeValue Count(RuntimeValue self) => IntVal.Of(Val(self).Items.Count);
-
-    [ClassMethod("ToList")]
-    public static RuntimeValue ToList(RuntimeValue self) => new ListVal([.. Val(self).Items]);
-
-    [ClassMethod("Clear")]
-    public static RuntimeValue Clear(RuntimeValue self)
-    {
-        Val(self).Items.Clear();
-        return VoidVal.Instance;
-    }
-
-    private static StackVal Val(RuntimeValue self) => (StackVal)self;
+    private static StackVal Val(RuntimeValue self) => StructureCast.Val<StackVal>(self);
 }

@@ -132,7 +132,7 @@ print (e.Count ())
 # {a: 0 b: 1 c: 1}
 # [[a b c] [孤岛]]
 # false
-# 1: Path: a 到 孤岛 不连通
+# 1: Path：a 到 孤岛 不连通
 # Digraph [x y z] {x->y y->z}
 # [z]
 # [x]
@@ -140,8 +140,8 @@ print (e.Count ())
 # 1
 # [x y z]
 # [x y z]
-# 2: TopoSort: 图里有环，拓扑排序不存在
-# 3: TopoSort 要有向图 —— 这是 Graph
+# 2: TopoSort：图里有环，拓扑排序不存在
+# 3: TopoSort 需要有向图，得到 Graph
 # [[x y z]]
 # Function
 # Weighted [a b c] {a-b(2.5) a-c(10) b-c(1)}
@@ -160,15 +160,15 @@ print (e.Count ())
 # [b]
 # Graph [z] {z-z}
 # 1
-# 4: Neighbors: 图里没有顶点 没这个
-# 5: Graph 没有权重 —— 要权重用 Weighted
+# 4: Neighbors：图里没有顶点 没这个
+# 5: Graph 没有权重
 # 2
 # [[2]]
-# 6: Neighbors: 图里没有顶点 [1]
-# 7: Weighted.AddEdge: 权重不能是负数（最短路走 Dijkstra，负权它不管）
+# 6: Neighbors：图里没有顶点 [1]
+# 7: Weighted.AddEdge：权重不能为负数
 # []
 # 0
-# 8: Bfs: 图里没有顶点 空
+# 8: Bfs：图里没有顶点 空
 # 0
 # 顶点 p
 # 顶点 q

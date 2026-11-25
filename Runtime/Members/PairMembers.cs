@@ -24,16 +24,16 @@ internal sealed class PairMembers : SequenceMembers
     {
         if (arg is RangeVal)
             throw new RuntimeException(
-                Messages.T("runtime.shared.at_needs_index", arg), ErrorKind.Argument);
+                Messages.T("runtime.call.needs_argument_type", "At ", "下标实参", arg), ErrorKind.Argument);
         if (arg is not IntVal i)
-            throw new RuntimeException(Messages.T("runtime.shared.at_needs_int", arg.Type), ErrorKind.Argument);
+            throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "At ", "int 实参", arg.Type), ErrorKind.Argument);
 
         var p = (PairVal)self;
         return i.Value switch
         {
             0 => p.Key,
             1 => p.Value,
-            _ => throw new RuntimeException($"pair.At 的索引 {i.Value} 越界 (一对只有 0 / 1 两格)",
+            _ => throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", "pair.At", $"索引 {i.Value}", "2"),
                 ErrorKind.Index),
         };
     }

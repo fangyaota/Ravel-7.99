@@ -237,5 +237,5 @@ ravel ""
 # {1: a 2: b}
 # abcd
 # 3
-# 1: Union 需要一个容器（list / set / dict / 栈 队列 堆…），得到 Integer
+# 1: Union 需要一个容器（list / set / dict / 栈 / 队列 / 堆 …），得到 Integer
 # 2: 运算符 '+' 的右侧要求一个 dict，得到 List

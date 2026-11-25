@@ -19,7 +19,7 @@ public class Variable(string name, RuntimeValue initialValue)
 
     public void CheckWritable()
     {
-        if (HasAttr(Attr.Readonly)) throw new RuntimeException("无法给只读变量 '" + Name + "' 赋值", ErrorKind.Access);
+        if (HasAttr(Attr.Readonly)) throw new RuntimeException(Messages.T("runtime.scope.assignment_to_readonly", Name), ErrorKind.Access);
     }
 
     public void ReplaceSlot(RuntimeValue newValue)

@@ -234,16 +234,32 @@ internal static class GoldenTestRunner
         return new GoldenTest(string.Join("\n", sourceLines), string.Join("\n", expectedLines), expectError, isTodo, warn, net, slow);
     }
 
+    // 找测试目录,只认两个确定的落点:**当前目录**下的 `tests/`,以及**从程序集目录往上**
+    // 找到仓库根(认 `Ravel.csproj` 或 `.git`)之后的 `tests/`。以前还按固定层数猜
+    // `bin/Debug/net10.0` 的上级,并留了一条 Linux 时代的绝对路径 —— 换台机器、
+    // 换个输出目录就静默落空。现在找不到就把试过的绝对路径全打出来。
     private static string? FindTestDir()
     {
-        var bases = new[]
+        var tried = new List<string>();
+
+        var here = Path.GetFullPath("tests");
+        tried.Add(here);
+        if (Directory.Exists(here)) return here;
+
+        for (DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "tests"),
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tests"),
-            "tests",
-            "/workspace/ravel/tests"
-        };
-        return bases.FirstOrDefault(Directory.Exists);
+            var isRoot = File.Exists(Path.Combine(dir.FullName, "Ravel.csproj"))
+                         || Directory.Exists(Path.Combine(dir.FullName, ".git"));
+            if (!isRoot) continue;
+
+            var tests = Path.Combine(dir.FullName, "tests");
+            tried.Add(tests);
+            if (Directory.Exists(tests)) return tests;
+        }
+
+        Console.WriteLine("找不到 tests/ 目录,试过这些位置:");
+        foreach (var path in tried) Console.WriteLine($"    {path}");
+        return null;
     }
 }
 

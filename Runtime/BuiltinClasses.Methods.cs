@@ -25,13 +25,13 @@ internal static partial class BuiltinClasses
     {
         StringVal s => s.Value,
         CharVal c => c.Value.ToString(),
-        _ => throw new RuntimeException($"{what} 需要 string 或 char 参数，得到 {a.Type}", ErrorKind.Argument),
+        _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", " string 或 char 参数", a.Type), ErrorKind.Argument),
     };
 
     internal static bool CanBeKey(ObjectVal t) => t is ClassVal c && c.IsValueLike;
 
-    // 字典 / 集合的键不再挑类型:任何值都能当键,比较口径是 `===`(见 SameComparer)。
-    internal static RuntimeValue KeyArg(RuntimeValue a, string _what) => a;
+    // 字典 / 集合的键不挑类型:任何值都能当键,比较口径是 `===`(见 SameComparer)。
+    // 所以取键那条路上没有"参数检查"这一步 —— 直接把实参当键就行(从前包过一个恒等函数)。
 
 
     internal static PropertyVal DefaultProperty()

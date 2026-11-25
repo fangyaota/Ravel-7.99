@@ -175,7 +175,7 @@ ravel ""
 # 1: 定义语句不允许作为表达式使用
 # 2: 赋值左侧要求变量或字段，得到 Integer
 # 3: 赋值左侧要求变量或字段，得到 List
-# 149_member_assign_missing: 对象未包含字段 'missing'
+# 149_member_assign_missing: 对象没有字段 'missing'
 # 15
 # 12
 # 24
@@ -202,9 +202,9 @@ ravel ""
 # R.init
 # class {}
 # Q.init
-# 5: 变量 'init' 是受保护的
+# 5: 字段 'init' 是受保护的
 # Q.init
-# 6: 字段 'init' 的可见性为 受保护的
+# 6: 字段 'init' 是受保护的
 # 4: 'init' 已被定义
 # 6
 # end

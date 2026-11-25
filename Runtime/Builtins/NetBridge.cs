@@ -114,7 +114,7 @@ internal static class NetBridge
         if (v is IConvertible && typeof(IConvertible).IsAssignableFrom(target))
         {
             try { return Convert.ChangeType(v, target); }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw PluginKit.Fail(Messages.T("runtime.interop.conversion_failed",what,Show(v),target.Name), ErrorKind.Type);
             }

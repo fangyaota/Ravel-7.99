@@ -1,4 +1,4 @@
-﻿using "native.rav"
+using "native.rav"
 using "io.rav"
 
 ravel "Xml"
@@ -160,5 +160,4 @@ readonly XmlNode ::= class {
 
 impl (IEntry XmlNode {;})
 impl (IFile XmlNode {;})
-impl (IEntry XmlNode {;})
 impl (IDir XmlNode {;})

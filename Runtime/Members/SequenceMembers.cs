@@ -47,7 +47,7 @@ internal abstract class SequenceMembers
         DictVal d => Pairs(d),
         // 一对就是"一串两格":`Foreach` / `Map` / `ToList` 在它身上照样成立。
         PairVal p => [p.Key, p.Value],
-        _ => throw new RuntimeException($"序列方法只对 list / set / dict / pair 有意义，得到 {s.Type}", ErrorKind.Type),
+        _ => throw new RuntimeException(Messages.T("runtime.sequence.method_needs_sequence", s.Type), ErrorKind.Type),
     };
 
     protected static IEnumerable<RuntimeValue> Pairs(DictVal d)
@@ -110,7 +110,7 @@ internal abstract class SequenceMembers
     [ClassMethod("Join")]
     private static RuntimeValue Join(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not StringVal sep) throw new RuntimeException(Messages.T("runtime.sequence.join_needs_string", arg.Type), ErrorKind.Argument);
+        if (arg is not StringVal sep) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Join ", "字符串分隔符", arg.Type), ErrorKind.Argument);
         return new StringVal(string.Join(sep.Value, Items(self).Select(x => x.ToString())));
     }
 
@@ -138,28 +138,28 @@ internal abstract class SequenceMembers
     private static RuntimeValue FirstOf(IEnumerable<RuntimeValue> xs, string what)
     {
         foreach (var x in xs) return x;
-        throw new RuntimeException(Messages.T("runtime.sequence.empty_collection", what), ErrorKind.Index);
+        throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, "序列"), ErrorKind.Index);
     }
 
     private static RuntimeValue LastOf(IEnumerable<RuntimeValue> xs, string what)
     {
         if (xs is IReadOnlyList<RuntimeValue> list)          // List —— 直取末一个,O(1)
         {
-            if (list.Count == 0) throw new RuntimeException(Messages.T("runtime.sequence.empty_collection", what), ErrorKind.Index);
+            if (list.Count == 0) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, "序列"), ErrorKind.Index);
             return list[^1];
         }
 
         var found = false;
         RuntimeValue last = VoidVal.Instance;
         foreach (var x in xs) { last = x; found = true; }
-        if (!found) throw new RuntimeException(Messages.T("runtime.sequence.empty_collection", what), ErrorKind.Index);
+        if (!found) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, "序列"), ErrorKind.Index);
         return last;
     }
 
     private static RuntimeValue ApplyOp(string op, RuntimeValue a, RuntimeValue b)
         => a.MemberScope.LookupField(op)?.Value is BuiltinMethodVal m
             ? m.Impl(a, b)
-            : throw new RuntimeException($"'{op}' 不支持 {a.Type}（{a.Type} 与 {b.Type} 之间）", ErrorKind.Type);
+            : throw new RuntimeException(Messages.T("runtime.operator.unsupported_between", op, a.Type, b.Type), ErrorKind.Type);
 
     private static RuntimeValue Extreme(IEnumerable<RuntimeValue> xs, string what, bool keepLess)
     {
