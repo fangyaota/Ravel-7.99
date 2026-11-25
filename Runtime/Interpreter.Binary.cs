@@ -33,11 +33,8 @@ public partial class Interpreter
             return;
         }
 
-        if (bin.Op is "&&" or "||")
-        {
-            StepShortCircuit(nf, bin);
-            return;
-        }
+        // `&&` / `||` 到不了这儿:它们在 Lowering 里脱糖成 `a { b } { false }` 这种形状
+        // (见 `Lowering.ShortCircuit`),走的是 `BoolVal` 收两个裸块那条路。
 
         if (nf.Count == 0)
         {
@@ -52,39 +49,6 @@ public partial class Interpreter
         }
 
         StepBinaryOp(nf, bin);
-    }
-
-    private void StepShortCircuit(NodeFrame nf, BinaryExpr bin)
-    {
-        if (nf.Count == 0)
-        {
-            PushChild(nf, bin.Left);
-            return;
-        }
-
-        if (nf.Count == 1)
-        {
-            var left = nf.Result(0);
-            if (left is not BoolVal lb) throw new RuntimeException(Messages.T("runtime.eval.operand_must_be_bool", bin.Op, "左"), ErrorKind.Type);
-            if (bin.Op == "&&" && !lb.Value)
-            {
-                Return(nf, left);
-                return;
-            }
-
-            if (bin.Op == "||" && lb.Value)
-            {
-                Return(nf, left);
-                return;
-            }
-
-            PushChild(nf, bin.Right);
-            return;
-        }
-
-        var right = nf.Result(1);
-        if (right is not BoolVal) throw new RuntimeException(Messages.T("runtime.eval.operand_must_be_bool", bin.Op, "右"), ErrorKind.Type);
-        Return(nf, right);
     }
 
     private (FunctionVal Fn, bool Builtin) BindOperator(RuntimeValue left, string op)

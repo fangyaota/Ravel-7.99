@@ -116,7 +116,6 @@ compound_assignment_target_invalid = "复合赋值的目标要求变量，得到
 definition_used_as_expression = "定义语句不允许作为表达式使用"
 not_operand_not_bool = "运算符 '!' 要求布尔操作数，得到 {0}"
 
-operand_must_be_bool = "{0} {1}边必须是 bool"
 by_needs_property = "'by' {0}要求对象属性，得到 {1}"
 [runtime.function]
 body_not_callable = "{0} 的 Body 不应被直接调用"

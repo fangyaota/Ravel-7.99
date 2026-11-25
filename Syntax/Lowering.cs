@@ -154,10 +154,16 @@ public sealed class Lowering
         // `left.MemberScope.LookupField(op)`,`BoxedValue.GetMember` 找的是同一格)。在这一层
         // 折成**成员访问 + 调用**,求值器就只剩一条路:两种写法同一个节点。
         //
-        // **不折的那些**不是"成员表里的一格":`&&`/`||`(短路)、`:`(类型判断)、`|`(交替与位或
-        // 两种身份)、`??`/`??=`(惰性,上面折过)、赋值一族(`=`/`:=`/`+=`…)——它们是求值器的
-        // 控制动作。`<:`/`:>` 同理(类型之间比,不比值)。
+        // **不折的那些**不是"成员表里的一格":`:`(类型判断)、`|`(交替与位或两种身份)、
+        // `??`/`??=`(惰性,上面折过)、赋值一族(`=`/`:=`/`+=`…)——它们是求值器的控制动作。
+        // `<:`/`:>` 同理(类型之间比,不比值)。
         BinaryExpr b when IsMemberOperator(b.Op) => MemberCall(b),
+
+        // ── 短路 → `cond { A } { B }` ──
+        // `a || b` 就是 `a { true } { b }`,`a && b` 就是 `a { b } { false }`。
+        // 求值器认识"一个 Bool 带两个裸块"(`Runtime/Interpreter.Call.cs` 的 `BoolVal` /
+        // `PartialBool` 两臂),跑选中那支 —— 于是短路由**形状**带来,不再需要一条求值臂。
+        BinaryExpr { Op: "||" or "&&" } b => ShortCircuit(b),
 
         // ── 别的只是"往下走、原样重建" ──
         // `xs[i] = v` 在**表达式**位置:和语句位置走同一个写回帮手(值是写进去的那个)。
@@ -225,8 +231,9 @@ public sealed class Lowering
         var name = Fresh("_" + b.Op);
         var at = Ident(name, b);
 
-        var both = new BinaryExpr(Call(f, at), b.Op == "or" ? "||" : "&&", Call(g, at))
-            { Line = b.Line, Column = b.Column };
+        var both = b.Op == "or"
+            ? Or(Call(f, at), Call(g, at), b)
+            : And(Call(f, at), Call(g, at), b);
         var body = new BlockExpr([new ExpressionStatement(both) { Line = b.Line, Column = b.Column }])
             { Line = b.Line, Column = b.Column };
 
@@ -573,16 +580,9 @@ public sealed class Lowering
                     // 会**抛**(「Key: List 没有默认的键…」),而抛会穿掉 `|` 的交替(那台机器
                     // 只接拒收)。判据就是字典自己那条 —— **按值比的那些**,现在是接口
                     // `IValue`(`lib/values.rav`;见 `BuiltinClasses.CanBeKey`,两处要一起改)。
-                    var keyable =
-                        new BinaryExpr(
-                            new BinaryExpr(
-                                new BinaryExpr(key, ":", Ident("IValue", at)) { Line = at.Line, Column = at.Column },
-                                "||",
-                                new BinaryExpr(key, ":", Ident("bool", at)) { Line = at.Line, Column = at.Column })
-                            { Line = at.Line, Column = at.Column },
-                            "||",
-                            new BinaryExpr(key, ":", Ident("void", at)) { Line = at.Line, Column = at.Column })
-                        { Line = at.Line, Column = at.Column };
+                    var keyable = Or(
+                        Or(IsType(key, "IValue", at), IsType(key, "bool", at), at),
+                        IsType(key, "void", at), at);
                     outs.Add(ExprStmt(If(Not(keyable, at),
                         Reject(Concat(at, Lit("这一项的键当不了键（要按值比的：数 / 串 / 字符 / 布尔 / `()`），得到 ", at),
                                      Call(Ident("string", at), Call(Ident("typeof", at), key))), at), at), at));
@@ -779,7 +779,7 @@ public sealed class Lowering
         {
             cond = cond is null
                 ? Lower(fi.Cond)
-                : new BinaryExpr(cond, "&&", Lower(fi.Cond)) { Line = cond.Line, Column = cond.Column };
+                : And(cond, Lower(fi.Cond), fi.Cond);
             j++;
         }
 
@@ -918,9 +918,9 @@ public sealed class Lowering
     private BlockExpr Block(List<Statement> stmts, AstNode at)
         => new(stmts) { Line = at.Line, Column = at.Column, Source = _source };
 
-    // `a < b < c` → 每个操作数落进一个临时名,按 `&&` 串起来:
+    // `a < b < c` → 每个操作数落进一个临时名,按短路串起来:
     //     ((__cm0) => ((__cm1) => ((__cm0 < __cm1) && ((__cm2) => (__cm1 < __cm2)) (c))) (b)) (a)
-    // 中间那个 `b` 只求一次,右边那节的 `&&` 照旧短路(求值器里 `&&` 是控制流,不是函数调用)。
+    // 中间那个 `b` 只求一次,右边那节由 `And` 给出(`a { b } { false }`,照旧短路)。
     private Expression Chain(ChainCompare c)
     {
         var names = new List<string>();
@@ -931,9 +931,7 @@ public sealed class Lowering
             var cmp = new BinaryExpr(Ident(names[i], c), c.Ops[i], Ident(names[i + 1], c))
                 { Line = c.Line, Column = c.Column };
 
-            var body = i + 2 == c.Operands.Count
-                ? cmp
-                : new BinaryExpr(cmp, "&&", Step(i + 1)) { Line = c.Line, Column = c.Column };
+            var body = i + 2 == c.Operands.Count ? cmp : And(cmp, Step(i + 1), c);
 
             var lam = new LambdaExpr(new Parameter(names[i + 1], Ident("object", c)), AsBlock(body, c))
                 { Line = c.Line, Column = c.Column, Sugar = true };
@@ -955,9 +953,27 @@ public sealed class Lowering
     // 选中那支是**裸块**,不推层、就在捕获作用域里跑 —— 所以分支里的 `:=` 落在外面,
     // 与手写的 `cond { A } { B }` 一模一样。糖只是把两个分支压成表达式。
     private Expression Conditional(ConditionalExpr c)
-        => Call(
-            Call(Lower(c.Condition), AsBlock(Lower(c.WhenTrue), c)),
-            AsBlock(Lower(c.WhenFalse), c));
+        => Branch(Lower(c.Condition), Lower(c.WhenTrue), Lower(c.WhenFalse), c);
+
+    // `cond { A } { B }` —— "一个 Bool 带两个裸块"。`BoolVal` 收第一块返回 `PartialBool`,
+    // 再收第二块、跑选中那支(`Interpreter.Call` 的两臂);被调的不是 Bool 就是
+    // `runtime.call.not_a_function`。`Conditional`、`Chain`、`Predicate` 与短路都落在这儿。
+    private Expression Branch(Expression cond, Expression yes, Expression no, AstNode at)
+        => Call(Call(cond, AsBlock(yes, at)), AsBlock(no, at));
+
+    // `a || b` → `a { true } { b }`;`a && b` → `a { b } { false }`。
+    // 右边只在被选中时才求值 —— 短路是形状的副产品。
+    // 代价(有意):右边不再被要求是 bool(`true && 1` 得 1),脱糖只搬语法、不替用户验类型。
+    private Expression ShortCircuit(BinaryExpr b)
+        => b.Op == "||"
+            ? Or(Lower(b.Left), Lower(b.Right), b)
+            : And(Lower(b.Left), Lower(b.Right), b);
+
+    private Expression Or(Expression a, Expression b, AstNode at) => Branch(a, Ident("true", at), b, at);
+    private Expression And(Expression a, Expression b, AstNode at) => Branch(a, b, Ident("false", at), at);
+
+    private Expression IsType(Expression e, string type, AstNode at)
+        => new BinaryExpr(e, ":", Ident(type, at)) { Line = at.Line, Column = at.Column };
 
     // `f"共 {n} 件"` → `"" + "共 " + string(n) + " 件"`。**整门语言只有这一处**
     // 认识 f-string:上面那个 switch 把节点换成一棵 `+` 树,之后全是老路

@@ -1,0 +1,47 @@
+# 短路是**形状**带来的,不是求值器里的一条控制流臂:
+#   `a || b` 脱糖成 `a { true } { b }`,`a && b` 脱糖成 `a { b } { false }`
+# (`BoolVal` 收两个裸块、跑选中那支)。所以右边那块只在被选中时才求值。
+hits := 0
+bump := () => { hits = hits + 1; true; }
+
+print (false && (bump ()))
+print (true || (bump ()))
+print hits
+
+print (true && (bump ()))
+print (false || (bump ()))
+print hits
+
+# 选中的那块的值原样交出来 —— 不强制 bool(`a && b` 的 b 可以是任何值)
+print (true && 1)
+print (false || 1)
+print (true || 1)
+print (false && 1)
+
+# 左值不是 bool:它被当成"带两个块的可调值",于是报可调用性(不再是"边必须是 bool")
+try { 1 && true; } (e: Exception) => { print ("L: " + string e); }
+
+# 优先级照旧:`&&`(8) 紧于 `||`(2)
+print (false || true && false)
+print (true && false || true)
+
+# 比较链是逐节短路的 `&&`:第二节不成立就不算第三节
+print (1 < 2 < 3)
+print (3 < 2 < 1)
+
+# --- expected ---
+# false
+# true
+# 0
+# true
+# true
+# 2
+# 1
+# 1
+# true
+# false
+# L: 1 并非可调用的值
+# false
+# true
+# true
+# false
