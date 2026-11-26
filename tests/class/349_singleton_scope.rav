@@ -1,0 +1,14 @@
+# singleton 的类体跑在**定义处**的作用域里：模块里写的单例能看见该模块的类与值。
+# （从前它跑在 singleton.rav 自己的作用域里，这三行全报"未定义的变量"。）
+ReferencesPath = ["tests/class/"]
+using "singleton.rav"
+using "350_singleton_scope_mod.rav"
+
+print ((S350.Peek ()))
+print (((S350.Maker ())).z)
+print (((S350.Parented ()) : S350.Box))
+
+# --- expected ---
+# 42
+# 1
+# true

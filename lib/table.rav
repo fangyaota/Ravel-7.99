@@ -1,3 +1,4 @@
+using "format.rav"
 
 ravel "Table"
 
@@ -47,8 +48,6 @@ readonly private Fit := (s: string n: int align: string) => {
         }
     }
 }
-
-readonly Cell := (v: object) => { (typeof v) == string { v; } { string v; }; }
 
 readonly private AllNum := (rows: list c: object) => {
     seen := 0
@@ -104,7 +103,7 @@ readonly Build := (rows: list given: bool opts: object) => {
     cols.Foreach (c: object) => {
         w := header { Width (string c); } { 0; }
         rows.Foreach (r: object) => {
-            t := Width (Cell (At r c))
+            t := Width (Format.Cell (At r c))
             t > w { w = t; } { 0; }
         }
         widths.Add w
@@ -147,7 +146,7 @@ readonly Build := (rows: list given: bool opts: object) => {
 
     cellsOf := (r: object) => {
         cs := []
-        cols.Foreach (c: object) => { cs.Add (Cell (At r c)); }
+        cols.Foreach (c: object) => { cs.Add (Format.Cell (At r c)); }
         cs
     }
 

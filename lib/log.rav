@@ -1,3 +1,4 @@
+using "singleton.rav"
 using "time.rav"
 
 ravel "Log"
@@ -81,14 +82,8 @@ readonly Logger ::= class {
 
 readonly New := (opts: object) => { Logger opts; }
 
-readonly Holder := {"lg"-> ()}
-
-readonly Default := () => {
-    (Holder.Get "lg") : Logger { Holder.Get "lg"; } {
-        lg := Logger {"level"-> (System.EnvOr "RAVEL_LOG" "info")}
-        Holder.Set "lg" lg
-        lg
-    }
+readonly Default := singleton {
+    init = () => { Logger {"level"-> (System.EnvOr "RAVEL_LOG" "info")}; }
 }
 
 readonly SetLevel := (name: string) => { (Default ()).SetLevel name; (); }
