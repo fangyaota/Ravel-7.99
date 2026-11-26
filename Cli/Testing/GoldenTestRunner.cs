@@ -14,6 +14,13 @@ internal static class GoldenTestRunner
 
     private const int MaxFiles = 20;
 
+    // 一分钟二十条:上限按**时间**算,不按次数算。一次二十条是"这一摊看得完",
+    // 一分钟二十条是"别拿分批脚本把那条规矩绕过去 —— 全量六批连着跑,和一次跑完
+    // 拿到的是同一个'全绿',只不过慢了六倍"。批与批之间自然隔开,红才归得了因。
+    private const int MaxFilesPerMinute = 20;
+
+    private const int BudgetWindowMs = 60_000;
+
     private static LoopbackServer? _server;
 
     public static bool RunAll(bool warn = false, string[]? pick = null, bool fast = false, bool moreControlFlow = false,
@@ -28,6 +35,7 @@ internal static class GoldenTestRunner
 
         // 全量那一趟**取消了**:几分钟、夹着联网和起服务端的,红了也说不清是哪一摊。
         // 所以**必须挑词**。`--warn`/`--fast` 是开关,不是筛子 —— 只有它们也算没挑。
+        // 另有每分钟二十条的时间上限(见 Run 里那段),分批跑也一样受管。
         if (pick is not { Length: > 0 })
         {
             Console.WriteLine("没挑词 —— 全量那一趟已经取消。给个沾相对路径的词,例如:");
@@ -57,6 +65,22 @@ internal static class GoldenTestRunner
             Console.WriteLine("    ravel test net --fast    只跑 net/ 里不带 # slow 的");
             return false;
         }
+
+        // 一分钟二十条 —— 记在仓库外的临时文件里,所以**跨进程也作数**:分批脚本
+        // 一批一条命令,单看每批都"≤20",合起来照样是这个上限在管。
+        var budget = LoadBudget(testDir);
+        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        budget = budget.Where(t => nowMs - t < BudgetWindowMs).ToList();
+        if (budget.Count + chosen.Count > MaxFilesPerMinute)
+        {
+            var waitSec = budget.Count == 0
+                              ? 1
+                              : (budget.Min() + BudgetWindowMs - nowMs + 999) / 1000;
+            Console.WriteLine($"一分钟最多 {MaxFilesPerMinute} 条:最近一分钟已经跑了 {budget.Count} 条,这次又要 {chosen.Count} 条");
+            Console.WriteLine($"    等 {waitSec} 秒再来,或者把词写窄一点 —— 这是按分钟算的上限,分批也绕不过去");
+            return false;
+        }
+        SaveBudget(testDir, budget.Concat(Enumerable.Repeat(nowMs, chosen.Count)));
 
         int passed = 0, failed = 0, todo = 0, skipped = 0, updated = 0;
         foreach (var file in chosen)
@@ -261,6 +285,39 @@ internal static class GoldenTestRunner
         foreach (var path in tried) Console.WriteLine($"    {path}");
         return null;
     }
+
+    #region 每分钟上限的账本
+
+    // 账本放临时目录(按 tests/ 的绝对路径分文件),不放仓库里:
+    // 它是运行痕迹,不是源码,git status 不该因为它变脏。
+    private static string BudgetPath(string testDir)
+    {
+        var key = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(testDir))))[..16];
+        var dir = Path.Combine(Path.GetTempPath(), "ravel-test-budget");
+        Directory.CreateDirectory(dir);
+        return Path.Combine(dir, key + ".log");
+    }
+
+    private static List<long> LoadBudget(string testDir)
+    {
+        var path = BudgetPath(testDir);
+        if (!File.Exists(path)) return [];
+        var stamps = new List<long>();
+        foreach (var line in File.ReadAllLines(path))
+            if (long.TryParse(line.Trim(), out var stamp)) stamps.Add(stamp);
+        return stamps;
+    }
+
+    private static void SaveBudget(string testDir, IEnumerable<long> stamps)
+    {
+        var path = BudgetPath(testDir);
+        try { File.WriteAllLines(path, stamps.Select(t => t.ToString())); }
+        catch (IOException) { /* 账本写不进去就别因此拦人:上限是自律,不是许可证 */ }
+    }
+
+    #endregion
 }
 
 internal sealed record GoldenTest(string Source, string Expected, bool ExpectError, bool IsTodo, bool Warn, bool Net, bool Slow);

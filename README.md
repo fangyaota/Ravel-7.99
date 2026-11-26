@@ -83,7 +83,7 @@ try { 1 + "a"; } (e: TypeError) => { print ("类型错: " + e.Message); }
 - **REPL**:`dotnet out/ravel.dll` 不带参数就进,多页缓冲 + 高亮 + 光标 —— 而且
   **这个 REPL 本身就是 Ravel 写的**(`lib/repl.rav`:按键编辑、主菜单、读写页、会话存盘
   都在里头,引擎只为它多给了六条"进程边界"原语)。
-- **golden 测试**:每个用例是一个 `.rav` 文件,末尾带 `# --- expected ---`,跑 `ravel test <词>` 比对(**必须挑词**,全量那一趟已经取消;一次最多 20 个文件,挑宽了当场拒绝)。
+- **golden 测试**:每个用例是一个 `.rav` 文件,末尾带 `# --- expected ---`,跑 `ravel test <词>` 比对(**必须挑词**,全量那一趟已经取消;一次最多 20 个文件,挑宽了当场拒绝;另外**一分钟最多 20 条** —— 上限按时间算,所以分批跑全量也绕不过去)。
 - **`--warn`**:少给一块的 `if`、`assert 条件` 忘了写消息 —— 这类"半成品函数被静默丢掉"的坑,
   开着它就当场提醒一句(判定在 `Runtime/Interpreter.Stack.cs` 的 `WarnForgotCall`)。
 - **VS Code 扩展**(`vscode-ravel/`):语法高亮(含 `"""` 原始字符串与 `'c'` 字符字面量)+
@@ -179,7 +179,7 @@ lib/                **标准库 —— 用 Ravel 自己写的**(控制流、序�
                     元类(数据类 / 枚举 / 单例)、测试库、摘要与加密、命令行参数、表格、日志、ZIP 归档、通配符、
                     XML、HTML、终端、REPL、数据结构…)
 tests/              golden 用例(.rav + 文件末尾的 `# --- expected ---`),按类型分子目录:
-                    lang/ class/ module/ diag/ lib/ net/ task/ —— `ravel test <词>` 挑一摞跑(必须挑,一次最多 20 个文件)
+                    lang/ class/ module/ diag/ lib/ net/ task/ —— `ravel test <词>` 挑一摞跑(必须挑,一次最多 20 个文件、一分钟最多 20 条)
                     每组不超过 20 个文件、单个文件不超过 5KB;lib/ 的 41 条老用例原样保留,按编号分段跑(如 `ravel test lib/24`)
 examples/           例子(不进测试,给你看着玩)
 docs/               tutorial.md(教程索引)+ tutorial/(一章一个文件)+ adr/(架构决策)

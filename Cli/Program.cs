@@ -38,7 +38,7 @@ internal static class Program
                     ?.InformationalVersion?.Split('+')[0] ?? "?");
             config.SetApplicationCulture(new CultureInfo("zh-CN"));   // 帮助文案钉死中文(默认跟系统语言)
             config.Settings.StrictParsing = true;         // 不认识的开关要报错,别静默吞掉
-            config.AddCommand<TestCommand>("test").WithDescription("跑 golden 用例(必须挑词,一次最多 20 个文件,全量已取消)")
+            config.AddCommand<TestCommand>("test").WithDescription("跑 golden 用例(必须挑词,一次最多 20 个文件、一分钟最多 20 条,全量已取消)")
                 .WithExample("test", "class")
                 .WithExample("test", "pattern")
                 .WithExample("test", "net", "--fast");
@@ -72,7 +72,7 @@ internal static class Program
             if (Array.IndexOf(HeadSwitches, args[i]) >= 0) continue;
             Console.WriteLine($"不认识的开关 '{args[i]}'。");
             Console.WriteLine("用法: ravel [--warn] [--more-control-flow] [--lang <代号>] [脚本.rav [参数…]]");
-            Console.WriteLine("      ravel test <词…> [--fast]   (一次最多 20 个文件)");
+            Console.WriteLine("      ravel test <词…> [--fast]   (一次最多 20 个文件,一分钟最多 20 条)");
             Console.WriteLine("      ravel strip <文件或目录…>");
             Console.WriteLine("      ravel ast <文件或目录…>");
             Console.WriteLine("      ravel --help");
