@@ -20,7 +20,7 @@ Name := (m: object) => { s := string m; s.Slice [8..((s.Length ()) - 1)); }
 
 # 走一遍。`References ()` 是"直接引的",不是传递闭包,所以要自己往下问
 g := Structures.Digraph ()
-seen := set default
+seen := default set
 Walk := (m: object) => {
     me := Name m
     seen.Add me
@@ -44,7 +44,7 @@ print "── 从 Repl 往下走(引过的标 ←) ──"
 # 画树那件事归 `Text.Tree`,**环得自己挡**:`walked` 就是这个。
 # 两枚 lambda 各读一次它 —— `Text.Tree` 先问 `label` 再问 `children`,
 # 所以第一次展开时标不上、第二次指回来才标得上。
-walked := set default
+walked := default set
 Kids := (v: string) => {
     (walked.Contains v) { []; } { walked.Add v; g.Neighbors v; }
 }

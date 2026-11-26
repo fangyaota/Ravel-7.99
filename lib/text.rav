@@ -133,3 +133,44 @@ readonly Tree := (root: object children: function label: function) => {
     sub (children root) ""
     out.Join "\n"
 }
+
+# 同一棵树,但把过长的标签折行:续行把 `├── ` / `└── ` 换成四个空格,对齐到标签起点,
+# 竖线照旧跟着祖先走 —— 折出来的每一行都还在自己那一支里。
+# 宽度按字符数算(不按终端列),够用:节点名是 ASCII。
+readonly TreeWrap := (root: object children: function label: function width: int) => {
+    assert (width >= 20) ("Text.TreeWrap: 宽度至少是 20，得到 " + (string width))
+
+    out := []
+    push := (prefix: string marker: string text: string) => {
+        room := (width - (prefix.Length ())) - 4
+        (text.Length ()) <= room { out.Add (prefix + marker + text); } {
+            parts := (Wrap text room).Split "\n"
+            i := 0
+            while { i < (parts.Count ()); } {
+                part := parts.At i
+                i == 0 { out.Add (prefix + marker + part); } { out.Add (prefix + "    " + part); }
+                i += 1
+            }
+        }
+    }
+
+    push "" "" (label root)
+
+    sub := (nodes: object prefix: string) => {
+        i := 0
+        while { i < (nodes.Count ()); } {
+            n := nodes.At i
+            (i == ((nodes.Count ()) - 1)) {
+                push prefix "└── " (label n)
+                sub (children n) (prefix + "    ")
+            } {
+                push prefix "├── " (label n)
+                sub (children n) (prefix + "│   ")
+            }
+            i += 1
+        }
+    }
+
+    sub (children root) ""
+    out.Join "\n"
+}
