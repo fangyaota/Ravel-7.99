@@ -252,7 +252,7 @@ ravel ""
 # 1
 # 10
 # false
-# Option { Has = false, Inner = (), Value = Property {...} }
+# Option { this = Option {...}, Has = false, Inner = (), Value = Property {...} }
 # 映射函数被调了 0 次
 # 4
 # false
@@ -315,7 +315,7 @@ ravel ""
 # [a b]
 # ()
 # [a b a]
-# Option { Has = true, Inner = 1, Value = Property {...} }
+# Option { this = Option {...}, Has = true, Inner = 1, Value = Property {...} }
 # false
 # 接住 boom
 # ()

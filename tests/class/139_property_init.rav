@@ -137,11 +137,11 @@ ravel ""
 # 17: 无法给只读变量 'd' 赋值
 # 1
 # 18: 访问控制符仅允许出现在定义处
-# C { x = 1 }
+# C { this = C {...}, x = 1 }
 # 1
-# C { x = 1 }
+# C { this = C {...}, x = 1 }
 # C
-# B { x = 1, y = 2 }
+# B { this = B {...}, x = 1, y = 2 }
 # 1
 # 2
 # D.init
@@ -149,7 +149,7 @@ ravel ""
 # {"a":1}
 # 1: `Integer` 被 seal 了 —— 不能再被继承
 # 2: `List` 被 seal 了 —— 不能再被继承
-# Object {}
+# Object { this = Object {...} }
 # 3: Void 无法作为构造器使用
 # 4: 模块 'System' 未包含方法 'Every'
 # ()

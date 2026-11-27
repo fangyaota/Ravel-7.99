@@ -1,0 +1,18 @@
+# `Func.Gather n g`：收满 n 个值，把它们打包成一个列表交给 g，返回 g 的返回值。
+using "func.rav"
+
+pack3 := Func.Gather 3 ((xs: list) => { xs.Join "-"; })
+print (pack3 "a" "b" "c")
+print (Func.Gather 2 ((xs: list) => { (xs.At 0) * (xs.At 1); }) 6 7)
+print (Func.Gather 0 ((xs: list) => { xs.Count (); }))
+
+sum4 := Func.Gather 4 ((xs: list) => { xs.Fold 0 (a: object b: object) => { a + b; }; })
+print (sum4 1 2 3 4)
+print ((sum4 1 2) 3 4)
+
+# --- expected ---
+# a-b-c
+# 42
+# 0
+# 10
+# 10

@@ -232,7 +232,7 @@ ravel ""
 # 过了
 # [9]
 # [9]
-# [Q { z = 9 }]
+# [Q { this = Q {...}, z = 9 }]
 # <block>
 # <block>
 # ()
@@ -251,7 +251,7 @@ ravel ""
 # 3
 # 15
 # 60
-# Option { Has = true, Inner = 3, Value = Property {...} }
+# Option { this = Option {...}, Has = true, Inner = 3, Value = Property {...} }
 # -1
 # [4 9 16]
 # [13 14 23 24]

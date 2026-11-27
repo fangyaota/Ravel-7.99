@@ -13,8 +13,11 @@ readonly dataclass ::= class type {
             fieldsNow := () => {
                 out := []
                 (this.Fields ()).Foreach (n: string) => {
-                    ok := try { (valueOf n); true; } (e: Exception) => { false; }
-                    ok && ((typeof (valueOf n)) != function) { out.Add n; } { 0; }
+                    # `this` 是实例表里的机制槽（指向实例自己），不是数据字段。
+                    (n == "this") { 0; } {
+                        ok := try { (valueOf n); true; } (e: Exception) => { false; }
+                        (ok && ((typeof (valueOf n)) != function)) { out.Add n; } { 0; }
+                    }
                 }
                 out
             }

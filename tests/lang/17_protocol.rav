@@ -220,7 +220,7 @@ ravel ""
 # 2
 # 15
 # [7 8]
-# Generator {}
+# Generator { this = Generator {...} }
 # 7
 # done
 # Base

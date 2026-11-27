@@ -198,9 +198,9 @@ ravel ""
 # 1
 # 3: 'a' 已被定义
 # Q.init
-# class {}
+# class { this = class {...} }
 # R.init
-# class {}
+# class { this = class {...} }
 # Q.init
 # 5: 字段 'init' 是受保护的
 # Q.init

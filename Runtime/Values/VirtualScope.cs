@@ -48,7 +48,7 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
         {
             var seen = new HashSet<string>();
             foreach (var name in StoredHere.Select(kv => kv.Key))
-                if (name != ObjectVal.ThisMember && seen.Add(name)) yield return name;
+                if (seen.Add(name)) yield return name;
 
             if (Owner.Type is ClassVal type)
             {

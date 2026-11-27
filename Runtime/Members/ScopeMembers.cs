@@ -48,26 +48,33 @@ internal static class ScopeMembers
     private static RuntimeValue Keys(RuntimeValue self)
         => new ListVal([.. ((ScopeVal)self).Inner.MemberNames.Select(n => (RuntimeValue)new StringVal(n))]);
 
+    // `Values ()` 与 `Keys ()` 一一对应:同一个名字序列,同一种包装。
     [ClassMethod("Values")]
     private static RuntimeValue Values(RuntimeValue self)
-        => new ListVal([.. ((ScopeVal)self).Inner.Variables.Select(kv => Wrap(kv.Value))]);
+    {
+        var scope = ((ScopeVal)self).Inner;
+        var outv = new List<RuntimeValue>();
+        foreach (var name in scope.MemberNames) outv.Add(Wrap(PropertyOf(scope, name)));
+        return new ListVal(outv);
+    }
 
     [ClassMethod("Count")]
     private static RuntimeValue Count(RuntimeValue self) => IntVal.Of(((ScopeVal)self).Inner.MemberNames.Count());
 
+    // `Variables ()` 与 `Keys ()` / `Count ()` 是**同一份名字**:不隐藏机制槽、不隐藏内建成员。
+    // 要"只列数据字段"是调用方的事(见 lib/dataclass.rav 的 fieldsNow)。
     [ClassMethod("Variables")]
     private static RuntimeValue Variables(RuntimeValue self)
     {
         var scope = ((ScopeVal)self).Inner;
         var d = new Dictionary<RuntimeValue, RuntimeValue>();
-        foreach (var kv in scope.Variables)
-        {
-            if (kv.Key is ObjectVal.ThisMember or ObjectVal.BlockMember or ObjectVal.ThisTypeMember) continue;
-            d[new StringVal(kv.Key)] = Wrap(kv.Value);      // 变量名本来就是字符串
-        }
-
+        foreach (var name in scope.MemberNames) d[new StringVal(name)] = Wrap(PropertyOf(scope, name));
         return new DictVal(d);
     }
+
+    // 名字在 `MemberNames` 里的槽一律取得出来;取不到就是引擎内不一致,直接报出来别静默跳过。
+    private static Variable PropertyOf(Scope scope, string name)
+        => scope.LookupField(name) ?? throw new InvalidOperationException($"成员表列出了 '{name}',却查不到它的槽");
 
     private static PropertyVal Wrap(Variable vr)
         => new(

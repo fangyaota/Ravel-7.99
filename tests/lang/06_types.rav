@@ -208,9 +208,9 @@ probe ()
 # 42
 # MyMeta
 # true
-# class { x = 1, s = hi }
-# [class { x = 1, s = hi } class { x = 1, s = hi }]
-# class { base = 9 }
+# class { this = class {...}, x = 1, s = hi }
+# [class { this = class {...}, x = 1, s = hi } class { this = class {...}, x = 1, s = hi }]
+# class { this = class {...}, base = 9 }
 # class
 # class
 # <function (x: int) => { x; }>

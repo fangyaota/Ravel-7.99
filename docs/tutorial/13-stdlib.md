@@ -34,6 +34,19 @@ print (Math.Square 5)
 | `sorting.rav` | 排序 |
 | `cached.rav` | 记忆化 |
 | `monad.rav`、`iomonad.rav` | `?.`、`??` 背后的单子协议 |
+| `func.rav` | `Gather n g`：收满 `n` 个值后打包成列表交给 `g` |
+
+`Func.Gather n g` 收齐 `n` 个值之后把它们打包成一个列表再交给 `g`，返回 `g` 的返回值；收齐之前它返回的是"只再收一个值"的函数：
+
+```ravel
+using "func.rav"
+pack3 := Func.Gather 3 ((xs: list) => { xs.Join "-"; })
+print (pack3 "a" "b" "c")
+```
+
+```text
+a-b-c
+```
 
 `Map`/`Where`/`Foreach`/`Fold`/`SortBy` 这些是引擎成员，不用引入库。`ToList ()`/`ToSet ()`/`ToDict ()`/`Distinct ()`/`Take`/`Skip`/`Concat`/`Join`/`Flatten ()`/`Chunk n`/`Zip ys`/`Group f`/`Frequency ()` 来自 `IEnumerable`。
 

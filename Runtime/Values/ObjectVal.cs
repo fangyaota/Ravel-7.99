@@ -30,7 +30,6 @@ public record ObjectVal : RuntimeValue
     internal const string ThisMember = "this";
     internal const string GetterMember = "Get";
     internal const string SetterMember = "Set";
-    internal const string ThisTypeMember = "thistype";
 
     public override ObjectVal Type => ClassType;
 
@@ -129,12 +128,10 @@ public record ObjectVal : RuntimeValue
         foreach (var kv in Scope.Variables)
         {
             // 只列数据字段:方法(含 init)是噪音;this/parent/block 是机制成员,不是这个对象的数据。
-            // `thistype` 一并排掉:它如今只是保留字(用户定义不出这个名字),但实例作用域里
-            // 或许还留着老代码的痕迹,排掉不会有副作用。
             if (kv.Value.Value.IsClosure) continue;
             // `instance` 也排掉:它是实现身上的机制槽(一条指向"这一次在服务谁"的 by 槽),
             // 不是这个对象的数据 —— 打印实现时拎出来只会让人以为实现里存着个实例。
-            if (kv.Key is ThisMember or ParentMember or ThisTypeMember or BlockMember
+            if (kv.Key is ParentMember or BlockMember
                 or BuiltinClasses.InstanceMember or BuiltinClasses.ImplIdMember) continue;
             if (fields.Count == MaxFields) { fields.Add("..."); break; }
             fields.Add(kv.Key + " = " + Brief(kv.Value.Value));

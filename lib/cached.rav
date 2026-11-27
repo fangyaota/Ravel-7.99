@@ -1,3 +1,5 @@
+using "func.rav"
+
 readonly Cached ::= (count: int f: function) => {
     assert (count >= 1) ("Cached 的参数个数至少是 1，得到 " + string count)
 
@@ -24,23 +26,15 @@ readonly Cached ::= (count: int f: function) => {
         r
     }
 
-    step := (got: list) => {
-        (x: object) => {
-            more := got.Copy ()
-            more.Add x
-            ((more.Count ()) == count) {
-                found := -1
-                i := 0
-                while { i < keys.Count (); } {
-                    (found < 0 && same (keys.At i) more) { found = i; } { 0; }
-                    i += 1
-                }
-                (found >= 0) { vals.At found; } { compute more; }
-            } {
-                step more;
-            }
+    # 收满 count 个实参后按值查表:命中就交回当年的结果,否则算一次存下来。
+    # 「攒实参」这一段交给 `Func.Gather`(库外一样的东西没必要写两遍)。
+    Func.Gather count ((args: list) => {
+        found := -1
+        i := 0
+        while { i < keys.Count (); } {
+            (found < 0 && same (keys.At i) args) { found = i; } { 0; }
+            i += 1
         }
-    }
-
-    step []
+        (found >= 0) { vals.At found; } { compute args; }
+    })
 }

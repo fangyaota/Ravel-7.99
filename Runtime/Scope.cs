@@ -88,8 +88,11 @@ public class Scope(Scope? parent = null)
 
     public void RemoveHere(string name) => _vars?.Remove(name);
 
+    // 词法链找不到时再查**成员链**:`Keys ()`/`MemberNames` 列出的名字里有类型带进来的
+    // 成员(运算符、`ToString`、`this` …),它们的槽只在成员链上。名单里有的名字必须查得到,
+    // 否则"列得出、取不到"就成了引擎自己的不一致。
     public Variable Lookup(string name)
-        => Find(name) ?? throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", name), ErrorKind.Name);
+        => Find(name) ?? LookupField(name) ?? throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", name), ErrorKind.Name);
 
     public Variable? TryLookup(string name) => Find(name);
 

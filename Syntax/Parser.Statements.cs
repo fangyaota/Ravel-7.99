@@ -32,7 +32,7 @@ public partial class Parser
         => t is TokenType.ColonEqual or TokenType.ColonColonEqual or TokenType.ColonColon or TokenType.Colon;
 
     private static readonly HashSet<string> ReservedWords =
-        [ObjectVal.ThisTypeMember, ObjectVal.BlockMember, Attr.Core];
+        [ObjectVal.BlockMember, Attr.Core];
 
     private int _doDepth;
 

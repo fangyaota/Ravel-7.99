@@ -96,12 +96,12 @@ ravel ""
 # true
 # true
 # false
-# 实例不能调: C {} 并非可调用的值
+# 实例不能调: C { this = C {...} } 并非可调用的值
 # 无类体的类: Void 无法作为构造器使用
 # 实例读 call: 类型 'C' 未包含方法 'call'
 # int 读 call: 类型 'Integer' 未包含方法 'call'
 # 42
-# 自定义 call 也不行: Adder {} 并非可调用的值
+# 自定义 call 也不行: Adder { this = Adder {...} } 并非可调用的值
 # C
 # <scope>
 # Renamed

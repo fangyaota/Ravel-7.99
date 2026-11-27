@@ -1,3 +1,5 @@
+using "func.rav"
+
 # 泛型：`Generic ["T" …] { 类体 }`（或 `Generic [...] (父类) { 类体 }`）是**泛型类**，
 # 给类型实参得到一个**具体类**：
 #
@@ -30,11 +32,6 @@ private _pending := []
 # 两个模块各有一个 `Box` 也不会串。
 private _cached := {->}
 
-# 攒够 left 个实参后调 step（`Cached` 一次只喂一个）。
-private Curry := (left: int got: list step: function) => {
-    (left == 0) { step got; } { (next: object) => { Curry (left - 1) (got + [next]) step; }; }
-}
-
 # 一个实例里"算字段"的那些名字:去掉 object 自带的、`init`、`_` 开头的内部成员，以及方法。
 # （这是给 `Text` 用的显示名单，不参与构造。）
 private fieldNames := (obj: object) => {
@@ -42,7 +39,7 @@ private fieldNames := (obj: object) => {
     ms := obj.MemberScope ()
     (obj.Fields ()).Foreach ((k: string) => {
         ((object.Fields ()).Contains k) { 0; } {
-            ((k == "init") || k.StartsWith "_") { 0; } {
+            ((k == "this") || k.StartsWith "_") { 0; } {
                 ((typeof ((ms.Lookup k).Get ())) == function) { 0; } { out.Add k; }
             }
         }
@@ -89,7 +86,7 @@ private cachedFor := (proto: object) => {
         _cached.At proto
     } {
         n := (((_spec.At proto).At 2).Count ())
-        c := Cached n (Curry n [] ((types: list) => { build proto types; }))
+        c := Cached n (Func.Gather n ((types: list) => { build proto types; }))
         _cached.Set proto c
         c
     }
