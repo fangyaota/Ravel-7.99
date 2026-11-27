@@ -2,7 +2,7 @@ namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
-internal sealed class ListMembers : SequenceMembers
+internal sealed class ListMembers : ContainerMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(ListMembers), ObjectMembers.Set);
 
@@ -23,6 +23,7 @@ internal sealed class ListMembers : SequenceMembers
 
     private static RuntimeValue RemoveAtImpl(RuntimeValue s, RuntimeValue a, string what)
     {
+        ContainerFreeze.NeedMutable(s, "list.Remove");
         var lst = Indexed(s, a, what);
         var idx = ((IntVal)a).Value;
         var v = lst.Elements[idx];
@@ -58,6 +59,7 @@ internal sealed class ListMembers : SequenceMembers
     [ClassMethod("Add")]
     private static RuntimeValue Add(RuntimeValue self, RuntimeValue arg)
     {
+        ContainerFreeze.NeedMutable(self, "list.Add");
         ((ListVal)self).Elements.Add(arg);
         return VoidVal.Instance;
     }
@@ -68,6 +70,7 @@ internal sealed class ListMembers : SequenceMembers
     [ClassMethod("Insert")]
     private static RuntimeValue Insert(RuntimeValue self, RuntimeValue arg)
     {
+        ContainerFreeze.NeedMutable(self, "list.Insert");
         var lst = Indexed(self, arg, "list.Insert", allowEnd: true);
         var idx = ((IntVal)arg).Value;
         return FunctionVal.From(v =>
@@ -80,10 +83,12 @@ internal sealed class ListMembers : SequenceMembers
     [ClassMethod("Set")]
     private static RuntimeValue SetAt(RuntimeValue self, RuntimeValue arg)
     {
+        ContainerFreeze.NeedMutable(self, "list.Set");
         var lst = Indexed(self, arg, "list.Set");
         var idx = ((IntVal)arg).Value;
         return FunctionVal.From(v =>
         {
+            ContainerFreeze.NeedMutable(self, "list.Set");
             lst.Elements[idx] = v;
             return VoidVal.Instance;
         });
@@ -98,6 +103,7 @@ internal sealed class ListMembers : SequenceMembers
     [ClassMethod("AddRange")]
     private static RuntimeValue AddRange(RuntimeValue self, RuntimeValue arg)
     {
+        ContainerFreeze.NeedMutable(self, "list.AddRange");
         ((ListVal)self).Elements.AddRange(BuiltinClasses.ElementsOf(arg, "AddRange"));
         return VoidVal.Instance;
     }
@@ -105,12 +111,17 @@ internal sealed class ListMembers : SequenceMembers
     [ClassMethod("Clear")]
     private static RuntimeValue Clear(RuntimeValue self)
     {
+        ContainerFreeze.NeedMutable(self, "list.Clear");
         ((ListVal)self).Elements.Clear();
         return VoidVal.Instance;
     }
 
     [ClassMethod("Sort")]
-    private static RuntimeValue Sort(RuntimeValue self) => BuiltinClasses.SortByKey(((ListVal)self).Elements, x => x);
+    private static RuntimeValue Sort(RuntimeValue self)
+    {
+        ContainerFreeze.NeedMutable(self, "list.Sort");
+        return BuiltinClasses.SortByKey(((ListVal)self).Elements, x => x);
+    }
 
     // ── 运算符:与 set 的 `Union` / `Except` 同一套意思,只是 list 有顺序、也留重复 ──
     // `xs + ys` 拼起来(`Concat` 的运算符写法);`xs - ys` 去掉 ys 里出现过的元素。

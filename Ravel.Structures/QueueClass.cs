@@ -13,6 +13,7 @@ internal sealed class QueueClass : StructureOps
     [ClassMethod("Enqueue")]
     public static RuntimeValue Enqueue(RuntimeValue self, RuntimeValue v)
     {
+        StructureFreeze.NeedMutable(self, "Queue.Enqueue");
         Val(self).Items.Enqueue(v);
         return VoidVal.Instance;
     }
@@ -20,6 +21,7 @@ internal sealed class QueueClass : StructureOps
     [ClassMethod("EnqueueRange")]
     public static RuntimeValue EnqueueRange(RuntimeValue self, RuntimeValue xs)
     {
+        StructureFreeze.NeedMutable(self, "Queue.EnqueueRange");
         var items = Val(self).Items;
         foreach (var x in PluginKit.Elements(xs, "Queue.EnqueueRange")) items.Enqueue(x);
         return VoidVal.Instance;
@@ -27,9 +29,12 @@ internal sealed class QueueClass : StructureOps
 
     [ClassMethod("Dequeue")]
     public static RuntimeValue Dequeue(RuntimeValue self)
-        => Val(self).Items.Count > 0
+    {
+        StructureFreeze.NeedMutable(self, "Queue.Dequeue");
+        return Val(self).Items.Count > 0
             ? Val(self).Items.Dequeue()
             : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Queue.Dequeue", "队列"), ErrorKind.Index);
+    }
 
     [ClassMethod("Peek")]
     public static RuntimeValue Peek(RuntimeValue self)

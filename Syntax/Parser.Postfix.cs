@@ -75,7 +75,8 @@ public partial class Parser
     // `|>` 后面那个符号是不是运算符
     private bool PipeIntoOperatorAhead()
         => IsOperatorToken(Peek().Type)
-           && Peek().Type is not (TokenType.Colon or TokenType.PipeInto);
+           // `!` 不是二元运算符:`a |> !.()` 里那个 `!` 是节的开头,不是"借符号当二元式"
+           && Peek().Type is not (TokenType.Colon or TokenType.PipeInto or TokenType.Bang);
 
     // `a |> + 1` 那一形:借一个符号当二元式
     private Expression ParsePipeIntoOperator(Expression left, Postfix policy)
@@ -119,7 +120,11 @@ public partial class Parser
     // 还吃一个并列实参吗
     private Expression? TryPostfixArg(Expression expr, Postfix policy, ref LoopCtx? loop)
     {
-        if (!policy.Args || !StartsPrimary() || IsInfixWordOperator(Peek())
+        // `!x` 也能当裸实参:`print !xs` 就是 `print (!xs)`。`!` 不是中缀(中缀是 `!=` 那种独立 token),
+        // 贴上来的歧义只有一个 —— 下一行开头的 `!`,而换行先在 `StartsPrimary` 那儿挡住了。
+        // `-` / `+` 要分情况:`f -a` 是 `f (-a)`,`f - a` 是减法(见 `StartsPrefixArg`),`a-b` 仍是减法。
+        if (!policy.Args || (!StartsPrimary() && !Check(TokenType.Bang) && !StartsPrefixArg())
+            || IsInfixWordOperator(Peek())
             || IsCompBoundary()                                 // `for`/`if` 是推导式的边界,不是实参
             || IsWord("else")                                   // 三元的 `else` 同理:不是实参
             || (!policy.Block && Check(TokenType.LeftBrace))) return null;

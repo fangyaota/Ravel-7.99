@@ -2,7 +2,7 @@ namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
-internal sealed class DictMembers : SequenceMembers
+internal sealed class DictMembers : ContainerMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(DictMembers), ObjectMembers.Set);
 
@@ -18,8 +18,10 @@ internal sealed class DictMembers : SequenceMembers
     [ClassMethod("Set")]
     private static RuntimeValue Assign(RuntimeValue self, RuntimeValue arg)
     {
+        ContainerFreeze.NeedMutable(self, "dict.Set");
         return FunctionVal.From(v =>
         {
+            ContainerFreeze.NeedMutable(self, "dict.Set");
             ((DictVal)self).Entries[arg] = v;
             return VoidVal.Instance;
         });
@@ -41,7 +43,10 @@ internal sealed class DictMembers : SequenceMembers
 
     [ClassMethod("Remove")]
     private static RuntimeValue RemoveKey(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((DictVal)self).Entries.Remove(arg));
+    {
+        ContainerFreeze.NeedMutable(self, "dict.Remove");
+        return new BoolVal(((DictVal)self).Entries.Remove(arg));
+    }
 
     // `d.Contains (Pair k v)` —— 表里有没有"这一对"。
     // 从前是 `IEnumerable` 默认的那条(拿整条序列比元素),dict 上恒为 false,等于没有;
@@ -72,6 +77,7 @@ internal sealed class DictMembers : SequenceMembers
     [ClassMethod("Clear")]
     private static RuntimeValue Clear(RuntimeValue self)
     {
+        ContainerFreeze.NeedMutable(self, "dict.Clear");
         ((DictVal)self).Entries.Clear();
         return VoidVal.Instance;
     }

@@ -55,6 +55,10 @@ public class Lexer(string source, string? file = null)
             // 注释 # 到行尾 —— 除非它是一条开关（`#ignoreTypes true`）
             if (EmitCommentOrDirective(tokens, c)) continue;
 
+            // 反引号 + 运算符 → 一个标识符 token,词素就是 "`-" / "`+" / "`!"
+            // 它是"前缀运算符也走成员表"的写法(`x.`- ()`),名字带反引号,才不跟二元的 `-` 抢槽。
+            if (EmitBacktickOperator(tokens, c)) continue;
+
             // ========== 多字符运算符 ==========
             if (MatchMultiChar(tokens)) continue;
 
@@ -117,6 +121,22 @@ public class Lexer(string source, string? file = null)
             tokens.Add(new Token(TokenType.PipeInto, "|>", dotLine, dotCol, 2));
         else if (NewlineCounts() && (tokens.Count == 0 || tokens[^1].Type != TokenType.PipeInto))
             tokens.Add(new Token(TokenType.Newline, "\\n", _line - 1, 1, _line - startLine));
+        return true;
+    }
+
+    // 反引号 + 一个运算符字符 → 标识符 token(词素含反引号)。目前只收单字符的前缀op,
+    // 形状刚好与 `!` / `-` / `+` 这些前缀用法对上;要多收一个符号,往下面那张表里加。
+    private bool EmitBacktickOperator(List<Token> tokens, char c)
+    {
+        if (c != '`') return false;
+        if (_pos + 1 >= source.Length) return false;
+        char op = source[_pos + 1];
+        if (op is not ('-' or '+' or '!')) return false;
+
+        int line = _line, col = _col;
+        Advance();
+        Advance();
+        tokens.Add(new Token(TokenType.Identifier, "`" + op, line, col, 2));
         return true;
     }
 

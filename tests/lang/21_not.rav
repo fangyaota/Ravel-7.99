@@ -1,0 +1,39 @@
+# `!` 是成员调用的糖：`!a` 就是 `a.! ()`。
+# bool 的那份内置（取反）；别的类型自己写一份，`!` 就跟着改。
+
+print (!true)
+print (!false)
+
+Flip ::= class {
+    init = (b: bool) => { v = b; this; }
+    v: bool = false
+    ! := () => { Flip (!(this.v)); }
+}
+
+f := Flip false
+print (string (!f).v)
+print (string (!(!f)).v)
+
+# 糖和显式写法是同一件事
+print (string (f.! ()).v)
+
+# 自己的成员照旧能读写，`!` 只是多了一条入口
+g := Flip true
+print (string (!g).v)
+
+# `!.` 跟 `+.` 一样是节：留空左边，得一个"收值再调 `!`"的函数
+neg := !.()
+print (string (neg false))
+print (string (true |> !.()))
+print (string ((neg (Flip false)).v))
+
+# --- expected ---
+# false
+# true
+# true
+# false
+# true
+# false
+# true
+# false
+# true

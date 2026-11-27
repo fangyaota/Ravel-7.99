@@ -180,6 +180,11 @@ public sealed class Lowering
         IndexExpr ix => Call(
             Member(Lower(ix.Object), ix.Index is RangeExpr ? "Slice" : "At"),
             Lower(ix.Index)),
+        UnaryExpr { Op: "!" or "`!" } u => Bang(Lower(u.Operand), u),
+        // `-x` / `+x` 同样走成员表:前缀取负/取正不再写死在求值器里,自定义类写
+        // `` `- := () => … `` 就有。成员名带反引号,免得跟二元的 `-` / `+` 抢同一个槽。
+        UnaryExpr { Op: "-" or "`-" } u => PrefixCall(Lower(u.Operand), "`-", u),
+        UnaryExpr { Op: "+" or "`+" } u => PrefixCall(Lower(u.Operand), "`+", u),
         UnaryExpr u => u with { Operand = Lower(u.Operand) },
         PipeExpr p => p with { Left = Lower(p.Left), Right = Lower(p.Right) },
         SlotExpr sl => sl with { Path = Lower(sl.Path) },
@@ -698,8 +703,19 @@ public sealed class Lowering
             : attrs is null ? p.Attrs
             : [.. attrs, .. p.Attrs];
 
-    private static UnaryExpr Not(Expression operand, AstNode at)
-        => new("!", operand) { Line = at.Line, Column = at.Column };
+    // `!a` 和 `a.+ b` 是同一套路:降成成员调用,`!` 认不认由成员表说话。
+    // 自己写 `! := () => …` 的值走自己的那份;bool 的那份在 `BoolMembers`。
+    private static Expression Not(Expression operand, AstNode at) => Bang(operand, at);
+
+    private static Expression Bang(Expression operand, AstNode at) => PrefixCall(operand, "!", at);
+
+    // 前缀运算符一律降成"零实参的成员调用"`x.<名字> ()`:名字就是成员表里那个槽。
+    // `!` 用 "!",取负/取正用带反引号的 "`-" / "`+"(与二元的 `-` / `+` 分开,一个符号两套语义)。
+    private static Expression PrefixCall(Expression operand, string name, AstNode at)
+        => new CallExpr(
+               new MemberAccess(operand, name) { Line = at.Line, Column = at.Column },
+               new VoidLiteral { Line = at.Line, Column = at.Column })
+           { Line = at.Line, Column = at.Column, BareUnitArg = true };
 
     private void CheckGuard(Pattern p, string name, Expression bound, List<Statement> outs)
     {

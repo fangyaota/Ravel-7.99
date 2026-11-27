@@ -14,12 +14,23 @@ internal static class GoldenTestRunner
 
     private const int MaxFiles = 20;
 
-    // 一分钟二十条:上限按**时间**算,不按次数算。一次二十条是"这一摊看得完",
-    // 一分钟二十条是"别拿分批脚本把那条规矩绕过去 —— 全量六批连着跑,和一次跑完
+    // 每时段二十条:上限按**时间**算,不按次数算。一次二十条是"这一摊看得完",
+    // 一时段二十条是"别拿分批脚本把那条规矩绕过去 —— 全量六批连着跑,和一次跑完
     // 拿到的是同一个'全绿',只不过慢了六倍"。批与批之间自然隔开,红才归得了因。
+    //
+    // 时段本身会随用量变长:一时段用到 10 条以内,下一时段就是 1 分钟;超过 10 条,
+    // 每多 1 条下一时段加 10% —— 用满 20 条是 2 分钟,再满就是 4 分钟、8 分钟。
+    // 回到 10 条以内,下一时段缩回 1 分钟。
     private const int MaxFilesPerMinute = 20;
 
-    private const int BudgetWindowMs = 60_000;
+    private const long BaseWindowMs = 60_000;
+
+    private const int ThrottleKnee = 10;
+
+    private const int ThrottleStepPercent = 10;
+
+    // 涨到头也就一小时:再长就不是"等一会儿",而是"今天别跑了"。
+    private const long MaxWindowMs = 60 * 60_000;
 
     private static LoopbackServer? _server;
 
@@ -66,21 +77,24 @@ internal static class GoldenTestRunner
             return false;
         }
 
-        // 一分钟二十条 —— 记在仓库外的临时文件里,所以**跨进程也作数**:分批脚本
+        // 每时段二十条 —— 记在仓库外的临时文件里,所以**跨进程也作数**:分批脚本
         // 一批一条命令,单看每批都"≤20",合起来照样是这个上限在管。
         var budget = LoadBudget(testDir);
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        budget = budget.Where(t => nowMs - t < BudgetWindowMs).ToList();
-        if (budget.Count + chosen.Count > MaxFilesPerMinute)
+        if (budget.Length <= 0) budget = new Budget(nowMs, BaseWindowMs, 0);
+        // 时段到点就翻篇:上一时段用了多少,决定这一时段多长
+        if (nowMs >= budget.Start + budget.Length)
+            budget = new Budget(nowMs, NextWindowMs(budget.Length, budget.Used), 0);
+        if (budget.Used + chosen.Count > MaxFilesPerMinute)
         {
-            var waitSec = budget.Count == 0
-                              ? 1
-                              : (budget.Min() + BudgetWindowMs - nowMs + 999) / 1000;
-            Console.WriteLine($"一分钟最多 {MaxFilesPerMinute} 条:最近一分钟已经跑了 {budget.Count} 条,这次又要 {chosen.Count} 条");
-            Console.WriteLine($"    等 {waitSec} 秒再来,或者把词写窄一点 —— 这是按分钟算的上限,分批也绕不过去");
+            var waitSec = Math.Max(1, (budget.Start + budget.Length - nowMs + 999) / 1000);
+            var whenFull = NextWindowMs(budget.Length, MaxFilesPerMinute);
+            Console.WriteLine($"这一时段最多 {MaxFilesPerMinute} 条:本时段({Human(budget.Length)})已经跑了 {budget.Used} 条,这次又要 {chosen.Count} 条");
+            Console.WriteLine($"    等 {waitSec} 秒再来,或者把词写窄一点 —— 这是按时段算的上限,分批也绕不过去");
+            Console.WriteLine($"    用满 {MaxFilesPerMinute} 条的话,下一时段会是 {Human(whenFull)}");
             return false;
         }
-        SaveBudget(testDir, budget.Concat(Enumerable.Repeat(nowMs, chosen.Count)));
+        SaveBudget(testDir, budget with { Used = budget.Used + chosen.Count });
 
         int passed = 0, failed = 0, todo = 0, skipped = 0, updated = 0;
         foreach (var file in chosen)
@@ -300,22 +314,50 @@ internal static class GoldenTestRunner
         return Path.Combine(dir, key + ".log");
     }
 
-    private static List<long> LoadBudget(string testDir)
+    // 上一时段用了 used 条,这一时段该多长。
+    private static long NextWindowMs(long length, int used)
     {
-        var path = BudgetPath(testDir);
-        if (!File.Exists(path)) return [];
-        var stamps = new List<long>();
-        foreach (var line in File.ReadAllLines(path))
-            if (long.TryParse(line.Trim(), out var stamp)) stamps.Add(stamp);
-        return stamps;
+        if (used <= ThrottleKnee) return BaseWindowMs;
+        var percent = 100 + ((used - ThrottleKnee) * ThrottleStepPercent);
+        return Math.Min(MaxWindowMs, length * percent / 100);
     }
 
-    private static void SaveBudget(string testDir, IEnumerable<long> stamps)
+    private static string Human(long ms)
+    {
+        var total = (int)Math.Round(ms / 1000.0);
+        if (total < 60) return $"{total} 秒";
+        var min = total / 60;
+        var sec = total % 60;
+        return sec == 0 ? $"{min} 分钟" : $"{min} 分 {sec} 秒";
+    }
+
+    private static Budget LoadBudget(string testDir)
     {
         var path = BudgetPath(testDir);
-        try { File.WriteAllLines(path, stamps.Select(t => t.ToString())); }
+        if (!File.Exists(path)) return new Budget(0, 0, 0);
+        try
+        {
+            var line = File.ReadAllLines(path).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
+            if (line == null) return new Budget(0, 0, 0);
+            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            // 旧账本是"一行一个时间戳",读不懂就当没有:上限是自律,不值得为它报错
+            if (parts.Length != 3) return new Budget(0, 0, 0);
+            if (!long.TryParse(parts[0], out var start)) return new Budget(0, 0, 0);
+            if (!long.TryParse(parts[1], out var length)) return new Budget(0, 0, 0);
+            if (!int.TryParse(parts[2], out var used)) return new Budget(0, 0, 0);
+            return new Budget(start, length, used);
+        }
+        catch (IOException) { return new Budget(0, 0, 0); }
+    }
+
+    private static void SaveBudget(string testDir, Budget budget)
+    {
+        var path = BudgetPath(testDir);
+        try { File.WriteAllText(path, $"{budget.Start} {budget.Length} {budget.Used}"); }
         catch (IOException) { /* 账本写不进去就别因此拦人:上限是自律,不是许可证 */ }
     }
+
+    private readonly record struct Budget(long Start, long Length, int Used);
 
     #endregion
 }

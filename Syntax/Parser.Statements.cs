@@ -23,7 +23,8 @@ public partial class Parser
             or TokenType.Less or TokenType.Greater or TokenType.LessEqual or TokenType.GreaterEqual
             or TokenType.Subtype or TokenType.Supertype
             or TokenType.ShiftLeft or TokenType.ShiftRight or TokenType.RotateLeft or TokenType.RotateRight
-            or TokenType.And or TokenType.Pipe or TokenType.Caret => true,
+            or TokenType.And or TokenType.Pipe or TokenType.Caret
+            or TokenType.Bang => true,
         _ => false,
     };
 

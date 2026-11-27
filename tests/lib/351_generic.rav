@@ -1,0 +1,41 @@
+# 泛型：`Generic [...]` 给类型实参得到一个具体类；收什么实参由类体自己写的 `init` 决定。
+using "generic.rav"
+
+Box ::= Generic ["T"] {
+    value: object = ()
+    init = (v: object) => { value = v; this; }
+}
+print (string (Box int))
+print (string ((Box int) == (Box int)))
+b := Box int 42
+print (string b.value)
+print (b.Text ())
+print (string (b.TypeArgs ()))
+print (b.TypeName ())
+
+Pair ::= Generic ["A" "B"] {
+    a: object = ()
+    b: object = ()
+    init = (x: object y: object) => { a = x; b = y; this; }
+}
+p := Pair int string 1 "x"
+print (string p.a)
+print (p.Text ())
+
+# 不写 init 就是无参构造，字段取类体给的默认值 —— 与普通类一样。
+Plain ::= Generic ["T"] {
+    note: object = "hi"
+}
+n := Plain int ()
+print n.note
+
+# --- expected ---
+# Box<Integer>
+# true
+# 42
+# Box<Integer>(value=42)
+# [Integer]
+# Box<Integer>
+# 1
+# Pair<Integer, String>(a=1, b=x)
+# hi

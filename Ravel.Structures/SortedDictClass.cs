@@ -16,9 +16,16 @@ internal static class SortedDictClass
         return new SortedDictVal(d);
     }
 
+    [ClassProperty("IsConst", ReadOnly = true)]
+    public static RuntimeValue IsConstMember(RuntimeValue self) => new BoolVal(StructureFreeze.IsConst(self));
+
+    [ClassMethod("!")]
+    public static RuntimeValue Freeze(RuntimeValue self) => StructureFreeze.Bang(self);
+
     [ClassMethod("Set")]
     public static RuntimeValue Set(RuntimeValue self, RuntimeValue k) => FunctionVal.From(v =>
     {
+        StructureFreeze.NeedMutable(self, "SortedDict.Set");
         Val(self).Entries[PluginKit.Key(k, "SortedDict.Set 的键")] = v;
         return VoidVal.Instance;
     });
@@ -45,7 +52,10 @@ internal static class SortedDictClass
 
     [ClassMethod("Remove")]
     public static RuntimeValue Remove(RuntimeValue self, RuntimeValue k)
-        => new BoolVal(Val(self).Entries.Remove(PluginKit.Key(k, "SortedDict.Remove 的键")));
+    {
+        StructureFreeze.NeedMutable(self, "SortedDict.Remove");
+        return new BoolVal(Val(self).Entries.Remove(PluginKit.Key(k, "SortedDict.Remove 的键")));
+    }
 
     [ClassMethod("Keys")]
     public static RuntimeValue Keys(RuntimeValue self) => new ListVal([.. Val(self).Entries.Keys]);
@@ -64,6 +74,7 @@ internal static class SortedDictClass
     [ClassMethod("Clear")]
     public static RuntimeValue Clear(RuntimeValue self)
     {
+        StructureFreeze.NeedMutable(self, "SortedDict.Clear");
         Val(self).Entries.Clear();
         return VoidVal.Instance;
     }

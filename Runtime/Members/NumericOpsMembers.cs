@@ -36,6 +36,14 @@ internal abstract class NumericOpsMembers
 {
     // 六个比较运算符的**唯一实现**：派生类的一份、以及 Operators 表里整数那份，都指到这儿。
 
+    // 前缀取负 / 取正:四个数值类共用一份(整数的在 `IntegerMembers` 里另有一份,
+    // 两个都指向 `BuiltinClasses.Negate`,没有第二套语义)。
+    [ClassMethod("`-")]
+    internal static RuntimeValue Negate(RuntimeValue self) => BuiltinClasses.Negate(self);
+
+    [ClassMethod("`+")]
+    internal static RuntimeValue Positive(RuntimeValue self) => self;
+
     [ClassOp("==")]
     internal static RuntimeValue Equal(RuntimeValue a, RuntimeValue b)
         => new BoolVal(BuiltinClasses.CompareNumeric(a, b, "==") == 0);

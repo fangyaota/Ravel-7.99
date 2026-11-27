@@ -148,17 +148,6 @@ public partial class Interpreter
         CallInto(nf.Parent!, fn, nf.Result(0));
     }
 
-    private static RuntimeValue Negate(RuntimeValue v) => v switch
-    {
-        // -int.MinValue 翻不过来(2147483648 装不下),别静默回绕成它自己
-        IntVal i => BuiltinClasses.Narrow(-(long)i.Value, $"-({i.Value})"),
-        RealVal f => new RealVal(-f.Value),
-        BigIntVal b => new BigIntVal(-b.Value),
-        FractionVal fr => new FractionVal(-fr.Num, fr.Den),
-        BigFractionVal bf => new BigFractionVal(-bf.Num, bf.Den),
-        _ => throw new RuntimeException(Messages.T("runtime.operator.unary_minus_unsupported", v.Type), ErrorKind.Type),
-    };
-
     private void StepUnary(NodeFrame nf, UnaryExpr un)
     {
         if (nf.Count == 0)
@@ -167,20 +156,9 @@ public partial class Interpreter
             return;
         }
 
-        var o = nf.Result(0);
-        if (un.Op == "!")
-        {
-            if (o is not BoolVal bn) throw new RuntimeException(Messages.T("runtime.eval.not_operand_not_bool", o.Type), ErrorKind.Type);
-            Return(nf, new BoolVal(!bn.Value));
-        }
-        else if (un.Op == "-")
-        {
-            Return(nf, Negate(o));
-        }
-        else
-        {
-            throw new RuntimeException(Messages.T("runtime.value.unknown_unary_operator", un.Op));
-        }
+        // 所有前缀运算符都在 `Lowering` 里降成成员调用了(`x.! ()` / `x.`- ()`),
+        // 走不到这儿;留着这句是为了"以后又加了个符号却忘了降糖"时立刻崩,而不是静默算错。
+        throw new RuntimeException(Messages.T("runtime.value.unknown_unary_operator", un.Op));
     }
 
     // 列表 / 集合 / 字典三种字面量是同一套推进:一格一格求值,收齐了交给 `wrap` 造成值。

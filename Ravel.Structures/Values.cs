@@ -22,6 +22,9 @@ public abstract record StructureVal : ObjectVal
 {
     protected StructureVal(ClassVal? classType, Scope? scope) : base(classType, scope) { }
 
+    /// <summary>固化过(<c>!结构</c>)的副本:不能再改,见 <c>StructureFreeze</c>。</summary>
+    public bool Const { get; init; }
+
     /// <summary>打印 / 报错文案里用的那个名字。图有三种(<c>Graph</c> / <c>Digraph</c> / <c>Weighted</c>),所以是虚的。</summary>
     public abstract string Kind { get; }
 
@@ -32,7 +35,10 @@ public abstract record StructureVal : ObjectVal
     // **必须是 `sealed`**:record 会给自己合成一个 `ToString`(打印成 `QueueVal { Items = ... }`),
     // 只有当基类这个 `ToString` 是 sealed 时,派生 record 才**不再合成** —— 于是七个结构都走这一条路、
     // 各印各的 `Render`。要是去掉 sealed,七种结构的打印会全变成 CLR 的字段转储。
-    public sealed override string ToString() => PluginKit.Guard(() => Render());
+    // 固化过的在前面带一个 `!`(和 list / set / dict 同一条规矩):
+    // `!Queue [1 2]` 既能印又能原样造回来。
+    public sealed override string ToString()
+        => PluginKit.Guard(() => (Const ? "!" : "") + Render());
 
     /// <summary>这个类型打印出来的那一行(**不含**守卫)。各类型自己的括号/分隔符在这儿定死,输出不许变。</summary>
     protected abstract string Render();

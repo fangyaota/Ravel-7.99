@@ -11,6 +11,7 @@ internal sealed class DequeClass : StructureOps
     [ClassMethod("PushFront")]
     public static RuntimeValue PushFront(RuntimeValue self, RuntimeValue v)
     {
+        StructureFreeze.NeedMutable(self, "Deque.PushFront");
         Val(self).Items.AddFirst(v);
         return VoidVal.Instance;
     }
@@ -18,6 +19,7 @@ internal sealed class DequeClass : StructureOps
     [ClassMethod("PushBack")]
     public static RuntimeValue PushBack(RuntimeValue self, RuntimeValue v)
     {
+        StructureFreeze.NeedMutable(self, "Deque.PushBack");
         Val(self).Items.AddLast(v);
         return VoidVal.Instance;
     }
@@ -28,6 +30,7 @@ internal sealed class DequeClass : StructureOps
     [ClassMethod("PopFront")]
     public static RuntimeValue PopFront(RuntimeValue self)
     {
+        StructureFreeze.NeedMutable(self, "Deque.PopFront");
         var items = Val(self).Items;
         if (items.Count == 0) throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Deque.PopFront", "双端队列"), ErrorKind.Index);
         var v = items.First!.Value;
@@ -38,6 +41,7 @@ internal sealed class DequeClass : StructureOps
     [ClassMethod("PopBack")]
     public static RuntimeValue PopBack(RuntimeValue self)
     {
+        StructureFreeze.NeedMutable(self, "Deque.PopBack");
         var items = Val(self).Items;
         if (items.Count == 0) throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Deque.PopBack", "双端队列"), ErrorKind.Index);
         var v = items.Last!.Value;

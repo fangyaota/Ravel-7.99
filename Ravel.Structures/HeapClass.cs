@@ -18,6 +18,7 @@ internal sealed class HeapClass : StructureOps
     [ClassMethod("Push")]
     public static RuntimeValue Push(RuntimeValue self, RuntimeValue v)
     {
+        StructureFreeze.NeedMutable(self, "Heap.Push");
         Val(self).Push(v);
         return VoidVal.Instance;
     }
@@ -25,13 +26,18 @@ internal sealed class HeapClass : StructureOps
     [ClassMethod("PushRange")]
     public static RuntimeValue PushRange(RuntimeValue self, RuntimeValue xs)
     {
+        StructureFreeze.NeedMutable(self, "Heap.PushRange");
         var h = Val(self);
         foreach (var x in PluginKit.Elements(xs, "Heap.PushRange")) h.Push(x);
         return VoidVal.Instance;
     }
 
     [ClassMethod("Pop")]
-    public static RuntimeValue Pop(RuntimeValue self) => Val(self).Pop();
+    public static RuntimeValue Pop(RuntimeValue self)
+    {
+        StructureFreeze.NeedMutable(self, "Heap.Pop");
+        return Val(self).Pop();
+    }
 
     [ClassMethod("Peek")]
     public static RuntimeValue Peek(RuntimeValue self) => Val(self).Peek();

@@ -16,6 +16,7 @@ internal sealed class SortedSetClass : StructureOps
     [ClassMethod("Add")]
     public static RuntimeValue Add(RuntimeValue self, RuntimeValue v)
     {
+        StructureFreeze.NeedMutable(self, "SortedSet.Add");
         Val(self).Elements.Add(v);      // 已经有了就什么都不做(集合的脾气)
         return VoidVal.Instance;
     }
@@ -24,7 +25,11 @@ internal sealed class SortedSetClass : StructureOps
     public static RuntimeValue Has(RuntimeValue self, RuntimeValue v) => new BoolVal(Val(self).Elements.Contains(v));
 
     [ClassMethod("Remove")]
-    public static RuntimeValue Remove(RuntimeValue self, RuntimeValue v) => new BoolVal(Val(self).Elements.Remove(v));
+    public static RuntimeValue Remove(RuntimeValue self, RuntimeValue v)
+    {
+        StructureFreeze.NeedMutable(self, "SortedSet.Remove");
+        return new BoolVal(Val(self).Elements.Remove(v));
+    }
 
     [ClassMethod("Min")]
     public static RuntimeValue Min(RuntimeValue self)

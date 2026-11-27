@@ -253,11 +253,25 @@ public partial class Parser
         return ParsePostfixRest(expr, policy);
     }
 
-    // `!x` / `-x`:右结合,一层一个 UnaryExpr
+    // `!x` / `-x` / `+x` / `` `-x ``:右结合,一层一个 UnaryExpr
     private bool TryParseUnaryCall(Postfix policy, out Expression expr)
     {
         expr = null!;
-        if (!Match(TokenType.Bang) && !Match(TokenType.Minus)) return false;
+        // `!.` / `-.` / `+.` 是节(见 `ParsePrimary`),不是前缀运算 —— 先让位给节那条路
+        if ((Check(TokenType.Bang) || Check(TokenType.Minus) || Check(TokenType.Plus))
+            && TypeAt(1) == TokenType.Dot) return false;
+
+        // `` `- `` / `` `+ `` / `` `! ``:把"前缀"写清楚的形式,成员名本身就带这个反引号。
+        // 空格敏感的那半边在 `TryPostfixArg`;这里只在表达式开头认。
+        if (Check(TokenType.Identifier) && Peek().Lexeme is "`-" or "`+" or "`!")
+        {
+            BumpExprDepth();
+            var bop = tokens[_pos++];
+            expr = new UnaryExpr(bop.Lexeme, ParsePower(policy)) { Line = bop.Line, Column = bop.Column };
+            return true;
+        }
+
+        if (!Match(TokenType.Bang) && !Match(TokenType.Minus) && !Match(TokenType.Plus)) return false;
         BumpExprDepth();
         var op = Previous();
         expr = new UnaryExpr(op.Lexeme, ParsePower(policy)) { Line = op.Line, Column = op.Column };

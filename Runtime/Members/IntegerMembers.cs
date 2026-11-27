@@ -14,6 +14,11 @@ internal static class IntegerMembers
         => (BuiltinClasses.IntegerOperator(symbol)
             ?? throw new InvalidOperationException($"int 声称有运算符 '{symbol}',但那张表里没有"))(a, b);
 
+    // 前缀 `-` / `+` 走成员表,成员名带反引号 —— 与二元的 `-` / `+` 分开:
+    // 二元的那两个收一个右操作数,前缀这两个只收 self(`-x` 就是 `x.`- ()`)。
+    [ClassMethod("`-")] private static RuntimeValue Neg(RuntimeValue self) => BuiltinClasses.Negate(self);
+    [ClassMethod("`+")] private static RuntimeValue Pos(RuntimeValue self) => self;
+
     [ClassOp("+")] private static RuntimeValue Add(RuntimeValue a, RuntimeValue b) => Op("+", a, b);
     [ClassOp("-")] private static RuntimeValue Sub(RuntimeValue a, RuntimeValue b) => Op("-", a, b);
     [ClassOp("*")] private static RuntimeValue Mul(RuntimeValue a, RuntimeValue b) => Op("*", a, b);

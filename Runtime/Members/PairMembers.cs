@@ -11,6 +11,14 @@ internal sealed class PairMembers : SequenceMembers
     // `p.Key` / `p.Value` —— 与 `p.At 0` / `p.At 1` 同义,
     // 但把"我读的就是一对"写在名字上,不用记哪一格是键。
     // 和 `Option.Value` 一样是只读的 `by` 槽:读走 getter,写不进来。
+    // 一对天生就是固定的:两格是只读的、也没有"往里加"的方法 —— 于是 `IsConst` 恒为真,
+    // `!p` 原样交回自己(和"固化过的容器再 `!` 一次"同一条规则)。
+    [ClassProperty("IsConst", ReadOnly = true)]
+    private static RuntimeValue IsConst(RuntimeValue self) => new BoolVal(true);
+
+    [ClassMethod("!")]
+    private static RuntimeValue Freeze(RuntimeValue self) => self;
+
     [ClassProperty("Key", ReadOnly = true)]
     private static RuntimeValue Key(RuntimeValue self) => ((PairVal)self).Key;
 

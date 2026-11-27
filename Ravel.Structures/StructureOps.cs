@@ -25,6 +25,13 @@ namespace Ravel.Runtime;
 /// </summary>
 internal abstract class StructureOps
 {
+    // 固化与只读槽:五个结构共用(有序字典和图各自挂,它们不走这条基类)。
+    [ClassProperty("IsConst", ReadOnly = true)]
+    public static RuntimeValue IsConstMember(RuntimeValue self) => new BoolVal(StructureFreeze.IsConst(self));
+
+    [ClassMethod("!")]
+    public static RuntimeValue Freeze(RuntimeValue self) => StructureFreeze.Bang(self);
+
     [ClassMethod("IsEmpty")]
     public static RuntimeValue IsEmpty(RuntimeValue self) => new BoolVal(Items(self).Count == 0);
 
@@ -37,6 +44,7 @@ internal abstract class StructureOps
     [ClassMethod("Clear")]
     public static RuntimeValue Clear(RuntimeValue self)
     {
+        StructureFreeze.NeedMutable(self, "Clear");
         Items(self).Clear();
         return VoidVal.Instance;
     }

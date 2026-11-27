@@ -1,0 +1,33 @@
+# 泛型可以带父类：`Generic ["T"] (父类) { 类体 }`。
+# 收什么实参由类体自己的 `init` 决定；父类的字段保留默认值。
+using "generic.rav"
+
+Base ::= class {
+    tag: object = "b"
+    Hello := () => { "hi " + (string tag); }
+}
+
+Tagged ::= Generic ["T"] (Base) {
+    value: object = ()
+    init = (v: object) => { value = v; this; }
+}
+
+t := Tagged int 42
+print (string (Tagged int))
+print t.value
+print t.tag
+print (t : Base)
+print (t : Tagged int)
+print (t.Text ())
+print (t.Hello ())
+print (t.TypeArgs ())
+
+# --- expected ---
+# Tagged<Integer>
+# 42
+# b
+# true
+# true
+# Tagged<Integer>(tag=b, value=42)
+# hi b
+# [Integer]

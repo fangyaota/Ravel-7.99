@@ -3,7 +3,7 @@ namespace Ravel.Runtime;
 using System.Linq;
 using Ravel.Runtime.Values;
 
-internal sealed class SetMembers : SequenceMembers
+internal sealed class SetMembers : ContainerMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(SetMembers), ObjectMembers.Set);
 
@@ -15,6 +15,7 @@ internal sealed class SetMembers : SequenceMembers
     [ClassMethod("Add")]
     private static RuntimeValue Add(RuntimeValue self, RuntimeValue arg)
     {
+        ContainerFreeze.NeedMutable(self, "set.Add");
         ((SetVal)self).Elements.Add(arg);
         return VoidVal.Instance;
     }
@@ -22,6 +23,7 @@ internal sealed class SetMembers : SequenceMembers
     [ClassMethod("Remove")]
     private static RuntimeValue Remove(RuntimeValue self, RuntimeValue arg)
     {
+        ContainerFreeze.NeedMutable(self, "set.Remove");
         ((SetVal)self).Elements.Remove(arg);
         return VoidVal.Instance;
     }

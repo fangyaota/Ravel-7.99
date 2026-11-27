@@ -19,18 +19,31 @@ internal class GraphMethods
             _ => Structure.Seed(arg, kind),
         };
 
+    // ── 固化 ──
+    // 三种图共用这一份(它们都从 GraphMethods 继承),所以挂在这儿。
+
+    [ClassProperty("IsConst", ReadOnly = true)]
+    public static RuntimeValue IsConstMember(RuntimeValue self) => new BoolVal(StructureFreeze.IsConst(self));
+
+    [ClassMethod("!")]
+    public static RuntimeValue Freeze(RuntimeValue self) => StructureFreeze.Bang(self);
+
     // ── 顶点 ──
 
     [ClassMethod("AddVertex")]
     public static RuntimeValue AddVertex(RuntimeValue self, RuntimeValue v)
     {
+        StructureFreeze.NeedMutable(self, "Graph.AddVertex");
         Val(self).AddVertex(v);
         return PluginKit.Void;
     }
 
     [ClassMethod("RemoveVertex")]
     public static RuntimeValue RemoveVertex(RuntimeValue self, RuntimeValue v)
-        => new BoolVal(Val(self).RemoveVertex(PluginKit.Key(v, "RemoveVertex 的顶点")));
+    {
+        StructureFreeze.NeedMutable(self, "Graph.RemoveVertex");
+        return new BoolVal(Val(self).RemoveVertex(PluginKit.Key(v, "RemoveVertex 的顶点")));
+    }
 
     [ClassMethod("HasVertex")]
     public static RuntimeValue HasVertex(RuntimeValue self, RuntimeValue v)
@@ -48,6 +61,7 @@ internal class GraphMethods
     [ClassMethod("Clear")]
     public static RuntimeValue Clear(RuntimeValue self)
     {
+        StructureFreeze.NeedMutable(self, "Graph.Clear");
         var g = Val(self);
         g.Order.Clear();
         g.Adj.Clear();
@@ -59,6 +73,7 @@ internal class GraphMethods
     [ClassMethod("AddEdge")]
     public static RuntimeValue AddEdge(RuntimeValue self, RuntimeValue a, RuntimeValue b)
     {
+        StructureFreeze.NeedMutable(self, "Graph.AddEdge");
         var g = Val(self);
         var from = PluginKit.Key(a, $"{g.Kind}.AddEdge 的起点");
         var to = PluginKit.Key(b, $"{g.Kind}.AddEdge 的终点");
@@ -70,6 +85,7 @@ internal class GraphMethods
     [ClassMethod("RemoveEdge")]
     public static RuntimeValue RemoveEdge(RuntimeValue self, RuntimeValue a, RuntimeValue b)
     {
+        StructureFreeze.NeedMutable(self, "Graph.RemoveEdge");
         var g = Val(self);
         return new BoolVal(g.Unlink(PluginKit.Key(a, "RemoveEdge 的起点"), PluginKit.Key(b, "RemoveEdge 的终点")));
     }

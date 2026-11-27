@@ -33,8 +33,12 @@ public partial class Parser
             _pos += 2;
             _holeCount++;
             var hole = new HoleExpr(_holeCount - 1) { Line = sym.Line, Column = sym.Column };
-            var body = new BinaryExpr(hole, sym.Lexeme, ParseCall(Postfix.Bare))
-                { Line = sym.Line, Column = sym.Column };
+            // `+.2` 节出来的是二元式;`!.` 是同一个形状,只是节出来的是成员调用
+            // (`_.! ()`),这样一元运算符也有"留空左边"的写法。
+            var arg = ParseCall(Postfix.Bare);
+            Expression body = sym.Type == TokenType.Bang
+                ? new CallExpr(new MemberAccess(hole, "!"), arg) { Line = sym.Line, Column = sym.Column }
+                : new BinaryExpr(hole, sym.Lexeme, arg) { Line = sym.Line, Column = sym.Column };
             // 就地脱糖:节是闭包边界,外层别再包
             return DesugarHoles(body);
         }

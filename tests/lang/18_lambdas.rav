@@ -92,7 +92,7 @@ and Small
 print (both 4)
 print (both 12)
 
-print ((try { eval "y := 1; + 2"; } (e: Exception) => { "分号不接: " + e.Message; }))
+print ((try { eval "y := 1; * 2"; } (e: Exception) => { "分号不接: " + e.Message; }))
 
 Box ::= class {
     v: int = 0
@@ -223,7 +223,7 @@ ravel ""
 # 7
 # true
 # false
-# 分号不接: 意外的'+'，此处要求一个表达式
+# 分号不接: 意外的'*'，此处要求一个表达式
 # 42
 # <block>
 # <block>

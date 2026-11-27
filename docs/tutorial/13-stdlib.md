@@ -45,6 +45,7 @@ print (Math.Square 5)
 | `enum.rav` | 枚举 |
 | `dataclass.rav` | `dataclass` 的数据类 |
 | `singleton.rav` | 单例 |
+| `generic.rav` | 泛型元类：`Generic ["T"]`，`Box int` 得到具体类；`Generic ["T"] (父类) {…}` 带父类 |
 | `structures.rav` | `Ravel.Structures` 里的 `Stack`、`Queue`、`Graph`、`SortedDict` |
 
 ```ravel
@@ -117,3 +118,65 @@ print (System.Fields ())
 `System` 是平铺作用域：类对象(`System.List`)、原生函数(`System.Default`)、模块(`System.Math`)都在里面。想看某个模块有哪些名字，就 `print (System.Math.Fields ())`。
 
 类实例上可以问 `Fields ()` 拿到成员名清单；接口里声明的方法用 `impl` 挂上去。
+
+## 13.9 泛型：`Generic`
+
+`Generic ["T" …]` 在定义时只写**参数名**；`Box int` 给类型实参，得到一个**具体类**（同一个泛型、同一组类型实参只建一次）。运行期泛型：类型实参当场校验是类型，字段值不按参数检查。
+
+类收什么实参，**由类体自己写的 `init` 决定** —— 与普通类一个规矩：写了 `init` 就按它收，没写就是无参构造。
+
+```ravel
+using "generic.rav"
+
+Box ::= Generic ["T"] {
+    value: object = ()
+    init = (v: object) => { value = v; this; }
+}
+print (string (Box int))     # 类
+b := Box int 42              # 实例
+print b.value
+print (b.TypeArgs ())
+print (b.Text ())
+```
+
+```text
+Box<Integer>
+42
+[Integer]
+Box<Integer>(value=42)
+```
+
+两条规矩：字段必须带初始值（类体在每个实例上重跑，没有初值的字段等于对未定义的名字赋值）；`_` 开头的成员留给 `Generic`。
+
+也可以带父类：`Generic ["T"] (父类) { 类体 }`；不带父类仍旧写两段 `Generic ["T"] { 类体 }`。父类的字段保留默认值，实例当然也是父类的实例。
+
+```ravel
+using "generic.rav"
+
+Base ::= class {
+    tag: object = "b"
+    Hello := () => { "hi " + (string tag); }
+}
+
+Tagged ::= Generic ["T"] (Base) {
+    value: object = ()
+    init = (v: object) => { value = v; this; }
+}
+
+t := Tagged int 42
+print (string (Tagged int))
+print t.value
+print t.tag
+print (t : Base)
+print (t.Text ())
+print (t.Hello ())
+```
+
+```text
+Tagged<Integer>
+42
+b
+true
+Tagged<Integer>(tag=b, value=42)
+hi b
+```

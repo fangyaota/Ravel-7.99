@@ -158,6 +158,25 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
 
     private bool StartsPrimary() => StartsPrimaryAt(0);
 
+    // 这个 token 紧贴着上一个吗(同行、列号正好接上)—— 前缀运算符的空格敏感判定靠它。
+    // 只看 token 的 Line/Column/Length,不需要词法器额外记"前面有没有空白"。
+    private bool GluedToPrev(int off = 0)
+    {
+        int i = _pos + off;
+        if (i <= 0 || i >= tokens.Count) return false;
+        var t = tokens[i];
+        var p = tokens[i - 1];
+        return t.Line == p.Line && t.Column == p.Column + p.Length;
+    }
+
+    // 实参位的"前缀实参":`f -a` → `f (-a)`,`f - a` → 减法。
+    // 判据是空格的方向 —— 前面有空格(不是中缀)且后面紧贴(是一个操作数)。
+    private bool StartsPrefixArg()
+    {
+        if (Check(TokenType.Minus) || Check(TokenType.Plus)) return !GluedToPrev() && GluedToPrev(1);
+        return Check(TokenType.Identifier) && Peek().Lexeme is "`-" or "`+" or "`!" && GluedToPrev(1);
+    }
+
     private bool StartsPrimaryAt(int off)
         => TypeAt(off) is TokenType.Number or TokenType.String or TokenType.Char or TokenType.Identifier
             or TokenType.LeftParen or TokenType.LeftBracket

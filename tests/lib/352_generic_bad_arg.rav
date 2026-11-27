@@ -1,0 +1,8 @@
+# 类型实参必须是类型（`try` 里不抛，所以这条只能整条锁错误；`# expect-error` 不比对文案）。
+using "generic.rav"
+
+Box ::= Generic ["T"] {
+    value: object = ()
+}
+Box 42
+# expect-error

@@ -114,7 +114,6 @@ by_target_not_property = "'{0}' 并非 by 属性"
 compound_assignment_no_own_members = "复合赋值要求对象具备自身成员，得到 {0}"
 compound_assignment_target_invalid = "复合赋值的目标要求变量，得到 {0}"
 definition_used_as_expression = "定义语句不允许作为表达式使用"
-not_operand_not_bool = "运算符 '!' 要求布尔操作数，得到 {0}"
 
 by_needs_property = "'by' {0}要求对象属性，得到 {1}"
 [runtime.function]
@@ -226,6 +225,9 @@ value_members_write = "值类型的成员表是只读的：不能{0} '{1}'"
 shadows_member = "'{0}' 为{1}，不允许遮蔽"
 [runtime.seq]
 pipe_lhs_not_function = "运算符 '<|' 的左侧要求函数，得到 {0}"
+
+[runtime.container]
+frozen = "{0}：容器已固化"
 
 [runtime.sequence]
 callback_must_return_bool = "{0} 的函数必须返回 bool，得到 {1}"

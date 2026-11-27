@@ -11,6 +11,7 @@ internal sealed class StackClass : StructureOps
     [ClassMethod("Push")]
     public static RuntimeValue Push(RuntimeValue self, RuntimeValue v)
     {
+        StructureFreeze.NeedMutable(self, "Stack.Push");
         Val(self).Items.Push(v);
         return VoidVal.Instance;
     }
@@ -18,6 +19,7 @@ internal sealed class StackClass : StructureOps
     [ClassMethod("PushRange")]
     public static RuntimeValue PushRange(RuntimeValue self, RuntimeValue xs)
     {
+        StructureFreeze.NeedMutable(self, "Stack.PushRange");
         var items = Val(self).Items;
         foreach (var x in PluginKit.Elements(xs, "Stack.PushRange")) items.Push(x);
         return VoidVal.Instance;
@@ -25,9 +27,12 @@ internal sealed class StackClass : StructureOps
 
     [ClassMethod("Pop")]
     public static RuntimeValue Pop(RuntimeValue self)
-        => Val(self).Items.Count > 0
+    {
+        StructureFreeze.NeedMutable(self, "Stack.Pop");
+        return Val(self).Items.Count > 0
             ? Val(self).Items.Pop()
             : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Stack.Pop", "栈"), ErrorKind.Index);
+    }
 
     [ClassMethod("Peek")]
     public static RuntimeValue Peek(RuntimeValue self)
