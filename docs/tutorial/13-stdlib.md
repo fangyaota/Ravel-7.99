@@ -134,7 +134,7 @@ print (System.Fields ())
 
 ## 13.9 泛型：`Generic`
 
-`Generic ["T" …]` 在定义时只写**参数名**；`Box int` 给类型实参，得到一个**具体类**（同一个泛型、同一组类型实参只建一次）。运行期泛型：类型实参当场校验是类型，字段值不按参数检查。
+`Generic ["T" …]` 在定义时只写**参数名**；`Box int` 给类型实参，得到一个**具体类**（同一个泛型、同一组类型实参只建一次），类名带实参：`Box<Integer>`。运行期泛型：字段值不按参数检查。
 
 类收什么实参，**由类体自己写的 `init` 决定** —— 与普通类一个规矩：写了 `init` 就按它收，没写就是无参构造。
 
@@ -145,21 +145,19 @@ Box ::= Generic ["T"] {
     value: object = ()
     init = (v: object) => { value = v; this; }
 }
-print (string (Box int))     # 类
-b := Box int 42              # 实例
+print (string (Box int))                  # 类
+print (string ((Box int) == (Box int)))   # 同一个类
+b := Box int 42                           # 实例
 print b.value
-print (b.TypeArgs ())
-print (b.Text ())
 ```
 
 ```text
 Box<Integer>
+true
 42
-[Integer]
-Box<Integer>(value=42)
 ```
 
-两条规矩：字段必须带初始值（类体在每个实例上重跑，没有初值的字段等于对未定义的名字赋值）；`_` 开头的成员留给 `Generic`。
+三条规矩：参数名必须是字符串、不重复、能当标识符（**声明时**就查，`Generic ["T" "T"]` 当场报错）；字段必须带初始值（类体在每个实例上重跑，没有初值的字段等于对未定义的名字赋值）；`_` 开头的成员留给 `Generic`。
 
 也可以带父类：`Generic ["T"] (父类) { 类体 }`；不带父类仍旧写两段 `Generic ["T"] { 类体 }`。父类的字段保留默认值，实例当然也是父类的实例。
 
@@ -181,7 +179,6 @@ print (string (Tagged int))
 print t.value
 print t.tag
 print (t : Base)
-print (t.Text ())
 print (t.Hello ())
 ```
 
@@ -190,6 +187,5 @@ Tagged<Integer>
 42
 b
 true
-Tagged<Integer>(tag=b, value=42)
 hi b
 ```

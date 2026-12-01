@@ -27,6 +27,17 @@ internal sealed class DictMembers : ContainerMembers
         });
     }
 
+    // `d.Add (Pair k v)` —— 按对儿写一格,和 `d.Contains (Pair k v)` 对称。
+    [ClassMethod("Add")]
+    private static RuntimeValue AddPair(RuntimeValue self, RuntimeValue arg)
+    {
+        ContainerFreeze.NeedMutable(self, "dict.Add");
+        if (arg is not PairVal pair)
+            throw new RuntimeException(Messages.T("runtime.dict.not_a_pair", "dict.Add ", arg.Type), ErrorKind.Argument);
+        ((DictVal)self).Entries[pair.Key] = pair.Value;
+        return VoidVal.Instance;
+    }
+
     [ClassMethod("ContainsKey")]
     private static RuntimeValue HasKey(RuntimeValue self, RuntimeValue arg)
         => new BoolVal(((DictVal)self).Entries.ContainsKey(arg));
@@ -55,7 +66,7 @@ internal sealed class DictMembers : ContainerMembers
     private static RuntimeValue ContainsPair(RuntimeValue self, RuntimeValue arg)
     {
         if (arg is not PairVal pair)
-            throw new RuntimeException(Messages.T("runtime.dict.not_a_pair", arg.Type), ErrorKind.Argument);
+            throw new RuntimeException(Messages.T("runtime.dict.not_a_pair", "dict.Contains ", arg.Type), ErrorKind.Argument);
         var d = (DictVal)self;
         return new BoolVal(d.Entries.TryGetValue(pair.Key, out var v)
                            && BuiltinClasses.StrictSame(v, pair.Value));

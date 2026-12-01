@@ -24,6 +24,9 @@ internal sealed class MemberSet : IMemberSet
     private readonly record struct Spec(MethodInfo? Method, RuntimeValue? Value, MemberKind Kind, bool ReadOnly);
 
     private readonly Dictionary<string, Spec> _own = new(StringComparer.Ordinal);
+    // `[ClassPropertySetter]` 是属性的写那一半:`by` 槽要两个函数(读一个、写一个),
+    // 而特性只能挂在各自的方法上,所以先收着,`Create` 里再配给同一个槽。
+    private readonly Dictionary<string, MethodInfo> _setters = new(StringComparer.Ordinal);
     private readonly List<string> _order = [];
     private readonly IMemberSet? _parent;
 
@@ -42,6 +45,12 @@ internal sealed class MemberSet : IMemberSet
                 if (m.GetCustomAttribute<ClassCtorAttribute>() is not null)
                 {
                     set.Ctor ??= FunctionVal.From(arg => ClassRegistry.Call(m, [arg]));
+                    continue;
+                }
+
+                if (m.GetCustomAttribute<ClassPropertySetterAttribute>() is { } setter)
+                {
+                    set._setters[setter.Name] = m;
                     continue;
                 }
 
@@ -152,7 +161,10 @@ internal sealed class MemberSet : IMemberSet
         {
             // **`by` 槽**:读走 getter、写走 setter,和用户写的 `by x := property g s` 一条路。
             // 类型约束给 `Any`:那格存的是 property,写进来的是**属性值**(见 `Variable.CheckAssignable`)
-            var slot = new Variable(name, new PropertyVal(acc, acc));
+            var put = _setters.TryGetValue(name, out var setterMethod)
+                ? ClassRegistry.Bind(owner, setterMethod, name)
+                : acc;
+            var slot = new Variable(name, new PropertyVal(acc, put));
             slot.SetAttr(Attr.By);
             if (spec.ReadOnly) slot.SetAttr(Attr.Readonly);
             return slot;

@@ -37,11 +37,15 @@ public partial class Interpreter
             // 其余的(原子值、函数、类对象、模块、属性、作用域值)块跑在自己的捕获作用域里
             // —— 判据不能写 `is ObjectVal`:函数也是 ObjectVal,那样会把块的作用域换成
             // 函数自己的成员表。
-            // 有自己的成员表就直接跑在它**本身**里(不推)—— 定义落回对象。
-            // 没有的(函数 / 类对象 / 模块 / 属性 / 作用域值)只能退到块自己的捕获作用域,
-            // 那儿还是推一层:那些东西没有"能落定义的成员表",不推的话定义会漏到外层去。
+            // 有自己的成员表就跑在它上面 —— 但**得接上块自己的词法链**:块是写在调用方
+            // 那个文件里的,`print`、`object` 这些名字在那儿才找得到。只把块丢进实例表
+            // (它的 `Parent` 是 null)会让块连全局都看不见:`with o { print "x" }` 报
+            // 「未定义的变量 'print'」,写个 lambda 更早炸(创建时要求值形参类型 `object`)。
+            //
+            // 没有成员表的(函数 / 类对象 / 模块 / 属性 / 作用域值)退到块自己的捕获作用域,
+            // 推一层:那些东西没有"能落定义的成员表",不推的话定义会漏到外层去。
             var bodyScope = BuiltinClasses.HasOwnTable(obj)
-                ? ((ObjectVal)obj).Scope
+                ? new BodyScope(body.CaptureScope, ((ObjectVal)obj).Scope)
                 : body.CaptureScope.Push();
             _top = new BlockExecFrame(body.Block) { Parent = cf, Scope = bodyScope };
             return;
@@ -165,7 +169,7 @@ public partial class Interpreter
 
             state = new ListVal([
                 obj,
-                new ListVal([.. bodies.Select(b => (RuntimeValue)b.Block)]),
+                new ListVal([.. bodies.Select(b => (RuntimeValue)b.Body)]),
                 new ListVal([.. bodies.Select(b => (RuntimeValue)new ScopeVal(b.Lexical))])
             ]);
             cf = cf with { State = state };
@@ -203,13 +207,24 @@ public partial class Interpreter
     private void RunClassBodyLayer(ControlFrame cf, ClassVal type, ListVal state, int layer)
     {
         var inst = (ObjectVal)state.Elements[0];
-        var block = (BlockVal)((ListVal)state.Elements[1]).Elements[layer];
+        var body = (FunctionVal)((ListVal)state.Elements[1]).Elements[layer];
         var lexical = ((ScopeVal)((ListVal)state.Elements[2]).Elements[layer]).Inner;
-        _top = new BlockExecFrame(block.Block)
+
+        // 块:直接当一段体跑(不压帧),定义落进实例作用域。
+        if (body is BlockVal block)
         {
-            Parent = cf,
-            Scope = LayerScope(type, lexical, inst.Scope)
-        };
+            _top = new BlockExecFrame(block.Block)
+            {
+                Parent = cf,
+                Scope = LayerScope(type, lexical, inst.Scope)
+            };
+            return;
+        }
+
+        // 函数:按普通调用跑,实参是这一层作用域 —— 成员靠 `sc.Define` 加;
+        // 函数体里自己的定义留在它自己的作用域里,不变成类的成员。
+        // 块与函数的分别只有这一条:块是"就地铺开的一段体",函数是一次调用。
+        CallInto(cf, body, new ScopeVal(LayerScope(type, lexical, inst.Scope)));
     }
 
     // 各层都铺完了:调那个 init,把构造交出去。

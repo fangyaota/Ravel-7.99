@@ -1,0 +1,36 @@
+# 函数也能当类体:按**调用**执行,收到的实参是这一层的作用域
+# (块是"就地铺开的一段体",写下的定义直接成为成员;函数是一次调用,
+#  它自己体里的定义留在函数自己那里,成员要靠 `sc.Define` 加。)
+C ::= (type object) ((sc) => {
+    inner := "局部"
+    sc.Define "b" 2
+    sc.Define "named" (() => { "c3"; })
+})
+c := C ()
+print (c.b)
+print (c.named ())
+print ((c.Fields ()).Contains "b")
+print ((c.Fields ()).Contains "named")
+print ((c.Fields ()).Contains "inner")
+print ((c.Fields ()).Contains "sc")
+
+# 和块拼在一起:块铺开成体,函数按调用跑
+base := {
+    x: int = 1
+}
+E ::= (type object) (base.Append ((sc) => {
+    sc.Define "y" 2
+}))
+e := E ()
+print (e.x)
+print (e.y)
+
+# --- expected ---
+# 2
+# c3
+# true
+# true
+# false
+# false
+# 1
+# 2

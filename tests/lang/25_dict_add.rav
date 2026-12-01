@@ -1,0 +1,18 @@
+d := {"a" -> 1}
+d.Add (pair "b" 2)
+print (d["b"])
+d.Add (pair "a" 9)
+print (d["a"])
+print ((d.Keys ()).Sort ())
+print (d.Contains (pair "a" 9))
+try { d.Add 5; } (e: Exception) => { print e.Message; }
+f := !d
+try { f.Add (pair "z" 1); } (e: Exception) => { print e.Message; }
+
+# --- expected ---
+# 2
+# 9
+# [a b]
+# true
+# dict.Add 需要 pair 类型的实参，得到 Integer
+# dict.Add：容器已固化

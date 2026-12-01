@@ -26,8 +26,6 @@ readonly Cached ::= (count: int f: function) => {
         r
     }
 
-    # 收满 count 个实参后按值查表:命中就交回当年的结果,否则算一次存下来。
-    # 「攒实参」这一段交给 `Func.Gather`(库外一样的东西没必要写两遍)。
     Func.Gather count ((args: list) => {
         found := -1
         i := 0

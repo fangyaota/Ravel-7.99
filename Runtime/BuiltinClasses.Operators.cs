@@ -148,8 +148,15 @@ internal static partial class BuiltinClasses
     internal static double AsDouble(RuntimeValue v, string op)
         => TryAsDouble(v, out var d) ? d : throw new RuntimeException(Messages.T("runtime.operator.unsupported_operand", op, v.Type), ErrorKind.Type);
 
-    internal static bool SameValue(RuntimeValue a, RuntimeValue b, string op) => (a, b) switch
+    internal static bool SameValue(RuntimeValue a, RuntimeValue b, string op)
     {
+        // 固化过的容器按内容比(见 FrozenCompare):两端都固化才算 —— 一端固化一端没固化
+        // 仍旧 false,没固化那份还会变,内容相等说明不了什么。
+        if (a is ObjectVal fa && b is ObjectVal fb && fa.IsFrozen && fb.IsFrozen && a.GetType() == b.GetType())
+            return fa.FrozenEquals(fb, 0);
+
+        return (a, b) switch
+        {
         // 值语义的类对象(`Pair` 这种:`IsValueLike`)按内容比 —— 与 `StrictSame` 同一口径;
         // 其余对象(类实例 / 模块 / 函数…)仍是"同一个才是相等"。
         (ObjectVal oa, ObjectVal ob) => oa.Type is ClassVal { IsValueLike: true } ota
@@ -157,9 +164,10 @@ internal static partial class BuiltinClasses
             ? oa.Equals(ob)
             : ReferenceEquals(oa, ob),
         (not ObjectVal, not ObjectVal) => a.Equals(b),
-        // 一边是对象、一边是值:类型就不一样了,不用再挑操作数
-        _ => false,
-    };
+            // 一边是对象、一边是值:类型就不一样了,不用再挑操作数
+            _ => false,
+        };
+    }
 
     // `===` —— **同一性**:运行期类型不同直接 false(`1` 与 `1.0` 不是同一枚,不做跨族归一),
     // 值语义的类型(数值/布尔/字符串/字符…按 `IValue` 索引)比值,其余(列表/集合/字典/类实例/函数/类型)比引用。
@@ -170,7 +178,11 @@ internal static partial class BuiltinClasses
     internal static bool StrictSame(RuntimeValue a, RuntimeValue b)
     {
         if (a.GetType() != b.GetType()) return false;
-        if (a is ObjectVal oa && oa.Type is not ClassVal { IsValueLike: true }) return ReferenceEquals(a, b);
+        // 固化的容器例外:内容不再变,"同一份内容"就是"同一枚",`===` 与 `==` 在这上面合一。
+        if (a is ObjectVal oa && oa.Type is not ClassVal { IsValueLike: true })
+            return oa.IsFrozen && b is ObjectVal ob && ob.IsFrozen
+                ? oa.FrozenEquals(ob, 0)
+                : ReferenceEquals(a, b);
         return a.Equals(b);
     }
 

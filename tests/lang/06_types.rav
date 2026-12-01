@@ -10,8 +10,8 @@ print (typeof ())
 print (typeof (bigint 5))
 print (typeof (fraction 1 2))
 print (typeof (bigfraction 1 3))
-print (int.name)
-print [(string.name) (bool.name) (real.name)]
+print (int.Name)
+print [(string.Name) (bool.Name) (real.Name)]
 print (int.parent)
 print (int <: object)
 print (int <: IValue)
@@ -62,7 +62,7 @@ print ([c c])
 B := class { init = () => { 0; this; }; base: int = 9; }
 print (B ())
 
-print (typeof c).name
+print (typeof c).Name
 print (typeof c)
 
 print ((x: int) => { x; })
@@ -211,7 +211,7 @@ probe ()
 # class { this = class {...}, x = 1, s = hi }
 # [class { this = class {...}, x = 1, s = hi } class { this = class {...}, x = 1, s = hi }]
 # class { this = class {...}, base = 9 }
-# class
+
 # class
 # <function (x: int) => { x; }>
 # <function add (x: int) => { x; }>

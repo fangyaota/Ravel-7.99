@@ -41,7 +41,7 @@ readonly Json := System.Json
 
 ReferencesPath: list = []
 
-readonly print := System.WriteLine
+readonly print := (v: object) => { System.WriteLine (v.ToString ()); }
 readonly true := System.True
 readonly false := System.False
 readonly NaN := System.NaN
@@ -62,7 +62,6 @@ readonly seal := System.Seal
 readonly currentScope := System.CurrentScope
 readonly property := System.Property
 
-
 readonly while := (c: function body: function) => {
     again := (x: int) => { x; }
     callcc (k: function) => { again = k; }
@@ -70,7 +69,6 @@ readonly while := (c: function body: function) => {
     cond : bool = c ()
     cond { body (); again 0; } { 0; }
 }
-
 
 using "numbers.rav"
 

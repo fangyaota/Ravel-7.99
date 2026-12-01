@@ -130,6 +130,8 @@ false
 xs := [1 2 3]
 frozen := !xs
 print (string frozen.IsConst)
+print (string (frozen == !xs))
+print (string (frozen == xs))
 try { frozen.Add 9; } (e: Exception) => { print e.Message; }
 xs.Add 9
 print (string xs)
@@ -137,11 +139,13 @@ print (string xs)
 
 ```text
 true
+true
+false
 list.Add：容器已固化
 [1 2 3 9]
 ```
 
-比较不参与这件事：固化副本是另一个对象，容器的 `==` 仍按身份算，所以 `frozen == xs` 是 `false`。
+固化过的两枚按内容比：`frozen == !xs` 是 `true`，嵌套、集合、字典同理（集合不看顺序）。固化与未固化之间仍是 `false` —— 没固化那份还会变，内容相等说明不了什么；两枚都没固化时照旧按身份。
 打印时固化过的容器前面带一个 `!`（`![1 2 3]`），带嵌套也一样（`[![1 2] 3]`）——印出来的就是要造回它得写的源码。
 
 `&&` 与 `||` 是糖：`a || b` 就是 `a { true } { b }`，`a && b` 就是 `a { b } { false }`。选中那支才是结果，所以右边只在需要时才求值——短路是形状带来的，不是单独一条规则。也正因如此，右边不必是布尔值：`true && 1` 得 `1`。

@@ -1,8 +1,3 @@
-# IoJson:把 Json 文档包成 IFile / IDir 条目,从 io.rav 拆出来(见 docs/审查报告-2026-11-24.md D10①)。
-# 读写落在 Json 值本身,落盘的事由 JsonFile 借 Io.File 完成。
-# 接口 IEntry / IFile / IDir 由 io.rav 在全局声明,本文件加载时它们已经在作用域里。
-# 调用面仍走 `Io.JsonNode` / `Io.JsonFile` 等门面名 —— io.rav 里有同名转发,这里只是它们的实现处。
-
 using "path.rav"
 
 ravel "IoJson"

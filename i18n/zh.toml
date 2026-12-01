@@ -106,7 +106,7 @@ failed = "{0} 没编过：\n{1}"
 [runtime.dict]
 key_not_found = "给定的键不在字典中：{0}"
 merge_needs_dict = "运算符 '+' 的右侧要求一个 dict，得到 {0}"
-not_a_pair = "dict.Contains 要求 pair 类型的实参，得到 {0}"
+not_a_pair = "{0}需要 pair 类型的实参，得到 {1}"
 
 [runtime.eval]
 assignment_target_invalid = "赋值左侧要求变量或字段，得到 {0}"

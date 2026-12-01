@@ -1,6 +1,3 @@
-# 墙钟计时。引擎只给 System.NowMs(毫秒),这里只做最薄的一层。
-# 外部 time 命令不适合:dotnet 启动本身约 0.4 秒,常比被测代码还长。
-# 毫秒粒度:微秒级的函数请把"跑 N 次"包成一个闭包再测。
 ravel "Bench"
 
 Elapsed := (f: function) => {

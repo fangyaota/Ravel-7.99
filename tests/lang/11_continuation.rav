@@ -19,7 +19,7 @@ print seen
 print (Continuation <: System.Function)
 print (Continuation.parent)
 print (esc : object)
-print (Continuation.name)
+print (Continuation.Name)
 
 d := Continuation.Default ()
 print (typeof d)

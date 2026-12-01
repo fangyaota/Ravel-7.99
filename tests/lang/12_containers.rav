@@ -169,7 +169,7 @@ ravel ""
 # 0
 # {amy: AMY bob: BOB}
 # ToDict 要的是一个 pair（键 -> 值），得到 List
-# dict.Contains 要求 pair 类型的实参，得到 Integer
+# dict.Contains 需要 pair 类型的实参，得到 Integer
 # 10
 # 50
 # [20 30 40]

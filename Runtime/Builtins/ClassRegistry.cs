@@ -17,6 +17,12 @@ public sealed class ClassPropertyAttribute(string name) : Attribute
 }
 
 [AttributeUsage(AttributeTargets.Method)]
+public sealed class ClassPropertySetterAttribute(string name) : Attribute
+{
+    public string Name { get; } = name;
+}
+
+[AttributeUsage(AttributeTargets.Method)]
 public sealed class ClassCtorAttribute : Attribute;
 
 [AttributeUsage(AttributeTargets.Method)]

@@ -41,7 +41,7 @@ try { print (Json 2).tag; } (e: Exception) => { print ("6: " + string e); }
 print (C.parent)
 try { C.parent = int; } (e: Exception) => { print ("7: " + string e); }
 try { C.block = (); } (e: Exception) => { print ("8: " + string e); }
-C.name = "改过的"
+C.Name = "改过的"
 print C
 
 print "end"

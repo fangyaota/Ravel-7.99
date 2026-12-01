@@ -1,4 +1,3 @@
-
 readonly RegexMatch ::= class {
     Hit: string = ""
     Index: int = 0

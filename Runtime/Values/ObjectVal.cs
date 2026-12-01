@@ -37,6 +37,15 @@ public record ObjectVal : RuntimeValue
 
     public override bool HasOwnMembers => true;
 
+    /// <summary>是不是固化过的容器(<c>!容器</c>)。固化之后内容不再变,按内容比。</summary>
+    internal virtual bool IsFrozen => false;
+
+    /// <summary>两个都固化过的同类容器,按内容比。默认回到身份。</summary>
+    internal virtual bool FrozenEquals(ObjectVal other, int depth) => ReferenceEquals(this, other);
+
+    /// <summary>与 <see cref="FrozenEquals"/> 同一口径的哈希。</summary>
+    internal virtual int FrozenHash(int depth) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
+
     // ============================================================
     //  类性:读 Scope 里的成员
     // ============================================================
@@ -44,9 +53,10 @@ public record ObjectVal : RuntimeValue
     public bool IsClass => Type.IsAssignableTo(BuiltinClasses.Type);
     public ObjectVal? Parent => Scope.LookupField(ParentMember)?.Value as ObjectVal;
 
-    public BlockVal? ClassBody
+    // 类体只要求"能当一段体来跑":块照旧直接执行,l 函数按调用执行(定义仍落到实例上)。
+    public FunctionVal? ClassBody
     {
-        get => Scope.LookupField(BlockMember)?.Value as BlockVal;
+        get => Scope.LookupField(BlockMember)?.Value as FunctionVal;
         set
         {
             if (value != null)
@@ -54,20 +64,15 @@ public record ObjectVal : RuntimeValue
         }
     }
 
-    internal IReadOnlyList<BlockVal> BodyExtras { get; set; } = [];
+    internal IReadOnlyList<FunctionVal> BodyExtras { get; set; } = [];
 
     internal bool IsSealed;
 
     internal List<ObjectVal>? Requires;
 
-    public string? Name
-    {
-        get => (Scope.LookupField(NameMember)?.Value as StringVal)?.Value;
-        set
-        {
-            if (value != null) Scope.DefineOrReplace(NameMember, new StringVal(value));
-        }
-    }
+    // 名字是**一个 C# 字段**,不是成员表里的槽 —— 对外只经 `[ClassProperty("Name")]` 露一次。
+    // 从前它同时是槽(`name`)和成员(`Name ()`),两种写法互相盖,谁也说不清读的是哪个。
+    public string? Name { get; set; }
 
     internal virtual string DisplayName => Name is { Length: > 0 } n ? n : "class";
 

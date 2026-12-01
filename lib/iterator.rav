@@ -277,7 +277,7 @@ readonly IEnumerable ::= interface IMonad {
 
 readonly IEnumerator ::= interface IEnumerable {
     internal MoveNext : function = _
-    # 还有下一个吗 —— 不挪 `Current`,探一下就走(惰性源可能因此推进一步)
+
     internal HasNext : function = _
     by Current : object = _
 

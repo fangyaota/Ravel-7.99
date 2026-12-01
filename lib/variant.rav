@@ -1,0 +1,88 @@
+# variant.rav —— 「几种情况，各带各的字段」。
+#
+#   Shape ::= variant {
+#       Rect := {
+#           h : int = _
+#           w : int = _
+#       }
+#       Circle := {
+#           r : int = _
+#       }
+#   }
+#
+# 产出的是一个**接口**（只当标签），每个成员是一个**类**，并实现那个接口：
+#
+#   Shape.Rect <: Shape      # true
+#   s := Shape.Rect 1 2      # 成员类按字段顺序收实参（借 dataclass 那套）
+#   s.h                      # 1
+#   s : Shape                # true
+#
+# 子变体 `MoreShape ::= variant Shape { … }` 产出的是"要求 Shape 的接口"，父变体的成员会被
+# 一并认领（同一个类再 impl 一次），所以 `MoreShape.Rect` 默认就是 `Shape.Rect`；同名的成员
+# 可以在子变体里重定义（父变体那个类不动，子变体换新的）。注意 impl 是**类型级、全局、不可撤**
+# 的：认领之后所有 `Shape.Rect` 实例都算 `MoreShape`。成员的值必须是类体 `{ … }`；标量成员用 `enum`。
+
+using "dataclass.rav"
+
+readonly variant ::= class interface {
+    private parentInit := init
+
+    init = (parent: type body: function) => { Build parent body; }
+         | (body: function) => { Build object body; }
+
+    private Build := (parent: object body: function) => {
+        # 继承 `interface` 只是拿到了"是接口"；能被 `impl` 还得把基接口那套（类体）
+        # 装上 —— 这就是 `interface { … }` 内部做的那一步（`Install(…, BaseInterface, 块)`）。
+        # 不装的话 `impl (这个变体 某个类 {…})` 会报「… 无法作为构造器使用」。
+        (parent == object) { parentInit { 0; }; } { parentInit [parent] { 0; }; }
+
+        made := []
+
+        # 认领父变体的成员（复用同一个类，再对子变体实现一次）
+        (parent == object) { 0; } {
+            assert ((parent.Fields ()).Contains "Values") ("variant 的父得是另一个 variant（得到 " + (string parent) + "）")
+            (parent.Values ()).Foreach (d: object) => {
+                made.Add d
+                (this.MemberScope ()).Define d.Name d
+                impl (this d {;})
+            }
+        }
+
+        # 把用户的块跑在临时对象上，读出「名字 → 值」；值必须是类体，造类后挂上去
+        box := object ()
+        with box body
+        from := box.MemberScope ()
+        builtin := (object ()).Fields ()
+        ((from.Variables ()).Keys ()).Foreach (n: string) => {
+            builtin.Contains n { 0; } {
+                v := (from.Lookup n).Get ()
+                assert (v : function) ("variant 的成员必须是类体：{ … }（'" + n + "' 得到 " + (string (typeof v)) + "）")
+                assert ((typeof v).Name == "Block") ("variant 的成员必须是类体：{ … }（'" + n + "' 得到 " + (typeof v).Name + "）")
+                d := dataclass v
+                d.Name = n
+
+                # 同名成员：顶掉父变体那一份（父变体上那个类不动，只是这个子变体换新的）
+                kept := []
+                (made).Foreach (m: object) => { (m.Name == n) { 0; } { kept.Add m; } }
+                made = kept
+                made.Add d
+                (this.MemberScope ()).Remove n
+                (this.MemberScope ()).Define n d
+
+                # `impl` 要求"先实现父接口"：子变体的成员得先是对父变体的实现
+                (parent == object) { impl (this d {;}); } { impl (parent d {;}); impl (this d {;}); }
+            }
+        }
+
+        this.Values := () => { made; }
+        this.ByName := (n: string) => {
+            hit := []
+            (made).Foreach (d: object) => { ((hit.Count ()) == 0) && (d.Name == n) { hit.Add d; } { 0; } }
+            (hit.Count ()) == 0 {
+                throw (Exception ("这个变体里没有叫 " + n + " 的成员"))
+            } { 0; }
+            hit.At 0
+        }
+        this
+    }
+}

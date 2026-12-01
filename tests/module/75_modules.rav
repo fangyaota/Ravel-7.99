@@ -8,9 +8,9 @@ b: object = { print "world"; }
 c := b.Prepend { print "hello"; }
 c ()
 f := () => { print "hi"; }
-print ("[" + f.name + "]")
-f.name = "hello"
-print (f.name)
+print ("[" + f.Name + "]")
+f.Name = "hello"
+print (f.Name)
 g := f.Append { print " there"; }
 g ()
 Point := class {

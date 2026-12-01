@@ -258,12 +258,6 @@ public partial class Interpreter
         if (nf.Count == 1)
         {
             var obj = nf.Result(0);
-            if (obj is FunctionVal fn && ma.Member == ObjectVal.NameMember)
-            {
-                PushChild(nf, bin.Right);
-                return;
-            }
-
             // 判据是"有没有**自己**的成员表",不是"是不是 ObjectVal":
             // 原子值借的是类那层的表,往里写等于改掉整个类型,所以按只读挡回去。
             if (!obj.HasOwnMembers)
@@ -290,13 +284,6 @@ public partial class Interpreter
 
         var obj2 = nf.Result(0);
         var rv = nf.Result(1);
-        if (obj2 is FunctionVal fn2 && ma.Member == ObjectVal.NameMember)
-        {
-            fn2.Name = As<StringVal>(rv, "函数名").Value;
-            Return(nf, rv);
-            return;
-        }
-
         var ov2 = (ObjectVal)obj2;
 
         // 定义:不存在就新建,已存在就整条替换(类型约束/属性随之更新,与变量层的 x := v 一致)

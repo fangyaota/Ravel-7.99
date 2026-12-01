@@ -12,15 +12,13 @@ Tagged ::= Generic ["T"] (Base) {
     init = (v: object) => { value = v; this; }
 }
 
-t := Tagged int 42
 print (string (Tagged int))
+t := Tagged int 42
 print t.value
 print t.tag
 print (t : Base)
 print (t : Tagged int)
-print (t.Text ())
 print (t.Hello ())
-print (t.TypeArgs ())
 
 # --- expected ---
 # Tagged<Integer>
@@ -28,6 +26,4 @@ print (t.TypeArgs ())
 # b
 # true
 # true
-# Tagged<Integer>(tag=b, value=42)
 # hi b
-# [Integer]

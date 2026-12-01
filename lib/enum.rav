@@ -28,9 +28,7 @@ readonly enum ::= class type {
     Collect := (parent: object vars: function) => {
         names := []
         vals := []
-        # `Variables ()` 与 `Keys ()` 是同一份名字(机制槽、运算符、Object 自带成员都在里面)。
-        # 减掉 object 自带的那些,剩下的才是用户写在枚举体里的。机制槽(`this`/`init`)也在
-        # object 那份里,所以不用单独列。
+
         builtin := (object ()).Fields ()
 
         (typeof parent) <: enum {

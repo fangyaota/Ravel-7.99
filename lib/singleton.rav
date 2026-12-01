@@ -1,10 +1,6 @@
 readonly singleton ::= class type {
     private parentInit := init
 
-    # 类体得跑在**定义处**的作用域里，所以先拿用户的块当类体把类型建出来，
-    # 再用一层写在本文件里的子类体盖掉 init，把构造包成"只建一次"。
-    # 反过来就地铺开（`with this vars`）不行：`with` 的临时作用域挂在**接收者
-    # 所属类型**的作用域上，而那正是本文件 —— 定义处的名字一概看不见。
     private Build := (vars: function mk: function) => {
         slot := []
         proto := mk vars

@@ -33,11 +33,11 @@ ad := Adder ()
 f := ad.call
 print (f 41)
 try { ad 41; } (e: Exception) => { print ("自定义 call 也不行: " + string e); }
-print (C.Name ())
+print (C.Name)
 print (C.Scope ())
-C.name = "Renamed"
-print (C.Name ())
-print (C.name)
+C.Name = "Renamed"
+print (C.Name)
+print (C.Name)
 ravel ""
 
 ravel "197_is_operator"

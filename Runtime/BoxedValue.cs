@@ -76,15 +76,6 @@ public readonly struct BoxedValue(RuntimeValue value, Interpreter interp)
             return new BoxedValue(vr.Value, interp);
         }
 
-        // 类对象 / 函数的 `name` 是伪成员,排在字段查找前面 —— 类对象的 `name` 成员存的是空串
-        // (`C := class {...}` 没有名字),对外要显示 DisplayName(空名字退化成 "class")。
-        // 读写的不对称和以前一致:读显示名、写落成员(见 StepMemberAssign 的 name 特判)。
-        if (name == ObjectVal.NameMember)
-        {
-            if (Value is ObjectVal { IsClass: true } cls) return new BoxedValue(new StringVal(cls.DisplayName), interp);
-            if (Value is FunctionVal fn) return new BoxedValue(new StringVal(fn.Name ?? ""), interp);
-        }
-
         // **唯一一次查找**:`MemberScope` 自己知道该怎么找 ——
         // 对象是"自己那层(扁平) → 沿类链兜底",原子值是"只有沿类链那半"(那层是算出来的,
         // 不落地成字段,所以值相等保得住)。机制名的过滤在 MemberView 里,不在这。

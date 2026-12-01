@@ -13,7 +13,7 @@ readonly dataclass ::= class type {
             fieldsNow := () => {
                 out := []
                 (this.Fields ()).Foreach (n: string) => {
-                    # `this` 是实例表里的机制槽（指向实例自己），不是数据字段。
+
                     (n == "this") { 0; } {
                         ok := try { (valueOf n); true; } (e: Exception) => { false; }
                         (ok && ((typeof (valueOf n)) != function)) { out.Add n; } { 0; }
@@ -34,7 +34,7 @@ readonly dataclass ::= class type {
 
             mine "Text" { 0; } {
                 this.Text := () => {
-                    nm := (typeof this).name
+                    nm := (typeof this).Name
                     nm.IsEmpty () { nm = "class"; } { 0; }
                     out := nm + "("
                     i := 0
@@ -46,6 +46,12 @@ readonly dataclass ::= class type {
                     }
                     out + ")"
                 }
+            }
+
+            # `Text ()` 是给人看的短形式；`ToString` 跟着它，`string 实例` / `print 实例`
+            # 才不会落到字段转储上（用户自己写了 ToString 就不动）。
+            mine "ToString" { 0; } {
+                this.ToString := () => { this.Text (); }
             }
 
             mine "Eq" { 0; } {

@@ -9,9 +9,6 @@ print (string (Box int))
 print (string ((Box int) == (Box int)))
 b := Box int 42
 print (string b.value)
-print (b.Text ())
-print (string (b.TypeArgs ()))
-print (b.TypeName ())
 
 Pair ::= Generic ["A" "B"] {
     a: object = ()
@@ -20,7 +17,6 @@ Pair ::= Generic ["A" "B"] {
 }
 p := Pair int string 1 "x"
 print (string p.a)
-print (p.Text ())
 
 # 不写 init 就是无参构造，字段取类体给的默认值 —— 与普通类一样。
 Plain ::= Generic ["T"] {
@@ -29,13 +25,17 @@ Plain ::= Generic ["T"] {
 n := Plain int ()
 print n.note
 
+# 类型参数名在**声明时**就查：重复、空、不是标识符都当场报。
+try {
+    Bad ::= Generic ["T" "T"] {
+        value: object = ()
+    }
+} (e: Exception) => { print e.Message; }
+
 # --- expected ---
 # Box<Integer>
 # true
 # 42
-# Box<Integer>(value=42)
-# [Integer]
-# Box<Integer>
 # 1
-# Pair<Integer, String>(a=1, b=x)
 # hi
+# Generic 的类型参数名重复：T

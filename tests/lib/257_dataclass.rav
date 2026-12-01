@@ -33,7 +33,7 @@ Named ::= dataclass {
 n := Named "Ada" "Lovelace"
 print (n.Full ())
 print (n.Text ())
-print (string n)          # 引擎自己那套照样能用(成员全平铺在一张表上)
+print (string n)          # ToString 跟着 Text,string 不会再落到字段转储上
 
 # 相等:同类型 && 逐字段(值是值语义、对象按身份)
 print (p == (Point 1 2))
@@ -88,7 +88,7 @@ print c.Late           # Append:接着类体跑,x 已经在了
 # Point(x=7, y=8)
 # Ada Lovelace
 # Named(first=Ada, last=Lovelace)
-# Named { this = Named {...}, first = Ada, last = Lovelace }
+# Named(first=Ada, last=Lovelace)
 # true
 # false
 # false

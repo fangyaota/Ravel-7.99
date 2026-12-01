@@ -1,4 +1,3 @@
-
 ravel "Text"
 
 readonly Lines := (s: string) => {
@@ -134,9 +133,6 @@ readonly Tree := (root: object children: function label: function) => {
     out.Join "\n"
 }
 
-# 同一棵树,但把过长的标签折行:续行把 `├── ` / `└── ` 换成四个空格,对齐到标签起点,
-# 竖线照旧跟着祖先走 —— 折出来的每一行都还在自己那一支里。
-# 宽度按字符数算(不按终端列),够用:节点名是 ASCII。
 readonly TreeWrap := (root: object children: function label: function width: int) => {
     assert (width >= 20) ("Text.TreeWrap: 宽度至少是 20，得到 " + (string width))
 

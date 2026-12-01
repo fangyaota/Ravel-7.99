@@ -167,13 +167,22 @@ public class Scope(Scope? parent = null)
             ? type.Members?.Create(type, name) ?? ObjectMembers.Any.Create(type, name)
             : null;
 
-    public Variable? LookupVar(string name)
+    public Variable? LookupVar(string name) => LookupVar(name, out _);
+
+    /// <summary>
+    /// 和上一个同义,额外交代"这一格是从哪个对象身上取来的"。
+    /// 引擎挂的 `by` 槽(`[ClassProperty]`)那两半是 <see cref="ISelfBinding"/> 的,
+    /// 交出去之前得按**这一次的接收者**绑一次(见 `BoxedValue` 的成员访问那条路);
+    /// 非限定名读/写只有拿到这个接收者才能同样绑,所以把出处带出来。
+    /// </summary>
+    public Variable? LookupVar(string name, out ObjectVal? owner)
     {
+        owner = null;
         var v = TryLookup(name);
         if (v != null) return v;
         var thisVar = TryLookup(ObjectVal.ThisMember);
-        if (thisVar?.Value is ObjectVal obj)
-            return obj.Scope.LookupField(name);
-        return null;
+        if (thisVar?.Value is not ObjectVal obj) return null;
+        owner = obj;
+        return obj.Scope.LookupField(name);
     }
 }

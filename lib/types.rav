@@ -2,51 +2,36 @@ using "text.rav"
 
 ravel "Types"
 
-# 每个节点只写名字:类型本来就是类型,`[Type]` 跟在六十行后面什么也没说明。
-# 接口补一句(接口),因为它和类在树上长得一样、语义不同。
-# 只有**根**那一行带 `[typeof]` —— 根可以是任意值(实例、字符串、模块),那时它才是信息。
-# 孩子按名字排序:`Subtypes ()` 给的是注册顺序,排一下同一棵树两次跑一致,也方便逐行 diff。
 readonly PrintTree := (root: object) => {
     seenRoot := [false]
 
-    # 根可以是任意值。类型取自己的名字,别的值取 `string`(实例是它的字面样子,
-    # 模块是 `<module X>`)—— 只有类型才有 `.name`,实例没有。
-    # 字符串是特例:标题就是它自己,不加括号。
     title := (t: object) => {
         (t : string) { t; } {
-            (t : type) { t.name + " [" + (typeof t).name + "]"; } { (string t) + " [" + (typeof t).name + "]"; };
+            (t : type) { t.Name + " [" + (typeof t).Name + "]"; } { (string t) + " [" + (typeof t).Name + "]"; };
         };
     }
 
-    # 每一行都写 `[元类]`:(typeof t).name —— 它是**谁造出来的**,不是"这个节点是类型"。
-    # class 造出来的是 [Type],interface 造出来的是 [Interface],自定义元类
-    # (singleton / enum 之类)造出来的写它自己的名字;同一个名字底下挂两种元类时,
-    # 这一列是唯一能分辨的地方,不能省。
     label := (t: object) => {
         (t : string) { t; } {
             !(seenRoot.At 0) { seenRoot.Set 0 true; title t; } {
-                t.name + " [" + (typeof t).name + "]";
+                t.Name + " [" + (typeof t).Name + "]";
             };
         };
     }
 
-    # 只有类型才有孩子:字符串是"实现 ← …"那行,模块根本不是树的一部分。
     children := (t: object) => {
         (t : type) {
             kids := []
-            subs := (t.Subtypes ()).SortBy ((s: object) => { s.name; })
+            subs := (t.Subtypes ()).SortBy ((s: object) => { s.Name; })
             i := 0
             while { i < subs.Count (); } {
                 s := subs.At i
-                (s.parent).name == t.name && s.name != t.name { kids.Add s; } { 0; }
+                (s.parent).Name == t.Name && s.Name != t.Name { kids.Add s; } { 0; }
                 i += 1
             }
 
-            # 实现者不是类型,只是一串名字 —— 挂在那一支最下面,顺着前缀走,没有自己的子节点。
-            # 父接口只列"本层直接实现的":子接口已经各自列过一遍,再拼一次整串是同一份信息说两遍,
-            # 而那一行恰好是整棵树最长的一行。
             (t : interface) {
-                imps := (t.GetImplementors ()).SortBy ((x: object) => { x.name; })
+                imps := (t.GetImplementors ()).SortBy ((x: object) => { x.Name; })
                 covered := []
                 k := 0
                 while { k < kids.Count (); } {
@@ -54,7 +39,7 @@ readonly PrintTree := (root: object) => {
                     (d : interface) {
                         sub := d.GetImplementors ()
                         m := 0
-                        while { m < sub.Count (); } { covered.Add (sub.At m).name; m += 1; }
+                        while { m < sub.Count (); } { covered.Add (sub.At m).Name; m += 1; }
                     } { 0; }
                     k += 1
                 }
@@ -64,7 +49,7 @@ readonly PrintTree := (root: object) => {
                 j := 0
                 while { j < imps.Count (); } {
                     n := imps.At j
-                    own || !(covered.Contains n.name) { names.Add n.name; } { 0; }
+                    own || !(covered.Contains n.Name) { names.Add n.Name; } { 0; }
                     j += 1
                 }
                 head := own { "实现 ← "; } { "直接实现 ← "; };
@@ -75,7 +60,5 @@ readonly PrintTree := (root: object) => {
         } { []; };
     }
 
-    # 78 列:终端的常规宽度,留两格余量。长的那几行(接口下的"实现 ← …")折行,
-    # 续行对齐到标签起点,每一段仍跟着自己的竖线。
     print (Text.TreeWrap root children label 78)
 }

@@ -78,12 +78,15 @@ public partial class Interpreter
     private void StepIdent(NodeFrame nf, IdentifierExpr id)
     {
         if (nf.Count > 0) return;
-        var v = nf.Scope.LookupVar(id.Name);
+        var v = nf.Scope.LookupVar(id.Name, out var owner);
         if (v == null) throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", id.Name), ErrorKind.Name);
         BoxedValue.GateRead(v, id.Name, this);   // 和成员访问共用一套门禁,别各抄一份
         if (v.HasAttr(Attr.By))
         {
-            CallInto(nf.Parent!, PropertyGetter(v.Value, id.Name), VoidVal.Instance);
+            // 非限定名读到的 `by` 槽,接收者就是它所在的那个对象(和成员访问一样先绑一次;
+            // 用户自己写的 getter 不是 ISelfBinding,绑了原样返回)。
+            var prop = owner is null ? v.Value : BuiltinClasses.BindProperty(v.Value, owner);
+            CallInto(nf.Parent!, PropertyGetter(prop, id.Name), VoidVal.Instance);
             return;
         }
 
@@ -388,12 +391,13 @@ public partial class Interpreter
         }
 
         var val = nf.Result(0);
-        var field = nf.Scope.LookupVar(name);
+        var field = nf.Scope.LookupVar(name, out var owner);
         if (field != null)
         {
             if (field.HasAttr(Attr.Core) && !IsUnsafe)
                 throw new RuntimeException(Messages.T("runtime.member.core_field_requires_unsafe", name), ErrorKind.Access);
-            WriteVariable(nf, field, val);
+            // 读那边绑了接收者,写这边也得绑 —— 引擎挂的 setter 同样是 ISelfBinding。
+            WriteVariable(nf, field, val, owner is null ? null : BuiltinClasses.BindProperty(field.Value, owner));
             return;
         }
 

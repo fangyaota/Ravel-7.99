@@ -279,6 +279,20 @@ internal static partial class BuiltinClasses
     internal static void BuiltinCtor(ObjectVal type, RuntimeValue caster)
         => type.ClassBody = PresetCtor(caster);
 
+    // `string x` 的类体:**不是** C# 造的预设体,而是当场解析的一段 Ravel 源码 ——
+    // `init` 就是 `x => { x.ToString (); }`。库自己定义过 `ToString` 的值(枚举 / monad / xml)
+    // 因此真的生效,而不是只拿到字段转储。解析只在装内置类时跑一次,之后就是普通块
+    // (与 `eval`、加载库文件走同一条 `Parser.ParseBlock`,默认带 Lowering)。
+    //
+    // 那份作用域不是摆设:Lowering 会给 lambda 的形参补一句 `: object`,而这条块没有
+    // 全局作用域可挂 —— 不备 `object`,类一被调用就报「未定义的变量 'object'」。
+    private static BlockVal StringCtorBody()
+    {
+        var scope = new Scope();
+        scope.Define("object", Object);
+        return new BlockVal(Parser.ParseBlock("init = (v) => { v.ToString (); }", "<string-ctor>"), scope);
+    }
+
     internal static RuntimeValue BindProperty(RuntimeValue prop, RuntimeValue self)
         => prop is PropertyVal pv && (pv.Getter is ISelfBinding || pv.Setter is ISelfBinding)
             ? pv with { Getter = BoundFn(pv.Getter, self), Setter = BoundFn(pv.Setter, self) }
@@ -372,7 +386,7 @@ internal static partial class BuiltinClasses
         // —— 想换个父类就再造一个类,别改这一个。
         self.Scope.DefineOrReplace(ObjectVal.ParentMember, parent).SetAttr(Attr.Readonly);
         self.Scope.DefineOrReplace(ObjectVal.BlockMember, blk).SetAttr(Attr.Readonly);
-        self.Scope.Define(ObjectVal.NameMember, new StringVal(""));
+        self.Name = "";
         self.BodyExtras = pieces.Count > 1 ? pieces[1..] : [];
         AllTypes.Add(self);
         // 父类给实例准备的那份**成员工厂**按引用接下(不是抄):`class (P) { … }` 白得 P 的
@@ -383,12 +397,12 @@ internal static partial class BuiltinClasses
         return self;
     }
 
-    private static bool IsShared(List<BlockVal> pieces, BlockVal block)
-        => pieces.Any(p => ReferenceEquals(p, block));
+    private static bool IsShared(List<FunctionVal> pieces, FunctionVal body)
+        => pieces.Any(p => ReferenceEquals(p, body));
 
-    private static List<BlockVal> BodyPieces(RuntimeValue body)
+    private static List<FunctionVal> BodyPieces(RuntimeValue body)
     {
-        var pieces = new List<BlockVal>();
+        var pieces = new List<FunctionVal>();
         Walk(body);
         return pieces;
 
@@ -399,11 +413,16 @@ internal static partial class BuiltinClasses
                 case BlockVal b:
                     pieces.Add(b);
                     break;
-                case ComposeVal { IsPrepend: true, Block: BlockVal pb } c:
+                // **函数也能当一段类体**:它按调用来跑,但定义写给实例(见 `RunClassBodyLayer`)。
+                // 参数收到的是实例那一层的作用域,所以 `(sc) => { sc.Define "A" int; }` 成立。
+                case LambdaVal lam:
+                    pieces.Add(lam);
+                    break;
+                case ComposeVal { IsPrepend: true } c when Piece(c.Block) is { } pb:
                     pieces.Add(pb);
                     Walk(c.Original);
                     break;
-                case ComposeVal { Block: BlockVal sb } c:
+                case ComposeVal c when Piece(c.Block) is { } sb:
                     Walk(c.Original);
                     pieces.Add(sb);
                     break;
@@ -411,12 +430,14 @@ internal static partial class BuiltinClasses
                     throw new RuntimeException(Messages.T("runtime.class.code_block_required"), ErrorKind.Argument);
             }
         }
+
+        static FunctionVal? Piece(FunctionVal f) => f is BlockVal or LambdaVal ? f : null;
     }
 
     internal static ClassVal New(string name)
     {
         var t = new ClassVal(null, null);   // null → ClassType 先自指;表由 ObjectVal.Scope 懒建
-        t.Scope.Define(ObjectVal.NameMember, new StringVal(name));
+        t.Name = name;
         ByName[name] = t;
         return t;
     }
@@ -469,4 +490,4 @@ internal static partial class BuiltinClasses
     }
 }
 
-internal readonly record struct BodyStep(BlockVal Block, Scope Lexical);
+internal readonly record struct BodyStep(FunctionVal Body, Scope Lexical);

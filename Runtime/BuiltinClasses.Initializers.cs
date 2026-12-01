@@ -21,7 +21,7 @@ internal static partial class BuiltinClasses
         BuiltinCtor(Int, IntCaster);
         BuiltinCtor(Real, MakeCaster(CastToFloat));
         BuiltinCtor(Bool, MakeCaster(CastToBool));
-        BuiltinCtor(String, MakeCaster(CastToString));
+        String.ClassBody = StringCtorBody();   // 类体用 Ravel 源码写:init 调对象的 ToString
         BuiltinCtor(Char, MakeCaster(CastToChar));
         BuiltinCtor(BigInt, MakeCaster(CastToBigInt));
         BuiltinCtor(Fraction, MakeCaster(CastToFraction));
@@ -123,8 +123,8 @@ internal static partial class BuiltinClasses
         throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "real"), ErrorKind.Type);
     }
 
-    // bool/string 不写成 `ConvertDirect(...)`,那是**互相递归**(ConvertDirect 正是按类型
-    // 分发到这几个 CastToXxx 上),会转不出来。
+    // bool/string 各自**直接**写:它们互相委托会成环(bool 转 string 又要 string 转 bool),
+    // 那种环编译器看不出来,跑起来就是死循环。
     internal static RuntimeValue CastToBool(RuntimeValue val)
         => val is BoolVal b ? b
             : throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "bool"), ErrorKind.Type);
@@ -229,30 +229,6 @@ internal static partial class BuiltinClasses
         => v is ObjectVal { IsClass: false } o && o.ClassType.IsAssignableTo(Exception)
             ? o.Scope.LookupField(MessageMember)?.Value.ToString()
             : null;
-
-    internal static RuntimeValue ConvertDirect(ObjectVal target, RuntimeValue val)
-    {
-        if (target == Int) return CastToInt(val);
-        if (target == Real) return CastToFloat(val);
-        if (target == Bool) return CastToBool(val);
-        if (target == String) return CastToString(val);
-        if (target == Json) return CastToJson(val);      // `x: Json = …` 的隐式转换
-        if (target == BigInt) return CastToBigInt(val);
-        // 容器、分数这些没有"从一个值转换过来"这回事;要空的那只走 `default`
-        // (`BuiltinClasses.DefaultValue`)。函数和续延的 `()` 例外,留着。
-        // 分数那两条也别按目标类整批委派:**它们对别的值有别的意思**
-        // (`fraction 3` 是"还等一个分母",交出的是半个构造器)。
-        if (val is VoidVal)
-        {
-            if (target == Function) return EmptyFunction();
-            // 续延的"空值"不是"什么都不做",而是"还没到手的那一枚" —— 它一调就报错
-            // (续延调用是跳转,没有目的地就该响;见 ContinuationVal.Default)
-            if (target == Continuation) return ContinuationVal.Default;
-        }
-
-        // 到不了:DefaultValue 的调用点先按类型分流过,四种都有零值。
-        throw new InvalidOperationException("引擎内部:类型 " + target.DisplayName + " 没有零值,却走到了这里");
-    }
 
     // `default T` 的全部内容:每个"有零值"的类型造一个空的。
     //   · 只有这些有零值;别的类型(用户类 / `object` / 异常族…)没有,直接报错 ——

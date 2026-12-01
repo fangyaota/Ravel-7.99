@@ -1,9 +1,3 @@
-# 进制表示:int → 2/8/16 进制文本。
-#
-# 单独一个文件,是因为 `Format` 和 `Encoding` 都要它:十六进制在两边都用得上,
-# 可 `format.rav` 为了 `RoundTo` 还拖着 `math.rav` —— 让 `encoding.rav` 去引
-# `format.rav`,等于「编码」顺手把三角函数也装了进来(会改动 `Math` 的成员表)。
-# 这一份不 import 任何东西,谁都能要,谁也不欠谁。
 ravel "Radix"
 
 readonly Digits := "0123456789abcdef"

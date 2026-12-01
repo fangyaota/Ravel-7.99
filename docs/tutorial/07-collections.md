@@ -203,6 +203,8 @@ print (d.Entries ())
 print (d.ContainsKey "a")
 print (d.ContainsValue 2)
 print (d.Contains (pair "a" 1))
+d.Add (pair "c" 3)
+print (d["c"])
 print ([k for [k v] in d])
 ```
 
@@ -216,10 +218,11 @@ print ([k for [k v] in d])
 true
 true
 true
-[a b]
+3
+[a b c]
 ```
 
-坑：字典枚举出的每项是一对，按 `[键 值]` 解构；`Contains` 比整对，查单键或单值用 `ContainsKey`、`ContainsValue`。
+坑：字典枚举出的每项是一对，按 `[键 值]` 解构；`Contains` 比整对，查单键或单值用 `ContainsKey`、`ContainsValue`；`Add` 也收一整对，与 `Contains` 对称，键已存在就覆盖。
 
 ## 7.8 Json
 

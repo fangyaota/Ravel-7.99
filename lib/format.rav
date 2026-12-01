@@ -119,8 +119,6 @@ readonly Thousands := (x: object) => {
     (neg { "-"; } { ""; }) + out + frac
 }
 
-# 进制换算本身在 `radix.rav`:十六进制 `encoding.rav` 也要,而它不该为了一个查表
-# 顺手把 `math.rav` 拖进来。这里只留公开别名,别处一直写的是 `Format.Hex`。
 readonly Hex := Radix.Hex
 readonly HexUpper := Radix.HexUpper
 readonly Bin := Radix.Bin

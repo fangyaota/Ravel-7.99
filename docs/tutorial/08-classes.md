@@ -105,7 +105,7 @@ print (1 -> 2)
 ```
 
 ```text
-Vec { x = 4, y = 6 }
+Vec { this = Vec {...}, x = 4, y = 6 }
 4
 6
 false
@@ -165,7 +165,7 @@ print ("a" : IValue)
 ```
 
 ```text
-Point { x = 1, y = 2 }
+Point { this = Point {...}, x = 1, y = 2 }
 Point(x=1, y=2)
 true
 false

@@ -1,7 +1,3 @@
-# DocSite:把 docs/tutorial 下的 markdown 章节装配成静态站点。
-# markdown 的解析与行内标记已挪到 markdown.rav(见 docs/审查报告-2026-11-24.md D10③),
-# 这里只剩站点骨架:目录、导航、页面外壳和写盘。
-
 ravel "DocSite"
 
 using "html.rav"

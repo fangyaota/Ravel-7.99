@@ -12,7 +12,6 @@ readonly IMonad ::= interface {
         }
     }
 
-    # 自己(不空)或 fallback ();空不空由各类型自己答
     internal SelfOr : function = _
 }
 
@@ -62,7 +61,6 @@ readonly None := Option false ()
 
 impl (IMonad Option {;})
 
-# `()` 永远算"空":Map / Bind 原样交回,SelfOr 直接调后备
 impl (IMonad void {
     Map = (f: function) => { instance; }
     Bind = (f: function) => { instance; }

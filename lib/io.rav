@@ -1,10 +1,3 @@
-# Io:文件系统条目门面。实现按职责分成三份(见 docs/审查报告-2026-11-24.md D10①):
-#   path.rav   纯路径运算(Join / DirName / BaseName / Ext / Current / ChDir)
-#   iomem.rav  内存里的假条目(MemFile / MemDir)与 IO 单子动作(ReadAction 族)
-#   jsonfs.rav 把 Json 文档包成条目(JsonNode / JsonFile / JsonOf)
-# 本文件保留硬盘条目 File / Dir、接口声明、以及把上面三份的实现登记到 `Io.` 名下的转发。
-# 转发是必需的:模块不转发成员,`Io.Join` 不会自己找到 `Path.Join`。
-
 using "tasks.rav"
 
 readonly IEntry ::= interface {
@@ -31,7 +24,6 @@ using "jsonfs.rav"
 
 ravel "Io"
 
-# ---- 门面转发:名字留在 Io 下,实现在各自文件里 ----
 readonly Current := Path.Current
 readonly ChDir := Path.ChDir
 readonly Join := Path.Join

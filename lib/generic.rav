@@ -1,118 +1,52 @@
 using "func.rav"
 
-# 泛型：`Generic ["T" …] { 类体 }`（或 `Generic [...] (父类) { 类体 }`）是**泛型类**，
-# 给类型实参得到一个**具体类**：
-#
-#     Box ::= Generic ["T"] {
-#         value: object = ()
-#         init = (v: object) => { value = v; this; }
-#     }
-#     Box int          # → 类 `Box<Integer>`（同一个泛型、同一组类型实参只建一次）
-#     b := Box int 42  # → 它的实例
-#
-# 收什么实参不由这里决定:类体里写了 `init` 就按它收,没写就是无参构造 —— 与普通类一个规矩。
-# 这里只做三件事:把你的块当类体建类、起名 `Box<Integer>`、挂 `TypeArgs`/`TypeName`/`Text`。
-#
-# 做法与 `singleton.rav` 同源:先拿你的块建一个类,那个类的构造器是"收类型实参"的收集器;
-# 收集器收满之后,用**同一份类体 + 你给的父类**建具体类 —— 类体后面用 `Append` 接一段
-# 只有元信息的块(引擎会沿 `ComposeVal` 把它拆成两段依次跑),所以你写的 `init` 原样生效。
-# 具体类不继承收集器那个类,否则作者写的 `init` 会被收集器盖掉。`parentInit` 一个元类只能
-# 调一次(定义完再调报「只读变量 'parent' 不允许重新定义」),所以泛型类本身只有一个。
+private isNameStart := (c: object) => { c.IsLetter () { true; } { c == '_'; } }
+private isNameRest := (c: object) => { isNameStart c { true; } { c.IsDigit (); } }
 
-using "cached.rav"
-
-# 每个泛型类一份：类 → [父类, 类体, 参数名]。收集器是**稍后**才跑的，所以声明时这几个值
-# 不能放裸模块变量（两个泛型会互相盖掉），按类本身存起来。
-private _spec := {->}
-
-# 建具体类那一刻要用的类型实参（拼进类体的那段看不见函数局部变量，只能读模块变量）。
-private _pending := []
-
-# 每个泛型类一份 `Cached`：键是类本身（类型能当字典键、按身份比），
-# 两个模块各有一个 `Box` 也不会串。
-private _cached := {->}
-
-# 一个实例里"算字段"的那些名字:去掉 object 自带的、`init`、`_` 开头的内部成员，以及方法。
-# （这是给 `Text` 用的显示名单，不参与构造。）
-private fieldNames := (obj: object) => {
-    out := []
-    ms := obj.MemberScope ()
-    (obj.Fields ()).Foreach ((k: string) => {
-        ((object.Fields ()).Contains k) { 0; } {
-            ((k == "this") || k.StartsWith "_") { 0; } {
-                ((typeof ((ms.Lookup k).Get ())) == function) { 0; } { out.Add k; }
-            }
+private checkNames := (typeList: list) => {
+    seen := {->}
+    typeList.Foreach t => {
+        assert (t : string) ("Generic 的类型参数名必须是字符串，得到 " + (string (typeof t)))
+        assert (!(t.IsEmpty ())) "Generic 的类型参数名不能是空的"
+        assert (!(seen.ContainsKey t)) ("Generic 的类型参数名重复：" + t)
+        cs := t.Chars ()
+        ok := isNameStart (cs.At 0)
+        (cs.Skip 1).Foreach (c) => {
+            isNameRest c { 0; } { ok = false; }
         }
-    })
-    out
-}
-
-private describe := (obj: object) => {
-    ms := obj.MemberScope ()
-    parts := []
-    (fieldNames obj).Foreach ((k: string) => {
-        parts.Add (k + "=" + (string ((ms.Lookup k).Get ())))
-    })
-    (((typeof obj).name) + "(" + (parts.Join ", ") + ")")
-}
-
-# 具体类：你的类体 + 你给的父类，再补一层只有元信息的块。
-# 类体可以是 `Append`/`Prepend` 拼出来的组合块（引擎的 `BodyPieces` 会沿 `ComposeVal` 拆成
-# 几段依次跑），所以不用先建一个中间类再继承。
-private concreteOf := (parent: object body: function types: list) => {
-    _pending = types
-    (type parent) (body.Append {
-        _targs := _pending
-        TypeArgs := () => { _targs; }
-        TypeName := () => { ((typeof this).name); }
-        Text := () => { describe this; }
-    })
-}
-
-private build := (proto: object types: list) => {
-    spec := (_spec.At proto)
-    types.Foreach ((t: object) => {
-        assert (t : type) "Generic 的类型实参必须是类型"
-    })
-    shown := []
-    types.Foreach ((t: object) => { shown.Add (string t.name); })
-    c := concreteOf (spec.At 0) (spec.At 1) types
-    c.name = (string proto) + "<" + (shown.Join ", ") + ">"
-    c
-}
-
-private cachedFor := (proto: object) => {
-    (_cached.Keys ()).Contains proto {
-        _cached.At proto
-    } {
-        n := (((_spec.At proto).At 2).Count ())
-        c := Cached n (Func.Gather n ((types: list) => { build proto types; }))
-        _cached.Set proto c
-        c
+        assert ok ("Generic 的类型参数名不是标识符：" + t)
+        seen[t] = true
     }
 }
 
 readonly Generic ::= class type {
     private parentInit := init
+    genericDict := {->}
 
-    init = (params: object) => {
-        # 建泛型类：`parent` 是父类（不写就是 `type`），`body` 是你那个块。
-        mount := (parent: object body: function) => {
-            names := (params : list) { params; } { (params.ToList ()); }
-            assert ((names.Count ()) >= 1) "Generic 至少要一个类型参数"
-            realParent := (parent == type) { object; } { parent; }
-            proto := parentInit type (body.Append {
-                # 构造器先收类型实参；收满之后这个类的活就交给具体类了。
-                init = (first: object) => { ((cachedFor (typeof this)) first); }
+    private make := (typeList: list parent: object body: function) => {
+        checkNames typeList
+        parentInit type {
+            private parentInit := init
+            typeName := typeof this |>.Name
+            init = (Func.Gather typeList.Count() (valueList) => {
+                key := !valueList
+                genericDict.ContainsKey key {
+                    genericDict[key];
+                } {
+                    c := parentInit parent (body.Prepend ((sc) => {
+                        typeList.Zip(valueList).Foreach [t v] => {
+                            sc.Define t v
+                        }
+                    }))
+                    c.Name = typeName + "<" + (valueList.Join ", ") + ">"
+                    genericDict[key] = c
+                    c
+                }
             })
-            _spec.Set proto [realParent body names]
-            proto
         }
-
-        # 两段 `Generic [...] { 类体 }`，或三段 `Generic [...] (父类) { 类体 }`；
-        # 中间那一格只认父类（`type` 就是最顶上那个，表示"不指定"）。
-        (first: object) => {
-            (first : type) { mount first; } { mount type first; }
-        }
+        this
     }
+
+    init = (typeList: list parent: type body: function) => { make typeList parent body; }
+         | (typeList: list body: function) => { make typeList object body; }
 }

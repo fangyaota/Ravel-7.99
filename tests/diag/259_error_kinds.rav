@@ -10,7 +10,7 @@ using "regex.rav"
 
 # 先看"引擎这一趟报的是哪一类":跑一下、把 typeof 打出来
 probe := (f: function) => {
-    try { f (); "没报错"; } (e: Exception) => { (typeof e).name + " / " + e.Message; }
+    try { f (); "没报错"; } (e: Exception) => { (typeof e).Name + " / " + e.Message; }
 }
 
 print (probe () => { 1 + "a"; })                    # 运算符不吃这个操作数

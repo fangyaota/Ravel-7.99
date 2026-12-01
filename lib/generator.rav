@@ -35,8 +35,6 @@ readonly GeneratorCursor ::= class {
         comes
     }
 
-    # 探一格:真推进一步(生产者的副作用会发生)并把它存着,`MoveNext` 再取走
-    # (类体里 `cond { … } { … }` 得写在一行 —— 跨行的话第二个块会被当成新的一段)
     HasNext := () => {
         PeekedOnce { Peeked; } { n := Advance (); Peeked = n; PeekedOnce = true; n; }
     }

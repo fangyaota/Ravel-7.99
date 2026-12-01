@@ -1,21 +1,8 @@
-# 把"逐个收参数"变成"收满打包成列表"。
-#
-# 收满 n 个之后,把这一串值当成**一个列表**交给你 —— 适合"参数个数不定、但按位置排好"的
-# 函数,比如把一堆实参转成 `xs.Join` 之类的序列操作。(要的是"逐个按位置当成实参调",
-# 就不用这个:直接 `f a b c`。)
-#
-#     pack3 := Func.Gather 3 ((xs: list) => { xs.Join "-"; })
-#     print (pack3 "a" "b" "c")        # a-b-c
-#
-# 收满之前返回的是一个**只收 1 个值**的函数,所以可以按需自己套:一次给一个。
 ravel "Func"
 
-# 带累加器的版本:`got` 是已经收到的值。收满就调 `g`,交回的列表就是那个列表对象本身。
 readonly GatherFrom := (n: int got: list g: function) => {
     assert (n >= 0) ("Func.Gather: 参数个数不能是负数,得到 " + (string n));
     (got.Count ()) == n { g got; } { (x: object) => { GatherFrom n (got + [x]) g; }; }
 }
 
-# `Func.Gather n g`:返回一个函数,收满 `n` 个值后调 `g`(参数是一个列表),返回 `g` 的返回值。
-# `n` 为 0 时立即调 `g []`(不返回函数)。
 readonly Gather := (n: int g: function) => { GatherFrom n [] g; }
