@@ -26,9 +26,9 @@ readonly Response ::= class {
     Bytes := () => { body; }
     Size := () => { size; }
 
-    Text := () => { Native.DecodeText body (Charset ()); }
+    ToString := () => { Native.DecodeText body (Charset ()); }
 
-    Json := () => { System.Json.FromString (Text ()); }
+    Json := () => { System.Json.FromString (ToString ()); }
 
     Header := (name: string) => { HeaderOr name ""; }
     HeaderOr := (name: string dflt: string) => { headers.GetOr (name.ToLower ()) dflt; }
@@ -54,7 +54,7 @@ readonly private BodyOf := (body: object) => {
     ((typeof body) == string) {
         {"bytes"-> (Encoding.Utf8 body) "contentType"-> ""};
     } {
-        {"bytes"-> (Encoding.Utf8 ((Json body).Text ())) "contentType"-> "application/json"};
+        {"bytes"-> (Encoding.Utf8 ((Json body).ToString ())) "contentType"-> "application/json"};
     }
 }
 
@@ -177,7 +177,7 @@ readonly Query := (url: string params: dict) => {
 
 readonly Expect := (r: Response) => {
     (r.Ok ()) { r; } {
-        text := r.Text ()
+        text := r.ToString ()
         throw (Exception ("Http " + (string (r.status)) + " " + (r.reason) + "：" + (text.Take 200)))
     }
 }
@@ -205,7 +205,7 @@ readonly Url ::= class {
         (cl.IsEmpty ()) { (Http.Get Link).Size (); } { int cl; }
     }
 
-    Read := () => { (Http.Get Link).Text (); }
+    Read := () => { (Http.Get Link).ToString (); }
     Write := (text: string) => { Send Link "PUT" {"body"-> text}; (); }
     Delete := () => { Send Link "DELETE" {->}; (); }
     Append := (text: string) => { throw (Exception ("网络文件没得追写（HTTP 里没有这回事）：" + Link)); }

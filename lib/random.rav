@@ -6,7 +6,7 @@ readonly IRandom ::= interface {
 
     internal Int := (rng: Range) => {
         n := rng.Count ()
-        assert (n >= 1) ("Random.Int: " + (rng.Text ()) + " 里没有可取的数")
+        assert (n >= 1) ("Random.Int: " + (rng.ToString ()) + " 里没有可取的数")
         (rng.First ()) + (instance.Below n)
     }
 
@@ -19,7 +19,7 @@ readonly IRandom ::= interface {
         p : Range {
             lo := real (p.Start ())
             hi := real (p.End ())
-            assert (lo <= hi) ("Random.Real: " + (p.Text ()) + " 的起点在终点后面")
+            assert (lo <= hi) ("Random.Real: " + (p.ToString ()) + " 的起点在终点后面")
             lo + ((instance.Real ()) * (hi - lo))
         } {
             (instance.Next ()) / 1073741824.0;

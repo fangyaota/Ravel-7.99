@@ -53,26 +53,26 @@ e := Repl.Editor ()
 e.Edit1 "a"
 e.Edit1 "b"
 e.Clamp ()
-print ((e.Text ()).Length ())
+print ((e.ToString ()).Length ())
 print (e.Lines () |> .Count ())
 e.Edit1 "enter"
 e.Edit1 "c"
 e.Clamp ()
-print ((e.Text ()).Length ())            # ab + 换行 + c = 4
+print ((e.ToString ()).Length ())            # ab + 换行 + c = 4
 print (e.Lines () |> .Count ())
 e.Edit1 "backspace"
 e.Clamp ()
-print ((e.Text ()).Length ())
+print ((e.ToString ()).Length ())
 e.Edit1 "tab"
 e.Clamp ()
-print ((e.Text ()).Length ())
+print ((e.ToString ()).Length ())
 e.Jump "pgdn"                            # 翻到新的一页
 e.Clamp ()
 print (e.Z)
-print ((e.Text ()).Length ())
+print ((e.ToString ()).Length ())
 e.Edit1 "insert"                         # 清这一页
 e.Clamp ()
-print ((e.Text ()).Length ())
+print ((e.ToString ()).Length ())
 
 # ── 壳里不用键盘的那几条:方框里的行数、菜单项、快捷栏、页码 ──
 # (交回的多半是**标记**,不渲染,所以钉得住;方框那一层要真终端宽度,不在这儿跑)
@@ -101,11 +101,11 @@ print ("收到:" + (hidden.Trim ()))
 m.Pages = [["a" "b"] ["c"]]
 m.Z = 0
 m.Y = 1
-print ((m.Text ()).Length ())
+print ((m.ToString ()).Length ())
 m.Jump "pgdn"
 m.Clamp ()
 print (m.Z)
-print ((m.Text ()).Length ())
+print ((m.ToString ()).Length ())
 m.Jump "pgup"
 m.Clamp ()
 print (m.Z)
@@ -129,7 +129,7 @@ m.Clamp ()
 print (m.Y)
 m.Edit1 "delete"
 m.Clamp ()
-print ((m.Text ()).Length ())
+print ((m.ToString ()).Length ())
 print "end"
 
 # ── 壳里**离线也跑得动**的那几条:运行那一页 ──

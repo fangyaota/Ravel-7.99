@@ -84,7 +84,7 @@ internal static class JsonMembers
     private static RuntimeValue Keys(RuntimeValue self) => new ListVal([
         .. BuiltinClasses.KeysOf((JsonVal)self).Select(k => (RuntimeValue)new StringVal(k))]);
 
-    [ClassMethod("Text")]
+    [ClassMethod("ToString")]
     private static RuntimeValue Text(RuntimeValue self, RuntimeValue arg) => new StringVal(arg is IntVal n
         ? BuiltinClasses.WriteJson(((JsonVal)self).Token, n.Value)
         : BuiltinClasses.WriteJson(((JsonVal)self).Token, null));

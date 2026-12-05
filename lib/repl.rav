@@ -220,7 +220,7 @@ readonly Editor ::= class {
 
     Lines := () => { Pages.At Z; }
     Current := () => { ((Lines ()).Count ()) == 0 { ""; } { (Lines ()).At Y; } }
-    Text := () => { (Lines ()).Join "\n"; }
+    ToString := () => { (Lines ()).Join "\n"; }
 
     Ensure := () => { ((Lines ()).Count ()) == 0 { (Lines ()).Add ""; } { 0; }; }
 
@@ -455,7 +455,7 @@ readonly Editor ::= class {
 
     RunPage := () => {
         System.CursorShow true
-        TryEval (Text ())
+        TryEval (ToString ())
         Hold ()
         ();
     }
@@ -556,7 +556,7 @@ readonly Editor ::= class {
             name := System.PathBase path
             Terminal.Line ("[yellow]警告：文件<" + (Terminal.Escape name) + ">已存在,正在覆盖...[/]")
         } { 0; }
-        f.Write (Text ())
+        f.Write (ToString ())
         Terminal.Line ("已保存[purple]第" + (string Z) + "页[/]")
         Hold ()
         ();

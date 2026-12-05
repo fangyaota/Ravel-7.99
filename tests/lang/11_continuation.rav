@@ -171,9 +171,9 @@ ravel ""
 # System.Console
 # System.Char[]
 # List`1
-# DotNetObject 7
-# DotNetObject 4
-# DotNetObject 5
+# 7
+# 4
+# 5
 # 5
 # HELLO
 # true
@@ -182,7 +182,7 @@ ravel ""
 # 8
 # 2026-10-07
 # System.DateTime
-# DotNetObject 2026/10/7 0:00:00
+# 2026/10/7 0:00:00
 # System.Char[]
 # System.String[]
 # System.Char[]

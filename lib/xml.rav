@@ -23,16 +23,16 @@ readonly XmlNode ::= class {
 
     Name := () => { IsElement () { Tree.Get "name"; } { ""; } }
 
-    Text := () => {
+    ToString := () => {
         IsText () { Tree.Get "text"; } {
             out := ""
-            (Kids ()).Foreach (k: XmlNode) => { k.IsText () { out += (k.Text ()); } { 0; } }
+            (Kids ()).Foreach (k: XmlNode) => { k.IsText () { out += (k.ToString ()); } { 0; } }
             out
         }
     }
 
     AllText := () => {
-        IsText () { Text (); } {
+        IsText () { ToString (); } {
             out := ""
             (Kids ()).Foreach (k: XmlNode) => { out += (k.AllText ()); }
             out
@@ -129,9 +129,7 @@ readonly XmlNode ::= class {
         ();
     }
 
-    ToString := () => { Read (); }
-
-    Read := () => { IsText () { Text (); } { Xml.Render this; } }
+    Read := () => { IsText () { ToString (); } { Xml.Render this; } }
     Size := () => { (Read ()).Length (); }
     Exists := () => { true; }
     IsDir := () => { IsElement (); }

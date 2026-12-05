@@ -1,0 +1,32 @@
+# 泛型也能交给别的元类：`Generic 元类 父类 ["T"] { 类体 }`（没有父类就写 object）。
+using "generic.rav"
+using "variant.rav"
+using "dataclass.rav"
+
+Opt ::= Generic variant object ["T"] {
+    Some := {
+        v: T = default T
+    }
+    None := { ; }
+}
+
+oi := Opt int
+print (string oi)
+s := oi.Some 5
+print (string s.v)
+print (string (s : oi))
+print (string oi.None)
+
+# 元类要写成四参：`Generic 元类 父类 ["T"] { 类体 }`，没有父类就写 object。
+Num ::= Generic dataclass object ["T"] {
+    at: object = ()
+}
+ni := Num int
+print (string (ni 3))
+
+# --- expected ---
+# Opt<Integer>
+# 5
+# true
+# None
+# Num<Integer>(at=3)

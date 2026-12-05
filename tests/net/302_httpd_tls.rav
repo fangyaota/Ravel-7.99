@@ -23,7 +23,7 @@ Tasks.Cycle [
         # 一、说好了不校验,就通
         r := g.Await (Http.RequestTask {"url"-> (base + "/tls") "insecure"-> true})
         print (string (r.status))
-        print (r.Text ())
+        print (r.ToString ())
 
         # 二、不说 —— 自签的证书没有一家客户端会信,该报错
         refused := false

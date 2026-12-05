@@ -13,7 +13,7 @@ myEnum ::= enum {
 
 print (myEnum.A.Value)
 print (myEnum.A.Name)
-print (myEnum.A.Text ())
+print (myEnum.A.ToString ())
 print ((myEnum.B.Value) + 10)
 
 print (myEnum.A == myEnum.A)
@@ -29,7 +29,7 @@ color ::= enum {
     Green := "绿"
 }
 print (color.Red.Value)
-print (color.Green.Text ())
+print (color.Green.ToString ())
 
 base ::= enum {
     A := 1
@@ -61,14 +61,14 @@ perms ::= flags {
 
 print (perms.Read.Value)
 print (perms.Read.Name)
-print (perms.Read.Text ())
-print (perms.Values () |> .Map ((v: object) => { v.Text (); }) |> .ToList ())
+print (perms.Read.ToString ())
+print (perms.Values () |> .Map ((v: object) => { v.ToString (); }) |> .ToList ())
 
 p := (perms.Read | perms.Exec)
 print (p.Value)
-print (p.Text ())
-print ((perms.Read | perms.Read).Text ())
-print ((perms.Read | perms.Write | perms.Exec).Text ())
+print (p.ToString ())
+print ((perms.Read | perms.Read).ToString ())
+print ((perms.Read | perms.Write | perms.Exec).ToString ())
 
 print (p.Names ())
 print (p.Has (perms.Read))
@@ -76,20 +76,20 @@ print (p.Has (perms.Exec))
 print (p.Has (perms.Write))
 print (p.Has (perms.Read | perms.Exec))
 
-print ((p & perms.Exec).Text ())
-print ((p & perms.Write).Text ())
-print ((p - perms.Read).Text ())
-print ((p ^ perms.Exec).Text ())
+print ((p & perms.Exec).ToString ())
+print ((p & perms.Write).ToString ())
+print ((p - perms.Read).ToString ())
+print ((p ^ perms.Exec).ToString ())
 
-print ((perms.Read | 4).Text ())
-print ((perms.Of 5).Text ())
-print ((perms.Of 2).Text ())
+print ((perms.Read | 4).ToString ())
+print ((perms.Of 5).ToString ())
+print ((perms.Of 2).ToString ())
 print ((perms.Of 5) == p)
 
 ext ::= flags perms {
     Link := 8
 }
-print ((ext.Read | ext.Link).Text ())
+print ((ext.Read | ext.Link).ToString ())
 print ((ext.Values ()).Count ())
 print (ext.Read : ext)
 print (ext.Read == perms.Read)

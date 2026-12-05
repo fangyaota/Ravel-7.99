@@ -11,7 +11,7 @@ internal static class DotNetObjectMembers
     private static RuntimeValue TypeOf(RuntimeValue self)
         => new DotNetTypeVal(BuiltinClasses.V(self).Value?.GetType() ?? typeof(object));
 
-    [ClassMethod("Text")]
+    [ClassMethod("ToString")]
     private static RuntimeValue Text(RuntimeValue self) => new StringVal(NetBridge.Show(BuiltinClasses.V(self).Value));
 
     [ClassMethod("Unwrap")]
@@ -35,7 +35,7 @@ internal static class DotNetTypeMembers
     [ClassMethod("FullName")]
     private static RuntimeValue FullName(RuntimeValue self) => new StringVal(BuiltinClasses.T(self).FullName ?? BuiltinClasses.T(self).Name);
 
-    [ClassMethod("Text")]
+    [ClassMethod("ToString")]
     private static RuntimeValue Text(RuntimeValue self) => new StringVal(NetBridge.Show(BuiltinClasses.T(self)));
 
     [ClassMethod("IsValue")]

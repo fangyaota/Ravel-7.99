@@ -7,7 +7,6 @@ readonly enum ::= class type {
         Value : object = 0
         Name : string = ""
 
-        Text := () => { Name; }
         ToString := () => { Name; }
     }
 
@@ -44,9 +43,10 @@ readonly enum ::= class type {
             }
         } { 0; }
 
-        box := object ()
-        with box vars
-        from := box.MemberScope ()
+        # 类体可能是组合出来的函数（`Generic` 会给它拼一段注入），而 `with` 只收字面块；
+        # 用 `(type 父类) 类体` 建个临时类、问它的实例，组合体也照样能跑。
+        holder := (type object) vars
+        from := (holder ()).MemberScope ()
         ((from.Variables ()).Keys ()).Foreach (n: string) => {
             builtin.Contains n { 0; } {
                 names.Add n
@@ -124,13 +124,12 @@ readonly flags ::= class enum {
         }
         != := (o: object) => { !((this) == o); }
 
-        Text = () => {
+        ToString = () => {
             Name != "" { Name; } {
                 ns := Names ()
                 ns.IsEmpty () { "0"; } { ns.Join "|"; }
             }
         }
-        ToString = () => { Text (); }
     }
 
     private Patch := (cls: object) => {

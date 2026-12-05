@@ -66,9 +66,9 @@ print ((Cas.Expr "x^2") == (Cas.Expr "x^3"))
 print ((Cas.Expr "x^2 - 1") == (Cas.Expr "(x-1)*(x+1)"))   # 没化简 → 结构不同
 print ((Cas.Expr "sqrt(2)").Eval ())
 print ((Cas.Expr "x^2 / 3").Latex ())
-print ((Cas.Expr "x^2").Text ())
+print ((Cas.Expr "x^2").ToString ())
 # **字符串那一份交回的也是它** —— 所以随手写的也能接着点
-print ((Cas.Diff "x^3" "x").Text ())
+print ((Cas.Diff "x^3" "x").ToString ())
 # ── 运算符:插件也能给自己那个类挂一条(`ClassOpAttribute`)──
 # 两边**谁都能是数**、也能是字符串(走 `CasNative.Get` 那条"三种都收")。
 # 注意 Ravel 那条"实参吃到运算符为止":`Cas.Expr "a" + Cas.Expr "b"` 里那个 `+`

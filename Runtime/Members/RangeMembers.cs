@@ -56,7 +56,7 @@ internal static class RangeMembers
         return new ListVal(out_);
     }
 
-    [ClassMethod("Text")]
+    [ClassMethod("ToString")]
     private static RuntimeValue Text(RuntimeValue self) => new StringVal(self.ToString()!);
 
     [ClassMethod("First")]

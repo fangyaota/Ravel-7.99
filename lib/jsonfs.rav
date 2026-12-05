@@ -19,7 +19,7 @@ readonly JsonNode ::= class {
 
     IsDir := () => { ((Value.Kind ()) == "object") || ((Value.Kind ()) == "array"); }
 
-    Read := () => { Value.Text (); }
+    Read := () => { Value.ToString (); }
     Size := () => { (Read ()).Length (); }
 
     Write := (t: string) => { Replace (Json.FromString t); (); }

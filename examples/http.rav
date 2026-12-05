@@ -14,7 +14,7 @@ print ("类型: " + (r.Header "content-type"))
 print ("长度: " + (string (r.Size ())) + " 字节")
 
 # 正文按响应头里的 charset 解(没写就是 UTF-8)—— 老中文网页写着 gbk 也认
-html := r.Text ()
+html := r.ToString ()
 found := (Regex.C "<title>(.*?)</title>").TryMatch html
 (found.IsSome ()) { print ("标题: " + ((found.Value ()).Group 1)); } { print "标题: （没找到）"; }
 
@@ -43,7 +43,7 @@ System.DeletePath ".io-test"
 # **网络对面说不准**:公共接口偶尔慢、偶尔抽风,真要拿去用就包一层 try(这里也是给你看这个写法)
 try {
     echoed := (Http.Post "https://httpbin.org/post" {"name"-> "Ravel" "n"-> 42}).Json ()
-    print ("发出去的: " + ((echoed.Get "json").Text ()))
+    print ("发出去的: " + ((echoed.Get "json").ToString ()))
 } (e: Exception) => { print ("httpbin 这次没搭理我们: " + string e); }
 
 # ── 6. 上传(multipart)—— 要真发就对着自己的服务试:

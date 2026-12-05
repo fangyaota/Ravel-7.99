@@ -58,7 +58,7 @@ a-b-c
 | `enum.rav` | 枚举 |
 | `dataclass.rav` | `dataclass` 的数据类 |
 | `singleton.rav` | 单例 |
-| `generic.rav` | 泛型元类：`Generic ["T"]`，`Box int` 得到具体类；`Generic ["T"] (父类) {…}` 带父类 |
+| `generic.rav` | 泛型：`Generic ["T"]`，`Box int` 得到具体类；`Generic 父类 ["T"] {…}` 带父类；`Generic 元类 父类 ["T"] {…}` 交给别的元类建类 |
 | `structures.rav` | `Ravel.Structures` 里的 `Stack`、`Queue`、`Graph`、`SortedDict` |
 
 ```ravel
@@ -159,7 +159,35 @@ true
 
 三条规矩：参数名必须是字符串、不重复、能当标识符（**声明时**就查，`Generic ["T" "T"]` 当场报错）；字段必须带初始值（类体在每个实例上重跑，没有初值的字段等于对未定义的名字赋值）；`_` 开头的成员留给 `Generic`。
 
-也可以带父类：`Generic ["T"] (父类) { 类体 }`；不带父类仍旧写两段 `Generic ["T"] { 类体 }`。父类的字段保留默认值，实例当然也是父类的实例。
+也可以带父类：`Generic 父类 ["T"] { 类体 }`；不带父类仍旧写两段 `Generic ["T"] { 类体 }`。父类的字段保留默认值，实例当然也是父类的实例。
+
+再往前一格，可以指定"由哪个元类来建这个类"：`Generic 元类 父类 ["T"] { 类体 }`，没有父类就写 `object`。类型实参照样会在类体里以名字出现，而建类这件事交给那个元类 —— 于是 `variant`、`dataclass` 这些也能吃到类型参数。
+
+实参的读法只有按个数这一条：`Generic ["T"] { 类体 }` 两段；`Generic 父类 ["T"] { 类体 }` 三格，那第一格是父类；`Generic 元类 父类 ["T"] { 类体 }` 四格，前两格依次是元类和父类。
+
+```ravel
+using "generic.rav"
+using "variant.rav"
+
+Opt ::= Generic variant object ["T"] {
+    Some := {
+        v: T = default T
+    }
+    None := { ; }
+}
+
+oi := Opt int
+s := oi.Some 5
+print (string oi)
+print (string s.v)
+print (string (s : oi))
+```
+
+```text
+Opt<Integer>
+5
+true
+```
 
 ```ravel
 using "generic.rav"
@@ -169,7 +197,7 @@ Base ::= class {
     Hello := () => { "hi " + (string tag); }
 }
 
-Tagged ::= Generic ["T"] (Base) {
+Tagged ::= Generic Base ["T"] {
     value: object = ()
     init = (v: object) => { value = v; this; }
 }

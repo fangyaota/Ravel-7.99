@@ -19,12 +19,12 @@ Tasks.Cycle [
     (Tasks.Task (g: Tasks.TaskGroup) => {
         # 一、顶以下的照常("小东西" UTF-8 是 9 个字节)
         ok := g.Await (Http.PostTask (base + "/in") "小东西")
-        print ((string (ok.status)) + " " + (ok.Text ()))
+        print ((string (ok.status)) + " " + (ok.ToString ()))
 
         # 二、顶以上:413,而且那句话里说的是**上限和它说的那个数**
         st := 0
         why := ""
-        try { r := g.Await (Http.PostTask (base + "/in") ("x" * 4000)); st = r.status; why = r.Text (); } (e: Exception) => { st = -1; }
+        try { r := g.Await (Http.PostTask (base + "/in") ("x" * 4000)); st = r.status; why = r.ToString (); } (e: Exception) => { st = -1; }
         print (string st)
         print why
 

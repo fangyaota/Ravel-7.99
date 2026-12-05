@@ -16,7 +16,7 @@ readonly dataclass ::= class type {
 
                     (n == "this") { 0; } {
                         ok := try { (valueOf n); true; } (e: Exception) => { false; }
-                        (ok && ((typeof (valueOf n)) != function)) { out.Add n; } { 0; }
+                        (ok && ((typeof (valueOf n)) != function) && !((valueOf n) : type)) { out.Add n; } { 0; }
                     }
                 }
                 out
@@ -32,8 +32,8 @@ readonly dataclass ::= class type {
                 }
             }
 
-            mine "Text" { 0; } {
-                this.Text := () => {
+            mine "ToString" { 0; } {
+                this.ToString := () => {
                     nm := (typeof this).Name
                     nm.IsEmpty () { nm = "class"; } { 0; }
                     out := nm + "("
@@ -46,12 +46,6 @@ readonly dataclass ::= class type {
                     }
                     out + ")"
                 }
-            }
-
-            # `Text ()` 是给人看的短形式；`ToString` 跟着它，`string 实例` / `print 实例`
-            # 才不会落到字段转储上（用户自己写了 ToString 就不动）。
-            mine "ToString" { 0; } {
-                this.ToString := () => { this.Text (); }
             }
 
             mine "Eq" { 0; } {

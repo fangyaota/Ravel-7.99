@@ -4,8 +4,8 @@
 # (只打稳定量:`Now ()` 只问类型和"比 2020 年晚",不打具体值。)
 
 t := TimeFrom "2026-10-01 12:34:56" IsoFormat
-print (t.Text ())
-print (t.Text "yyyy/MM/dd")
+print (t.ToString ())
+print (t.ToString "yyyy/MM/dd")
 print (t.Year ())
 print (t.Month ())
 print (t.Day ())
@@ -16,11 +16,11 @@ print (t.Weekday ())            # 0 = 周日
 print (t.WeekdayName ())
 
 # 加减:算的是毫秒
-print ((t.AddDays 1).Text ())
-print ((t.AddDays (0 - 1)).Text ())
-print ((t.AddHours 2).Text ())
-print ((t.AddMinutes (0 - 30)).Text ())
-print ((t.AddSeconds 30).Text ())
+print ((t.AddDays 1).ToString ())
+print ((t.AddDays (0 - 1)).ToString ())
+print ((t.AddHours 2).ToString ())
+print ((t.AddMinutes (0 - 30)).ToString ())
+print ((t.AddSeconds 30).ToString ())
 
 # 比大小:运算符与 CompareTo 一个口径
 u := t.AddDays 1
@@ -35,11 +35,11 @@ print (t.CompareTo (TimeFrom "2026-10-01 12:34:56" IsoFormat))
 print (t : IComparable)
 
 # Sorting 直接吃它
-print (Sorting.Sort [u t (t.AddDays (0 - 2))] |> .At 0 |> .Text ())
-print ((Sorting.Max [t u]) |> .Text ())
+print (Sorting.Sort [u t (t.AddDays (0 - 2))] |> .At 0 |> .ToString ())
+print ((Sorting.Max [t u]) |> .ToString ())
 
 # 毫秒那半也在:Ms 是 bigint,`Time 0` 收 int
-print ((Time 0).Text ())
+print ((Time 0).ToString ())
 print ((Time 0).Ms)
 
 # 现在是 Time(只问类型和一条稳定的比较)

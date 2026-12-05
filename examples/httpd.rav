@@ -70,14 +70,14 @@ Tasks.Cycle [
         r := g.Await (Http.GetTask (base + "/greet?name=%E4%B8%96%E7%95%8C"))
         # 括号要括**整个** `string r.status` —— 不括的话 `+ " "` 会被读进实参里
         # (`string (x + " ")`),然后报一个跟这里八竿子打不着的类型错(见教程 3.9)
-        print ((string (r.status)) + " " + (r.Text ()))
+        print ((string (r.status)) + " " + (r.ToString ()))
 
         j := g.Await (Http.GetTask (base + "/api/now"))
         print (j.Header "content-type")
-        print ((j.Json ()).Text ())
+        print ((j.Json ()).ToString ())
 
         e := g.Await (Http.PostTask (base + "/api/echo") {"hello"-> "world"})
-        print (e.Text ())
+        print (e.ToString ())
 
         print (string ((g.Await (Http.GetTask (base + "/teapot"))).status))
         print (string ((g.Await (Http.GetTask (base + "/nothing"))).status))
@@ -85,7 +85,7 @@ Tasks.Cycle [
         f := g.Await (Http.GetTask (base + "/ex/README.md"))
         print ("README: " + (string (f.Size ())) + " 字节 " + (f.Header "content-type"))
 
-        print ((g.Await (Http.GetTask (base + "/slow"))).Text ())
+        print ((g.Await (Http.GetTask (base + "/slow"))).ToString ())
 
         print ("一共收过 " + (string (srv.Conns)) + " 条连接、答过 " + (string (srv.Requests)) + " 个请求")
         srv.Stop ()

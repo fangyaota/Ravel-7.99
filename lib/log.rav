@@ -51,7 +51,7 @@ readonly Logger ::= class {
 
     Line := (name: string message: object) => {
         out := ""
-        Stamp { out += ((Now ()).Text ()); out += " "; } { 0; }
+        Stamp { out += ((Now ()).ToString ()); out += " "; } { 0; }
         out += "["
         out += (name.ToUpper ())
         out += "] "

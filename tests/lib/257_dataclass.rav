@@ -14,15 +14,15 @@ Point ::= dataclass {
 
 # 按位置收(顺序照声明)
 p := Point 1 2
-print (p.Text ())
+print (p.ToString ())
 print (p.Values ())
 print (p.x)
 print (p.y)
 
 # 空实参 = 全用默认值;某一位给 `()` = 那一位用默认值
-print ((Point ()).Text ())
-print ((Point 1 ()).Text ())
-print ((Point 7 8).Text ())
+print ((Point ()).ToString ())
+print ((Point 1 ()).ToString ())
+print ((Point 7 8).ToString ())
 
 # 字段之外还能写方法(方法不算字段)
 Named ::= dataclass {
@@ -32,7 +32,7 @@ Named ::= dataclass {
 }
 n := Named "Ada" "Lovelace"
 print (n.Full ())
-print (n.Text ())
+print (n.ToString ())
 print (string n)          # ToString 跟着 Text,string 不会再落到字段转储上
 
 # 相等:同类型 && 逐字段(值是值语义、对象按身份)
@@ -45,10 +45,10 @@ print (p.Eq "不是同类型")
 # 自己写了同名的就以自己的为准(一条都不盖)
 Loud ::= dataclass {
     v: int = 0
-    Text := () => { "!!!"; }
+    ToString := () => { "!!!"; }
 }
 l := Loud 9
-print (l.Text ())
+print (l.ToString ())
 print (l.Values ())
 
 # 拿数据类当父类:字段表到用的时候才算,所以子类新加的字段也认得出
@@ -56,13 +56,13 @@ Point3 ::= class Point {
     z: int = 0
 }
 q := Point3 1 2 3
-print (q.Text ())
+print (q.ToString ())
 print (q.x)
 print (q.z)
 
 # 一个字段都没有也能用(注意 `{ }` 是**空字典**,类体得写点东西)
 Empty ::= dataclass { 0; }
-print ((Empty ()).Text ())
+print ((Empty ()).ToString ())
 print ((Empty ()) == (Empty ()))
 
 # 拼块的两个方向(元类那层):Append 接着类体跑,Prepend 排在类体**前面**

@@ -22,7 +22,7 @@ r := Response {"status"-> 404 "reason"-> "Not Found" "headers"-> {"content-type"
 print (r.status)
 print (r.reason)
 print (r.Ok ())
-print (r.Text ())
+print (r.ToString ())
 print (r.Size ())
 print (r.Header "content-type")
 print (r.HeaderOr "x-none" "-")

@@ -80,7 +80,7 @@ try { eval "print ((5)?.ToString ())"; } (e: Exception) => { print ("0: " + stri
 
 print ((["ab" "c"]?.Length ()) ?? -1)
 
-print (nothing?.Text ())
+print (nothing?.ToString ())
 
 boom := () => { print "不该跑"; 0; }
 print ((None?.Value) ?? "没跑")
@@ -150,14 +150,14 @@ ravel ""
 # 5: '++' 仅允许作用于变量
 # 6: '--' 后面得收尾 —— `a--b` 会被读成 `a--` 和 `b` 两条语句（连着写两个负号的话，中间那个空格不能省：`a - -b`）
 # 0
-# Option { this = Option {...}, Has = true, Inner = 7, Value = Property {...} }
+# Some(7)
 # 4: 类型 'Integer' 未包含方法 'SelfOr'
 # 串
 # 1
-# Option { this = Option {...}, Has = true, Inner = (), Value = Property {...} }
+# Some(())
 # 空
-# Option { this = Option {...}, Has = true, Inner = 3, Value = Property {...} }
-# Option { this = Option {...}, Has = true, Inner = 3, Value = Property {...} }
+# Some(3)
+# Some(3)
 # -1
 # 0: 类型 'Integer' 未包含方法 'Map'
 # [2 1]
@@ -174,14 +174,14 @@ ravel ""
 # 写上
 # 1
 # 兜底
-# Option { this = Option {...}, Has = true, Inner = 有, Value = Property {...} }
+# Some(有)
 # [1 1]
-# Option { this = Option {...}, Has = false, Inner = (), Value = Property {...} }
-# Option { this = Option {...}, Has = true, Inner = hi, Value = Property {...} }
-# Option { this = Option {...}, Has = false, Inner = (), Value = Property {...} }
-# Option { this = Option {...}, Has = true, Inner = 2, Value = Property {...} }
-# Option { this = Option {...}, Has = false, Inner = (), Value = Property {...} }
-# Option { this = Option {...}, Has = true, Inner = 3, Value = Property {...} }
+# None
+# Some(hi)
+# None
+# Some(2)
+# None
+# Some(3)
 # 0
 # 2: 此处要求左值
 # 3: 字符 '?' 不允许单独出现

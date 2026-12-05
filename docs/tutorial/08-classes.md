@@ -155,7 +155,7 @@ Point ::= dataclass {
 }
 p := Point 1 2
 print p
-print (p.Text ())
+print (p.ToString ())
 print (p == Point 1 2)
 print (p === Point 1 2)
 print ({(1 -> 2) -> "a"}.Get (1 -> 2))

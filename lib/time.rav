@@ -16,7 +16,7 @@ readonly Time ::= class {
         ["周日" "周一" "周二" "周三" "周四" "周五" "周六"].At (Weekday ());
     }
 
-    Text := (fmt: object) => {
+    ToString := (fmt: object) => {
         fmt : string { System.FormatTime Ms fmt; } { System.FormatTime Ms IsoFormat; }
     }
 

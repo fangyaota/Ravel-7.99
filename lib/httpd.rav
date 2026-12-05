@@ -97,7 +97,7 @@ readonly Text := ((s: string) => { Build 200 PlainType (Encoding.Utf8 s); }) | (
 readonly Html := ((s: string) => { Build 200 HtmlType (Encoding.Utf8 s); }) | ((status: int s: string) => { Build status HtmlType (Encoding.Utf8 s); })
 
 readonly Json := (v: object) => {
-    Build 200 JsonType (Encoding.Utf8 ((System.Json v).Text ()));
+    Build 200 JsonType (Encoding.Utf8 ((System.Json v).ToString ()));
 }
 
 readonly private JsonText := (s: string) => { Build 200 JsonType (Encoding.Utf8 s); }

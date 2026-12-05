@@ -1,4 +1,4 @@
-# 泛型可以带父类：`Generic ["T"] (父类) { 类体 }`。
+# 泛型可以带父类：`Generic 父类 ["T"] { 类体 }`。
 # 收什么实参由类体自己的 `init` 决定；父类的字段保留默认值。
 using "generic.rav"
 
@@ -7,7 +7,7 @@ Base ::= class {
     Hello := () => { "hi " + (string tag); }
 }
 
-Tagged ::= Generic ["T"] (Base) {
+Tagged ::= Generic Base ["T"] {
     value: object = ()
     init = (v: object) => { value = v; this; }
 }

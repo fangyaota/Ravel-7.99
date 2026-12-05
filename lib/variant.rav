@@ -49,28 +49,33 @@ readonly variant ::= class interface {
         }
 
         # 把用户的块跑在临时对象上，读出「名字 → 值」；值必须是类体，造类后挂上去
-        box := object ()
-        with box body
-        from := box.MemberScope ()
+        # 用户的类体可能是组合出来的函数（`Generic` 会给它拼一段注入），
+        # 而 `with` 只收字面块；用 `(type 父类) 类体` 建个临时类再问实例，
+        # 组合体也照样能跑。
+        holder := (type object) body
+        from := (holder ()).MemberScope ()
         builtin := (object ()).Fields ()
         ((from.Variables ()).Keys ()).Foreach (n: string) => {
             builtin.Contains n { 0; } {
                 v := (from.Lookup n).Get ()
-                assert (v : function) ("variant 的成员必须是类体：{ … }（'" + n + "' 得到 " + (string (typeof v)) + "）")
-                assert ((typeof v).Name == "Block") ("variant 的成员必须是类体：{ … }（'" + n + "' 得到 " + (typeof v).Name + "）")
-                d := dataclass v
-                d.Name = n
+                # 泛型注入的类型参数（`Generic` 会把 `T` 这类名字 Define 进来）不是成员
+                (v : type) { 0; } {
+                    assert (v : function) ("variant 的成员必须是类体：{ … }（'" + n + "' 得到 " + (string (typeof v)) + "）")
+                    assert ((typeof v).Name == "Block") ("variant 的成员必须是类体：{ … }（'" + n + "' 得到 " + (typeof v).Name + "）")
+                    d := dataclass v
+                    d.Name = n
 
-                # 同名成员：顶掉父变体那一份（父变体上那个类不动，只是这个子变体换新的）
-                kept := []
-                (made).Foreach (m: object) => { (m.Name == n) { 0; } { kept.Add m; } }
-                made = kept
-                made.Add d
-                (this.MemberScope ()).Remove n
-                (this.MemberScope ()).Define n d
+                    # 同名成员：顶掉父变体那一份（父变体上那个类不动，只是这个子变体换新的）
+                    kept := []
+                    (made).Foreach (m: object) => { (m.Name == n) { 0; } { kept.Add m; } }
+                    made = kept
+                    made.Add d
+                    (this.MemberScope ()).Remove n
+                    (this.MemberScope ()).Define n d
 
-                # `impl` 要求"先实现父接口"：子变体的成员得先是对父变体的实现
-                (parent == object) { impl (this d {;}); } { impl (parent d {;}); impl (this d {;}); }
+                    # `impl` 要求"先实现父接口"：子变体的成员得先是对父变体的实现
+                    (parent == object) { impl (this d {;}); } { impl (parent d {;}); impl (this d {;}); }
+                }
             }
         }
 

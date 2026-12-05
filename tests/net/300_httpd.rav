@@ -32,28 +32,28 @@ Tasks.Cycle [
     (Tasks.Task (g: Tasks.TaskGroup) => {
         r1 := g.Await (Http.GetTask (base + "/hi"))
         print (string (r1.status))
-        print (r1.Text ())
+        print (r1.ToString ())
         print (r1.Header "content-type")
 
         # 查询串里的百分号编码要解开(中文三个字节一组)
         r2 := g.Await (Http.GetTask (base + "/q?name=%E4%B8%AD%E6%96%87"))
-        print (r2.Text ())
+        print (r2.ToString ())
 
         # 交回 JSON 的路由:dict 正文进去,出来的是个真的 JSON 对象
         r3 := g.Await (Http.PostTask (base + "/echo") {"a"-> 1 "b"-> 2})
-        print (r3.Text ())
+        print (r3.ToString ())
 
         # handler 自己给的 404 —— 和"没有路由"那个 404 不是同一句话
         r4 := g.Await (Http.GetTask (base + "/nope"))
         print (string (r4.status))
-        print (r4.Text ())
+        print (r4.ToString ())
 
         r5 := g.Await (Http.GetTask (base + "/missing"))
         print (string (r5.status))
 
         # 静态目录:类型按扩展名给
         r6 := g.Await (Http.GetTask (base + "/pub/httpd_pub.txt"))
-        print (r6.Text ())
+        print (r6.ToString ())
         print (r6.Header "content-type")
 
         # 穿越防护:`..` 一律 404(不挡的话整个盘都能读出去)

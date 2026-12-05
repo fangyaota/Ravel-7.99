@@ -15,15 +15,15 @@ print ((x.Kind ()) == "element")
 print (x.Attr "version")
 print (x.AttrOr "nope" "-")
 print (x.HasAttr "version")
-print ((x.Child "port").Text ())
-print ((x.All "item") |> .Map ((e: object) => { e.Text (); }))
+print ((x.Child "port").ToString ())
+print ((x.All "item") |> .Map ((e: object) => { e.ToString (); }))
 print ((x.Elements ()).Map ((e: object) => { e.Name (); }))
 print ((x.List ()).Keys ())          # 重名的带 `[2]`
 print (x.AllText ())                 # 整棵子树的文本拼起来
 print ((x.Find "nope"))                 # 没有就是 `()`
 print ((x.Find "note").Name ())
-# 要看 XML 用 `Xml.Render`(或者 `x.Read ()`)—— `print x` 给的是字段表,
-# 那是引擎那边印实例的规矩(`print` 走 C#,调不了 Ravel 的 `ToString`)
+# 要看 XML 用 `Xml.Render`(或者 `x.Read ()`)—— `print x` 走的是 `ToString (),
+# 只给这个节点的文本内容
 
 # ── 改 ──
 x.AttrPut "lang" "zh"
@@ -43,7 +43,7 @@ print (Xml.Render x)
 # ── 当文件 / 目录 ──
 print ((x.Read ()).Length ())
 print (x.IsDir ())
-print ((x.Child "extra").Text ())
+print ((x.Child "extra").ToString ())
 Io.EachDir x (p: string e: object) => { print (p); }
 
 # ── 报错 ──

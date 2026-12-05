@@ -15,7 +15,7 @@ Tasks.Cycle [
     (Tasks.Task (g: Tasks.TaskGroup) => { srv.RunIn g; })
     (Tasks.Task (g: Tasks.TaskGroup) => {
         r := g.Await (Http.GetTask (url + "/hi"))
-        got = (string r.status) + " " + (r.Text ())
+        got = (string r.status) + " " + (r.ToString ())
         srv.Stop ()
     })
 ]
@@ -44,9 +44,9 @@ Tasks.Cycle [
     (Tasks.Task (g: Tasks.TaskGroup) => { srv.RunIn g; })
     (Tasks.Task (g: Tasks.TaskGroup) => {
         r := g.Await (Http.GetTask (url + "/echo?name=ravel"))
-        got = got + (r.Text ()) + " / "
+        got = got + (r.ToString ()) + " / "
         p := g.Await (Http.PostTask (url + "/echo") "hi")
-        got = got + (p.Text ())
+        got = got + (p.ToString ())
         srv.Stop ()
     })
 ]

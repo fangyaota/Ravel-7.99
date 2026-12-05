@@ -40,7 +40,7 @@ print (lo.Contains 4)
 print (allOpen.Contains 3)
 print ((5..1).IsEmpty ())
 print (lo.IsEmpty ())
-print (lo.Text ())
+print (lo.ToString ())
 
 # ---- `Contains` 问"是不是元素",`Covers` 问"落不落在这段里" ----
 q := [1..10]

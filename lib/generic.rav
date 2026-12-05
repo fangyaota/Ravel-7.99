@@ -1,8 +1,23 @@
+# 泛型:给类型实参,得到一个具体的类。
+#
+# 这是**函数**版本(不是元类):`Generic [...] 块` 就是一次普通调用 —— 两个实参是
+# "类型参数名的列表"和"类体",交回一个类;`Box int` 再去调这个类,收齐类型实参,
+# 当场建出具体类 `Box<Integer>`,同一组实参只建一次。
+#
+#     Box ::= Generic ["T"] {
+#         value: object = ()
+#         init = (v: object) => { value = v; this; }
+#     }
+#     b := Box int 42          # (Box int) 是类,42 交给类体自己的 init
+#
+# 带父类写 `Generic ["T"] (父类) { … }`;收几个构造实参由类体自己写的 `init` 决定,
+# 不写 `init` 就是无参构造(字段取类体给的默认值),与普通类一样。
 using "func.rav"
 
 private isNameStart := (c: object) => { c.IsLetter () { true; } { c == '_'; } }
 private isNameRest := (c: object) => { isNameStart c { true; } { c.IsDigit (); } }
 
+# 类型参数名在**声明时**就查:重复、空、不是标识符都当场报 —— 名字错不该等到建类才发现。
 private checkNames := (typeList: list) => {
     seen := {->}
     typeList.Foreach t => {
@@ -19,34 +34,37 @@ private checkNames := (typeList: list) => {
     }
 }
 
-readonly Generic ::= class type {
-    private parentInit := init
-    genericDict := {->}
-
-    private make := (typeList: list parent: object body: function) => {
-        checkNames typeList
-        parentInit type {
-            private parentInit := init
-            typeName := typeof this |>.Name
-            init = (Func.Gather typeList.Count() (valueList) => {
-                key := !valueList
-                genericDict.ContainsKey key {
-                    genericDict[key];
-                } {
-                    c := parentInit parent (body.Prepend ((sc) => {
-                        typeList.Zip(valueList).Foreach [t v] => {
-                            sc.Define t v
-                        }
-                    }))
-                    c.Name = typeName + "<" + (valueList.Join ", ") + ">"
-                    genericDict[key] = c
-                    c
-                }
-            })
-        }
-        this
-    }
-
-    init = (typeList: list parent: type body: function) => { make typeList parent body; }
-         | (typeList: list body: function) => { make typeList object body; }
+# 建"收类型参数的那个类":它的 init 由 Func.Gather 攒够 typeList.Count() 个实参,
+# 然后用同一份类体、把每个参数名 Define 进类体作用域,建出具体类。
+# 让某个元类按它的规矩建类：有父类就 `元类 父类 类体`，没有就 `元类 类体`
+# （两者是不同分量的调用，不能统一写成 `元类 object 类体` —— enum 只认它的 1 参 / 父枚举 2 参）。
+private built := (meta: type parent: object body: function) => {
+    (parent == object) { (meta) body; } { (meta parent) body; }
 }
+
+private make := (typeList: list meta: type parent: object body: function) => {
+    checkNames typeList
+    cache := {->}
+    (type object) {
+        init = (Func.Gather (typeList.Count ()) ((valueList) => {
+            base := (typeof this).Name
+            key := !valueList
+            cache.ContainsKey key {
+                cache[key];
+            } {
+                c := built meta parent (body.Prepend ((sc) => {
+                    typeList.Zip(valueList).Foreach [t v] => {
+                        sc.Define t v
+                    }
+                }))
+                c.Name = base + "<" + (valueList.Join ", ") + ">"
+                cache[key] = c
+                c
+            }
+        }))
+    }
+}
+
+readonly Generic := (typeList: list body: function) => { make typeList type object body; }
+                 | (parent: type typeList: list body: function) => { make typeList type parent body; }
+                 | (meta: type parent: type typeList: list body: function) => { make typeList meta parent body; }

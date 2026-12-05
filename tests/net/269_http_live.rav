@@ -13,7 +13,7 @@ r := Http.Get (base + "/hello")
 print (r.status)
 print (r.reason)
 print (r.Ok ())
-print (r.Text ())
+print (r.ToString ())
 print (r.Header "content-type")
 
 # ── JSON:`Json ()` 交回的就是现成那个 `Json`(先看再转那一套都在)──
@@ -23,27 +23,27 @@ print ((j.Get "b").At 1)
 print ((j.Get "s").Extract ())
 
 # ── POST / PUT:服务器把收到的"方法|正文|自定义头"原样吐回来 ──
-print ((Http.Post (base + "/echo") "你好").Text ())
-print ((Http.Post (base + "/echo") {"a"-> 1}).Text ())            # dict → 自动 JSON
-print ((Http.Request {"url"-> base + "/echo" "method"-> "PUT" "body"-> "x" "headers"-> {"x-test"-> "42"}}).Text ())
+print ((Http.Post (base + "/echo") "你好").ToString ())
+print ((Http.Post (base + "/echo") {"a"-> 1}).ToString ())            # dict → 自动 JSON
+print ((Http.Request {"url"-> base + "/echo" "method"-> "PUT" "body"-> "x" "headers"-> {"x-test"-> "42"}}).ToString ())
 
 # ── 4xx 不是错误 —— 那是响应,自己看状态码 ──
 nf := Http.Get (base + "/notfound")
 print (nf.status)
 print (nf.Ok ())
-print (nf.Text ())
+print (nf.ToString ())
 
 # ── 重定向:默认跟到底;`follow: false` 就停在 302 上 ──
 print ((Http.Get (base + "/redirect")).status)
-print ((Http.Get (base + "/redirect")).Text ())
+print ((Http.Get (base + "/redirect")).ToString ())
 print ((Http.Request {"url"-> base + "/redirect" "follow"-> false}).status)
 
 # ── 老编码:响应头里写着 charset=gbk,`Text ()` 按它解 ──
-print ((Http.Get (base + "/gbk")).Text ())
+print ((Http.Get (base + "/gbk")).ToString ())
 
 # ── 重试:头两次 500,第三次才成(`retries` 是**额外**次数)──
 print ((Http.Request {"url"-> base + "/flaky" "retries"-> 2}).status)
-print ((Http.Request {"url"-> base + "/flaky" "retries"-> 2}).Text ())
+print ((Http.Request {"url"-> base + "/flaky" "retries"-> 2}).ToString ())
 
 # ── 超时(服务器睡 1.5 秒,这边只等 300 毫秒)──
 print (try { Http.Request {"url"-> base + "/slow" "timeout"-> 300}; false; } (e: Exception) => { true; })
@@ -62,7 +62,7 @@ print (System.PathSize ".io-test/http.bin")
 System.WriteText ".io-test/up.txt" "上传的内容"
 up := Http.Upload (base + "/upload") (Io.File ".io-test/up.txt")   # 落点收条目也收路径
 print (up.status)
-print (up.Text ())
+print (up.ToString ())
 
 # ── 一个 URL 就是一个文件:对着 `IFile` 写的那几件直接能用 ──
 u := Http.Url (base + "/hello")
@@ -71,7 +71,7 @@ print (u.IsDir ())
 print (u.Exists ())
 print ((Http.Url (base + "/notfound")).Exists ())     # 404 → 就是"没有"
 print (u.Size ())                                     # 走 HEAD,不下载正文
-print ((Http.Request {"url"-> base + "/echo" "method"-> "DELETE"}).Text ())   # DELETE 发得出去
+print ((Http.Request {"url"-> base + "/echo" "method"-> "DELETE"}).ToString ())   # DELETE 发得出去
 u.Write "PUT 上来的"                                   # `IFile.Write` 交回 () ,发的是 PUT
 u.Delete ()                                           # 同上,发的是 DELETE
 print "写和删都过了（不报错就是成）"

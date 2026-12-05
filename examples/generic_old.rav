@@ -1,0 +1,57 @@
+# 旧的泛型实现:**元类**版本(`Generic ::= class type`),留着对照用。
+# 用法一样(`Box ::= Generic ["T"] { … }`),但 `Generic` 本身是个类,
+# 靠类的构造把用户的块接过来;现在库里换成了普通函数版本,见 `lib/generic.rav`。
+#
+# 这个文件不产生输出,只是把旧写法留档。
+using "func.rav"
+
+private isNameStart := (c: object) => { c.IsLetter () { true; } { c == '_'; } }
+private isNameRest := (c: object) => { isNameStart c { true; } { c.IsDigit (); } }
+
+private checkNames := (typeList: list) => {
+    seen := {->}
+    typeList.Foreach t => {
+        assert (t : string) ("Generic 的类型参数名必须是字符串，得到 " + (string (typeof t)))
+        assert (!(t.IsEmpty ())) "Generic 的类型参数名不能是空的"
+        assert (!(seen.ContainsKey t)) ("Generic 的类型参数名重复：" + t)
+        cs := t.Chars ()
+        ok := isNameStart (cs.At 0)
+        (cs.Skip 1).Foreach (c) => {
+            isNameRest c { 0; } { ok = false; }
+        }
+        assert ok ("Generic 的类型参数名不是标识符：" + t)
+        seen[t] = true
+    }
+}
+
+readonly Generic ::= class type {
+    private parentInit := init
+    genericDict := {->}
+
+    private make := (typeList: list parent: object body: function) => {
+        checkNames typeList
+        parentInit type {
+            private parentInit := init
+            typeName := typeof this |>.Name
+            init = (Func.Gather typeList.Count() (valueList) => {
+                key := !valueList
+                genericDict.ContainsKey key {
+                    genericDict[key];
+                } {
+                    c := parentInit parent (body.Prepend ((sc) => {
+                        typeList.Zip(valueList).Foreach [t v] => {
+                            sc.Define t v
+                        }
+                    }))
+                    c.Name = typeName + "<" + (valueList.Join ", ") + ">"
+                    genericDict[key] = c
+                    c
+                }
+            })
+        }
+        this
+    }
+
+    init = (typeList: list parent: type body: function) => { make typeList parent body; }
+         | (typeList: list body: function) => { make typeList object body; }
+}
