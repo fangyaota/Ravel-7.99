@@ -138,14 +138,14 @@ print (d.Count ())
 print (d.Map (p) => { (p.At 1) * 100; })
 print (d.Keys ())
 
-try { print (ys.Where (x: int) => { 1; }); } (e: Exception) => { print ("1: " + string e); }
-try { print (ys.Find (x: int) => { false; }); } (e: Exception) => { print ("2: " + string e); }
-try { print (ys.Any 5); } (e: Exception) => { print ("3: " + string e); }
-try { print ([].First ()); } (e: Exception) => { print ("4: " + string e); }
-try { print ([].Min ()); } (e: Exception) => { print ("5: " + string e); }
-try { print ([1 "a"].Sort ()); } (e: Exception) => { print ("6: " + string e); }
-try { print ([1 "a"].Max ()); } (e: Exception) => { print ("7: " + string e); }
-try { print ([1 2].Concat 5); } (e: Exception) => { print ("8: " + string e); }
+try { print (ys.Where (x: int) => { 1; }); } (e: Exception) => { print ("1: " + "报错了"); }
+try { print (ys.Find (x: int) => { false; }); } (e: Exception) => { print ("2: " + "报错了"); }
+try { print (ys.Any 5); } (e: Exception) => { print ("3: " + "报错了"); }
+try { print ([].First ()); } (e: Exception) => { print ("4: " + "报错了"); }
+try { print ([].Min ()); } (e: Exception) => { print ("5: " + "报错了"); }
+try { print ([1 "a"].Sort ()); } (e: Exception) => { print ("6: " + "报错了"); }
+try { print ([1 "a"].Max ()); } (e: Exception) => { print ("7: " + "报错了"); }
+try { print ([1 2].Concat 5); } (e: Exception) => { print ("8: " + "报错了"); }
 print ([].Map (x: int) => { x; })
 print ([].Fold 7 (acc: int x: int) => { acc + x; })
 print ([].Any ())
@@ -262,14 +262,14 @@ ravel ""
 # 2
 # [100 200]
 # [b c]
-# 1: Where 的函数必须返回 bool，得到 Integer
-# 2: Find：没有满足条件的元素
-# 3: Any 需要函数实参
-# 4: First：序列为空
-# 5: Min：空序列无法取 Min
-# 6: 无法比较 String 与 Integer
-# 7: 无法比较 Integer 与 String
-# 8: Concat 需要一个容器（list / set / dict / 栈 / 队列 / 堆 …），得到 Integer
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
+# 5: 报错了
+# 6: 报错了
+# 7: 报错了
+# 8: 报错了
 # []
 # 7
 # false

@@ -3,10 +3,7 @@ using Ravel.Runtime;
 
 public partial class Parser
 {
-    // 后缀 — 下标 / 管道 / 成员 / 实参
 
-    // 下标先贴:要紧挨着,`(…)` 里得有 `..`。空方括号(`s[]`)不是下标,是"转成列表",
-    // 留给 ParseAdjacentCallAndConvert。
     private Expression ParseIndexPostfixes(Expression expr)
     {
         while (AdjacentToPrevious())
@@ -29,12 +26,10 @@ public partial class Parser
         return expr;
     }
 
-    // 一层层贴:谁认领谁贴,都不认领就收手
     private Expression ParsePostfixRest(Expression expr, Postfix policy, bool guarded = false)
     {
         expr = ParseIndexPostfixes(expr);
 
-        // 紧贴的那几种后缀在 `Bare` 下也认 —— 它们不是"并列实参",是同一个原子的延续。
         expr = ParseAdjacentCallAndConvert(expr, policy);
 
         if (!policy.Args && !policy.Pipe) return expr;
@@ -56,13 +51,12 @@ public partial class Parser
         return expr;
     }
 
-    // `|>`:把左边喂给右边三种写法
     private Expression? TryPostfixPipeInto(Expression expr, Postfix policy, bool guarded)
     {
-        // 不吃下一个 `|>`:留给外层
+
         if (!Check(TokenType.PipeInto) || !policy.Pipe) return null;
         _pos++;
-        BumpExprDepth();                            // `a |> f |> g`:一层套一层
+        BumpExprDepth();
 
         if (Check(TokenType.Dot) || Check(TokenType.QuestionDot))
             return ParseMemberChain(expr, policy, guarded);
@@ -72,13 +66,11 @@ public partial class Parser
         return ParsePipeIntoCall(expr, policy);
     }
 
-    // `|>` 后面那个符号是不是运算符
     private bool PipeIntoOperatorAhead()
         => IsOperatorToken(Peek().Type)
-           // `!` 不是二元运算符:`a |> !.()` 里那个 `!` 是节的开头,不是"借符号当二元式"
+
            && Peek().Type is not (TokenType.Colon or TokenType.PipeInto or TokenType.Bang);
 
-    // `a |> + 1` 那一形:借一个符号当二元式
     private Expression ParsePipeIntoOperator(Expression left, Postfix policy)
     {
         var sym = Peek();
@@ -90,7 +82,6 @@ public partial class Parser
         return new BinaryExpr(left, sym.Lexeme, right) { Line = sym.Line, Column = sym.Column };
     }
 
-    // `a |> g`:右边是函数,还可以拿 `|` 拼几个
     private Expression ParsePipeIntoCall(Expression left, Postfix policy)
     {
         if (!StartsPrimary() && !IsOperatorToken(Peek().Type))
@@ -110,23 +101,19 @@ public partial class Parser
         return new CallExpr(fn, left) { Line = left.Line, Column = left.Column };
     }
 
-    // `|>` 右手的一格:成员先贴,后缀只吃 `|>`
     private Expression ParsePipeIntoClause(Postfix policy)
     {
         var one = ParseMemberChain(ParsePrimary(), policy);
         return ParsePostfixRest(one, policy.NoPipe);
     }
 
-    // 还吃一个并列实参吗
     private Expression? TryPostfixArg(Expression expr, Postfix policy, ref LoopCtx? loop)
     {
-        // `!x` 也能当裸实参:`print !xs` 就是 `print (!xs)`。`!` 不是中缀(中缀是 `!=` 那种独立 token),
-        // 贴上来的歧义只有一个 —— 下一行开头的 `!`,而换行先在 `StartsPrimary` 那儿挡住了。
-        // `-` / `+` 要分情况:`f -a` 是 `f (-a)`,`f - a` 是减法(见 `StartsPrefixArg`),`a-b` 仍是减法。
+
         if (!policy.Args || (!StartsPrimary() && !Check(TokenType.Bang) && !StartsPrefixArg())
             || IsInfixWordOperator(Peek())
-            || IsCompBoundary()                                 // `for`/`if` 是推导式的边界,不是实参
-            || IsWord("else")                                   // 三元的 `else` 同理:不是实参
+            || IsCompBoundary()
+            || IsWord("else")
             || (!policy.Block && Check(TokenType.LeftBrace))) return null;
 
         if (loop is null) loop = OpenPendingLoop(expr);
@@ -160,7 +147,6 @@ public partial class Parser
         return expr;
     }
 
-    // while/Foreach 的体在第几个实参
     private static int LoopBodyIndex(Expression expr) => expr switch
     {
         IdentifierExpr { Name: "while" } => 2,
@@ -168,7 +154,6 @@ public partial class Parser
         _ => 0,
     };
 
-    // 循环体第一格:挂上 LoopCtx
     private LoopCtx? OpenPendingLoop(Expression expr)
     {
         var bodyAt = LoopBodyIndex(expr);
@@ -180,12 +165,6 @@ public partial class Parser
         return loop;
     }
 
-    // 紧贴的圆括号就是实参:`f(1)` 是 `f (1)`、`input()` 是 `input ()`。
-    // 有空格时(`f (1)`)走下面的"并列实参",结果一样 —— 区别只在"不吃实参"的上下文里
-    // (`print f(5)` 的 `print` 用的是 `Postfix.Bare`,紧贴的括号仍然得算调用)。
-    //
-    // 紧贴的空容器是转换:`s[]` → `s.ToList ()`、`s{}` → `s.ToSet ()`、`s{->}` → `s.ToDict ()`。
-    // 有内容就不算:`{ A } { B }` 还是块实参,`xs[0]` 还是下标。
     private Expression ParseAdjacentCallAndConvert(Expression expr, Postfix policy)
     {
         var built = false;
@@ -194,8 +173,6 @@ public partial class Parser
         {
             if (!AdjacentToPrevious()) break;
 
-            // 紧贴调用/转换之后接 `.成员` 也算同一个原子:`f(1).ToString()` 的 `.` 不能断。
-            // (有空格的那些不认 —— `print a.b` 仍然只是"取成员的值",见 TryPostfixDot 之前的约定)
             if (built && Check(TokenType.Dot))
             {
                 expr = ParseMemberChain(expr, policy);
@@ -266,7 +243,7 @@ public partial class Parser
     private Expression ParseIndex(Expression expr)
     {
         var opener = Peek();
-        _pos++;                                     // `[` 或 `(`
+        _pos++;
 
         Expression index;
         if (opener.Type == TokenType.LeftParen)
@@ -289,11 +266,9 @@ public partial class Parser
         return index;
     }
 
-    // `f (a .. b)` 里的 `..` 才算区间:从 `(` 的里面起算,一撞见配对的 `)` 就收手
     private bool RangeInsideParens()
         => ScanDepthZero(_pos + 1, static t => t.Type == TokenType.DotDot) >= 0;
 
-    // 成员链:`.名字` 与 `?.`
     private Expression ParseMemberChain(Expression e, Postfix policy, bool guarded = false)
     {
         while (true)
@@ -314,7 +289,6 @@ public partial class Parser
         return e;
     }
 
-    // `a.b.c…`:成员访问也是一层接一层
     private bool TryPostfixDot(ref Expression e)
     {
         if (!Match(TokenType.Dot)) return false;
@@ -324,7 +298,6 @@ public partial class Parser
         return true;
     }
 
-    // 守卫链里 `?.` 就是一节成员
     private void ParseGuardedDot(ref Expression e)
     {
         var q = Peek();
@@ -335,7 +308,6 @@ public partial class Parser
         e = new MemberAccess(e, m) { Line = q.Line, Column = q.Column };
     }
 
-    // 非守卫时 `?.` 整条链转成 Map
     private Expression OpenGuardedChain(Expression e, Postfix policy)
     {
         var q = Peek();

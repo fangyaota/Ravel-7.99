@@ -3,63 +3,41 @@ namespace Ravel.Runtime;
 internal static partial class BuiltinClasses
 {
 
-    // ============================================================
-    //  类型构造器 / 转换器
-    // ============================================================
-
     private static void RegisterInitializers()
     {
-        // 默认构造器挂在 **object** 的类体上:每个类的祖先链都到它,所以任何类只要没写
-        // `init` 就继承这一份(`CollectBodies` 从顶祖先往下跑,谁写了谁覆盖掉)。
-        // 没有它的话 `C := class { 0; }` 一调就报「类型 C 没有构造器（init）」——
-        // 而"什么都不做、把对象交出来"本来就该是默认,和 `function default` 给一个
-        // 空函数(`() => { (); }`)是一个道理。
-        // 更具体的层写了就覆盖它:比如 List 的预设类体里那个只认 default 的构造器,
-        // 它跑在 object 之后,所以 `MyList default` 走的还是 List 那一份。
+
         BuiltinCtor(Object, DefaultCtor());
         IntCaster = MakeCaster(CastToInt);
         BuiltinCtor(Int, IntCaster);
         BuiltinCtor(Real, MakeCaster(CastToFloat));
         BuiltinCtor(Bool, MakeCaster(CastToBool));
-        String.ClassBody = StringCtorBody();   // 类体用 Ravel 源码写:init 调对象的 ToString
+        String.ClassBody = StringCtorBody();
         BuiltinCtor(Char, MakeCaster(CastToChar));
         BuiltinCtor(BigInt, MakeCaster(CastToBigInt));
         BuiltinCtor(Fraction, MakeCaster(CastToFraction));
         BuiltinCtor(BigFraction, MakeCaster(CastToBigFraction));
-        Exception.ClassBody = ExceptionBody();   // 普通类:字段 + 构造器(见下)
-        // 错误那一族各拿**自己的一份**(Message 字段 + 那个构造器)。
-        // **不能共用同一个块对象** —— 它们和 `Exception` 在**同一条祖先链**上,
-        // 同一个块挂两层会被 `Install` 当成"同一个块重复挂"挡下来(那是对的:
-        // 实例化时它会跑两遍,里面那条 `Message := …` 第二次静默盖掉第一次)。
-        // 从前这儿是 `var errBody = Exception.ClassBody;` 大家共用一份,靠"类体不可变、
-        // 又都平铺进同一个实例作用域"说没关系 —— 那是绕开判据,不是判据不对。
-        // 名单只有一份,见 `ErrorClasses` —— 每族仍然各调一次 `ExceptionBody()`。
+        Exception.ClassBody = ExceptionBody();
+
         foreach (var e in ErrorClasses) e.Type.ClassBody = ExceptionBody();
-        BuiltinCtor(Json, MakeCaster(CastToJson));   // 原生值 → Json(见 BuiltinClasses.Json.cs)
-        // `function ()` 就是空函数。函数没有"零值"之外的内容,这一格留着;
-        // 值类型(`int` / `string` …)那些不留 —— 它们的 `()` 不是默认值,默认值走 `default`。
+        BuiltinCtor(Json, MakeCaster(CastToJson));
+
         BuiltinCtor(Function, FunctionVal.From(v => v is VoidVal
             ? EmptyFunction()
             : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "function ", "一个函数", v.Type), ErrorKind.Type)));
         BuiltinCtor(List, MakeDefaultCaster(List));
-        // `Continuation f` —— 把一枚函数**当成**续延(调它 = 调那枚函数)。
-        // 库里的 `callcc` 靠这条把"先还原控制状态、再跳回去"那层也做成续延:
-        // 于是用户手里那枚**类型上**就是 `Continuation`,而不是一个说不清的 lambda。
-        // `Continuation ()` 是"还没到手的那一枚"(见 ContinuationVal.Default);这一格留着。
+
         BuiltinCtor(Continuation, FunctionVal.From(val => val switch
         {
             VoidVal => ContinuationVal.Default,
-            ContinuationVal c => c,                                  // 已经是续延,原样(包两层没意义)
+            ContinuationVal c => c,
             FunctionVal f => new ContinuationVal((Frame?)null, f),
             _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Continuation ", "一个函数", val.Type), ErrorKind.Type),
         }));
-        // `Pair k v` —— 值类型的构造器一次只收一格(与 `int` / `bool` 同一套口子),
-        // 所以第一格交回"还差第二格"的函数。造出来的一对不可变,也没有第二条路。
+
         BuiltinCtor(Pair, FunctionVal.From(k => FunctionVal.From(v => (RuntimeValue)BuiltinClasses.MakePair(k, v))));
         BuiltinCtor(Set, MakeDefaultCaster(Set));
         BuiltinCtor(Dict, MakeDefaultCaster(Dict));
-        // 建类不在这里:`type` 的 init 由 InstallTypeInit 装 —— 它要用 NativeClosure
-        // 看见正在构造的那个对象的 `this`,而且必须在 Object/Function/Type 都挂好之后
+
     }
 
     private static FunctionVal DefaultCtor()
@@ -82,7 +60,7 @@ internal static partial class BuiltinClasses
     {
         if (double.IsNaN(v)) throw new RuntimeException(Messages.T("runtime.class.nan_to_int_invalid"), ErrorKind.Value);
         if (v < int.MinValue || v > int.MaxValue)
-            // 插值用 RealVal 而不是裸 double:后者的无穷是"∞",值的形式该是 ASCII
+
             throw new RuntimeException(Messages.T("runtime.operator.value_out_of_int_range", new RealVal(v)), ErrorKind.Value);
         return IntVal.Of((int)v);
     }
@@ -90,7 +68,7 @@ internal static partial class BuiltinClasses
     internal static RuntimeValue CastToInt(RuntimeValue val)
     {
         if (val is IntVal i) return i;
-        // 字符就是它的码位(`int 'A'` → 65),反过来的 `char 65` 在 CastToChar 那边
+
         if (val is CharVal ch) return IntVal.Of(ch.Value);
         if (val is StringVal s)
         {
@@ -101,7 +79,7 @@ internal static partial class BuiltinClasses
         if (val is BoolVal b) return IntVal.Of(b.Value ? 1 : 0);
         if (val is RealVal f) return FromDouble(f.Value);
         if (val is BigIntVal bi) return FromBig(bi.Value);
-        // 分数先在 BigInteger 里除，免得 int 除法自己先溢出（MinValue / -1）
+
         if (val is FractionVal fr) return FromBig((System.Numerics.BigInteger)fr.Num / fr.Den);
         if (val is BigFractionVal bfr) return FromBig(bfr.Num / bfr.Den);
         throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "int"), ErrorKind.Type);
@@ -111,8 +89,7 @@ internal static partial class BuiltinClasses
     {
         if (val is IntVal i) return new RealVal(i.Value);
         if (val is RealVal f) return f;
-        // bigint → real 是拓宽,顺手接上(以前 `real (bigint 5)` 报「无法转换为 real」,
-        // 而 `bigint 5 + 1.0` 却算得出来,两边对不上)
+
         if (val is BigIntVal bi) return new RealVal((double)bi.Value);
         if (val is StringVal s)
         {
@@ -123,8 +100,6 @@ internal static partial class BuiltinClasses
         throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "real"), ErrorKind.Type);
     }
 
-    // bool/string 各自**直接**写:它们互相委托会成环(bool 转 string 又要 string 转 bool),
-    // 那种环编译器看不出来,跑起来就是死循环。
     internal static RuntimeValue CastToBool(RuntimeValue val)
         => val is BoolVal b ? b
             : throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", val.Type, "bool"), ErrorKind.Type);
@@ -155,8 +130,7 @@ internal static partial class BuiltinClasses
         }
 
         if (val is RealVal f)
-            // `(BigInteger)double` 对 NaN/Inf 抛的是 C# 的 OverflowException ——
-            // 它不是 RuntimeException,Ravel 的 try 接不住,会一路把程序打掉。
+
             return double.IsNaN(f.Value) || double.IsInfinity(f.Value)
                 ? throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", f, "bigint"), ErrorKind.Value)
                 : new BigIntVal((System.Numerics.BigInteger)f.Value);
@@ -165,7 +139,7 @@ internal static partial class BuiltinClasses
 
     internal static RuntimeValue CastToFraction(RuntimeValue val)
     {
-        // int 当分子,再收一个 int 分母
+
         if (val is IntVal i)
             return FunctionVal.From(d =>
                 d is not IntVal dd ? throw new RuntimeException(Messages.T("runtime.class.fraction_denominator_needs_int"), ErrorKind.Type)
@@ -208,13 +182,12 @@ internal static partial class BuiltinClasses
                 _ => val.ToString() ?? "",
             };
             self.Scope.DefineOrReplace(MessageMember, new StringVal(msg));
-            return self;                    // ← 交回 this:子类不写 init 也保住自己
+            return self;
         });
 
         return new BlockVal(
             new BlockExpr([
-                // 注解省了:`""` 自己就把类型定成 String(预设类体的 scope 是**孤立**的,
-                // 写 `new IdentifierExpr("string")` 会因为找不到 `string` 而报错)
+
                 new VarDefinition(MessageMember, null, new StringLiteral(""))
                     { Line = 1, Column = 1, Preset = true },
                 new VarDefinition(ObjectVal.InitMember, null, new LiteralExpr(ctor))
@@ -230,9 +203,6 @@ internal static partial class BuiltinClasses
             ? o.Scope.LookupField(MessageMember)?.Value.ToString()
             : null;
 
-    // `default T` 的全部内容:每个"有零值"的类型造一个空的。
-    //   · 只有这些有零值;别的类型(用户类 / `object` / 异常族…)没有,直接报错 ——
-    //     `()` 不是空值,拿 `()` 去调一个值类型也不再是"给我默认值"。
     internal static RuntimeValue DefaultValue(ObjectVal type)
     {
         if (type == Int) return IntVal.Of(0);

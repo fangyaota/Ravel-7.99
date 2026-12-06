@@ -6,7 +6,7 @@ internal sealed class Xoshiro256
 
     public Xoshiro256(int seed)
     {
-        // splitmix64:同一个种子摊成四个互不相同的字
+
         var z = (ulong)(uint)seed;
         for (var i = 0; i < 4; i++) _s[i] = SplitMix64(ref z);
     }

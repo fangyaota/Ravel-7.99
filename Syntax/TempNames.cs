@@ -15,7 +15,7 @@ internal static class TempNames
 
     private static string Tag(string? source)
     {
-        var hash = 2166136261u;                                   // FNV-1a 的偏移基
+        var hash = 2166136261u;
         foreach (var b in Encoding.UTF8.GetBytes((source ?? "").Replace('\\', '/')))
         {
             hash ^= b;

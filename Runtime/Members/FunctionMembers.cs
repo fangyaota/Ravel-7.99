@@ -9,9 +9,6 @@ internal static class FunctionMembers
     private static FunctionVal AsFunction(RuntimeValue s, string what)
         => s as FunctionVal ?? throw new RuntimeException(Messages.T("runtime.function.only_for_functions", what, s.Type), ErrorKind.Type);
 
-    // 名字是**一个字符串**,不是方法:`f.Name` 直接读到值,`f.Name = "x"` 改掉它 ——
-    // 所以挂成 `by` 槽(`[ClassProperty]` 读半边、`[ClassPropertySetter]` 写半边),
-    // 不提供 `Name ()` 那种调用形状(从前两种写法并存,是这套特判留下的)。
     [ClassProperty("Name")]
     private static RuntimeValue Name(RuntimeValue self) => new StringVal(((ObjectVal)self).Name ?? "");
 
@@ -38,8 +35,6 @@ internal static class FunctionMembers
         BlockVal b => b,
         _ => BuiltinClasses.EmptyBody,
     };
-
-    // 换作用域 / prepend / append 只有真函数能做(类对象的作用域是它的实例作用域,不能换)
 
     [ClassMethod("SetScope")]
     private static RuntimeValue SetScope(RuntimeValue self, RuntimeValue arg)

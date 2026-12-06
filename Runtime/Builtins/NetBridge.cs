@@ -8,12 +8,9 @@ internal static class NetBridge
     public static object? ToNet(RuntimeValue v) => v switch
     {
         DotNetVal dn => dn.Value,
-        DotNetTypeVal dt => dt.DotNetType,           // 类型本身也是值（`typeof`）
+        DotNetTypeVal dt => dt.DotNetType,
         IntVal i => i.Value,
-        // **`bigint` 也得认** —— `long` 装得下就给 `long`，装不下明说：
-        // .NET 那边过了 `long` 就没有"整数"这个形状了。少了这一格的话
-        // `Reflect.New (T "System.TimeSpan") [864000000000000]` 那种（tick 数）
-        // 会报「这个值转不成 .NET 的值：BigInt」—— 明明 .NET 那边要的就是个 `long`。
+
         BigIntVal b when b.Value >= long.MinValue && b.Value <= long.MaxValue => (long)b.Value,
         RealVal r => r.Value,
         BoolVal b => b.Value,
@@ -21,9 +18,7 @@ internal static class NetBridge
         CharVal c => c.Value,
         VoidVal => null,
         ListVal l => l.Elements.Select(ToNet).ToArray(),
-        // **Ravel 函数交给 C#：做不到。** 引擎里写着三遍"原生闭包调不了 Ravel 函数
-        // （那是帧栈的活）" —— 反过来（.NET 委托 → Ravel 函数）才行。这是那道硬边界
-        // 唯一会露面的地方，所以把话说全。
+
         FunctionVal => throw PluginKit.Fail(
             Messages.T("runtime.interop.ravel_function_not_callable"), ErrorKind.Type),
         _ => throw PluginKit.Fail(Messages.T("runtime.interop.value_not_convertible"), ErrorKind.Type),
@@ -34,7 +29,7 @@ internal static class NetBridge
     public static RuntimeValue ToRavel(object? o) => o switch
     {
         null => VoidVal.Instance,
-        RuntimeValue rv => rv,                       // 已经是 Ravel 值（插件传回来的）
+        RuntimeValue rv => rv,
         bool b => new BoolVal(b),
         string s => new StringVal(s),
         char c => new CharVal(c),
@@ -45,17 +40,12 @@ internal static class NetBridge
         double d => new RealVal(d),
         decimal m => new RealVal((double)m),
         BigInteger bi => new BigIntVal(bi),
-        // **`string` 也是 `IEnumerable`**，所以它得排在上面（已经接住了）
+
         IEnumerable seq => ListFromNet(seq),
         _ => new DotNetVal(o)
     };
 
     public static string Show(object? o) => o is null ? "()" : o.ToString() ?? o.GetType().Name;
-
-    // ── 按目标类型转 ──
-    //
-    // 顺序是有讲究的：**先问注册表**，注册的能盖掉引擎自己那几条；内置那几条
-    // 按"具体的先试"排（已经是它 → Nullable → 数组 → 泛型容器 → 枚举 → 数值）。
 
     private static readonly List<(Type Target, Func<object?, Type, object?> Conv)> Rules = [];
 
@@ -68,7 +58,6 @@ internal static class NetBridge
         if (target == typeof(object)) return v;
         if (target.IsInstanceOfType(v)) return v;
 
-        // 注册的规则：**后注册的先问**
         for (var i = Rules.Count - 1; i >= 0; i--)
         {
             var (t, conv) = Rules[i];
@@ -77,11 +66,9 @@ internal static class NetBridge
                 return conv(v, target);
         }
 
-        // `int?` 那种 —— 拆开当 `int` 转
         var under = Nullable.GetUnderlyingType(target);
         if (under is not null) return To(v, under, what);
 
-        // `T[]` ← `object[]`（**元素逐个递归**，所以 `int[][]` 那种也通）
         if (target.IsArray && target.GetArrayRank() == 1 && v is object?[] arr)
         {
             var elem = target.GetElementType()!;
@@ -91,9 +78,6 @@ internal static class NetBridge
             return outp;
         }
 
-        // 泛型容器 ← `object[]`。`T[]` 本身就满足 `IEnumerable<T>` / `IList<T>` /
-        // `ICollection<T>` / `IReadOnlyList<T>` / `IReadOnlyCollection<T>`，
-        // 装得下就直接给它；`List<T>` 那几个接口的**具体类**才现造一个。
         if (v is object?[] seq && target.IsGenericType && target.GetGenericArguments().Length == 1)
         {
             var arg = target.GetGenericArguments()[0];
@@ -103,14 +87,12 @@ internal static class NetBridge
                 return Activator.CreateInstance(typeof(List<>).MakeGenericType(arg), To(seq, arrT, what));
         }
 
-        // 枚举 ← 字符串 / 整数
         if (target.IsEnum)
         {
             if (v is string es) return Enum.Parse(target, es, ignoreCase: true);
             if (v is IConvertible) return Enum.ToObject(target, v);
         }
 
-        // 数值那几家 —— `int` → `long` / `double` / `decimal` 都走这条
         if (v is IConvertible && typeof(IConvertible).IsAssignableFrom(target))
         {
             try { return Convert.ChangeType(v, target); }

@@ -92,15 +92,6 @@ internal static class JsonMembers
     [ClassMethod("Extract")]
     private static RuntimeValue Extract(RuntimeValue self) => BuiltinClasses.FromJson(((JsonVal)self).Token);
 
-    // ── 改 ──
-    // 这层原本只有"看"的成员 —— 「先看再转」,改是 `Extract ()` 那一步的事。加这几条是因为
-    // **改一个字段别让整棵树往返一趟**(Extract → 改 → `Json` 再包回去);
-    // 而且底下那棵树(`JObject` / `JArray`)本来就是可变的,不给它一条路只是白白绕远。
-    //
-    // 交出去的**值**是原生值(走 `ToJson`,和 `Json v` 同一张换算表),也可以直接给一个
-    // Json 值。改的是**这一个 Json 值自己**(和 dict / list 一样按身份看),不是那份原始 dict ——
-    // `Json v` 建的时候就把树拷出来了。
-
     [ClassMethod("Set")]
     private static RuntimeValue Assign(RuntimeValue self, RuntimeValue arg)
     {

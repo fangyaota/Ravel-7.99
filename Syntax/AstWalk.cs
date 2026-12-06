@@ -15,7 +15,7 @@ internal static class AstWalk
             if (node is AstNode a) yield return a;
 
             var props = Props(node.GetType());
-            // **倒着压**:栈是后进先出,倒着压出来的次序才和声明次序一致
+
             for (var i = props.Length - 1; i >= 0; i--)
             {
                 var value = props[i].GetValue(node);

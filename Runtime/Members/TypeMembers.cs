@@ -4,8 +4,7 @@ using Ravel.Runtime.Values;
 
 internal static class TypeMembers
 {
-    // **声明必须排在 `Set` 之前** —— `Set` 是 `MemberSet.Scan` 靠反射读这两格建的,
-    // 字段还没初始化就读到 null 了。
+
     [ClassValue("GetImplements")]
     private static readonly RuntimeValue GetImplements = new TraitQuery("GetImplements", TraitQueryKind.Implements);
 

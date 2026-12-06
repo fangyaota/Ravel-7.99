@@ -1,6 +1,5 @@
 namespace Ravel.Runtime;
 
-// 四件套在基类 `StructureOps` 里(见那个文件顶上);这个类只留 Stack 自己的进出和看顶。
 [RavelModule("Structures")]
 [RavelClass("Stack")]
 internal sealed class StackClass : StructureOps

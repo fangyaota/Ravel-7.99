@@ -6,7 +6,6 @@ internal static class RangeMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(RangeMembers), ObjectMembers.Set);
 
-    // 端点:写出来那两个数(**任意数值** —— 开区间的那端不在元素里,要元素用 First / Last)
     [ClassMethod("Start")]
     private static RuntimeValue Start(RuntimeValue self) => ((RangeVal)self).Start;
 

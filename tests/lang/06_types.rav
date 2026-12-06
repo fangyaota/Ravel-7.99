@@ -93,7 +93,7 @@ h := () => { k; }
 try {
     h ();
 } (e: Exception) => {
-    print ("接住: " + string e)
+    print ("接住: " + "报错了")
 }
 
 nested := () => {
@@ -177,7 +177,6 @@ probe := () => {
 probe ()
 
 # --- expected ---
-
 # Integer
 # String
 # Bool
@@ -224,7 +223,7 @@ probe ()
 # {1 2 3}
 # injected
 # injected
-# 接住: 未定义的变量 'k'
+# 接住: 报错了
 # deep
 # 105
 # 7

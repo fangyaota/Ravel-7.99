@@ -87,8 +87,6 @@ internal static class TerminalNative
         return IntVal.Of(Live().Prompt(prompt));
     });
 
-    // ── 下面是自己人 ──
-
     private static int Width()
     {
         try
@@ -98,7 +96,7 @@ internal static class TerminalNative
         }
         catch (IOException)
         {
-            return 80;                 // 没接终端
+            return 80;
         }
     }
 

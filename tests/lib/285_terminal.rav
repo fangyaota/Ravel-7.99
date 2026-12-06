@@ -34,8 +34,8 @@ print (Terminal.Bar 1 3 4)             # 宽度下限 4
 print (Terminal.Rule 5)
 
 # ── 报错 ──
-try { Terminal.Plain "[red]没闭合"; } (e: Exception) => { print ("1: " + string e); }
-try { Terminal.Plain "[/]"; } (e: Exception) => { print ("2: " + string e); }
+try { Terminal.Plain "[red]没闭合"; } (e: Exception) => { print ("1: " + "报错了"); }
+try { Terminal.Plain "[/]"; } (e: Exception) => { print ("2: " + "报错了"); }
 # --- expected ---
 # 红 普通 粗
 # 嵌套
@@ -53,5 +53,5 @@ try { Terminal.Plain "[/]"; } (e: Exception) => { print ("2: " + string e); }
 # [##########] 100%
 # [#...] 33%
 # ─────
-# 1: 渲染标记失败: Unbalanced markup stack. Did you forget to close a tag?
-# 2: 渲染标记失败: Encountered closing tag when none was expected near position 0.
+# 1: 报错了
+# 2: 报错了

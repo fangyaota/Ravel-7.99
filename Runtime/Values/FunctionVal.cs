@@ -10,13 +10,10 @@ public record FunctionVal : ObjectVal
 
     public override string ToString() => Name != null ? "<function " + Name + ">" : "<function>";
 
-    public bool IsPartial { get; set; }
-
     public FunctionVal(Scope captureScope, Func<Scope, RuntimeValue, RuntimeValue> rawBody, Scope? members = null)
         : base(null!, members)
     {
-        // 基类 ctor 的 `?? this` 是给根元类 `type` 留的自指,函数得改回 Function。
-        // (ClassVal 的 ctor 随后会把它改成元类。)
+
         ClassType = BuiltinClasses.Function;
         CaptureScope = captureScope;
         Body = a => rawBody(CaptureScope, a);
@@ -44,17 +41,8 @@ public record FunctionVal : ObjectVal
         => From(a1 => Partial(a2 => Partial(a3 => f(a1, a2, a3))));
 
     private static FunctionVal Partial(Func<RuntimeValue, RuntimeValue> f)
-        => new(null!, (_, a) => f(a)) { IsPartial = true };
+        => new(null!, (_, a) => f(a)) ;
 
-    // **`>>` / `<<` 两侧各自开一层作用域**,而"前缀"是"**在这个函数被调之前**先跑"
-    // —— 组合里最先被调的是左边那枚,所以前缀只往那边发:
-    //
-    //     (f >> g).Prepend inj   ==   (f.Prepend inj) >> g
-    //     (f >> g).Append  inj   ==   f >> (g.Append inj)
-    //
-    // 每一层只改动**一端**,链子上的叶子各管自己的那一头;两头发的话同一段前缀会跑两遍。
-    // 从前只把 `ComposeVal` 套在组合表面上,`CallScopeOf` 只认 lambda、给出一枚 `Void`,
-    // 于是 `inj` 里的 `sc.Define` 当场炸(「类型 'Void' 没有方法 'Define'」)。
     public FunctionVal Prepend(FunctionVal prefix) => this switch
     {
         ControlFunction { Kind: ControlKind.Then } c when c.Args.Count > 0
@@ -69,7 +57,6 @@ public record FunctionVal : ObjectVal
         _ => new ComposeVal(this, suffix, false),
     };
 
-    // 只换一格,别的不动(链子上其它叶子保持原样)
     private static RList<RuntimeValue> Replace(RList<RuntimeValue> args, int index, Func<FunctionVal, FunctionVal> f)
     {
         var outArgs = RList<RuntimeValue>.Empty;

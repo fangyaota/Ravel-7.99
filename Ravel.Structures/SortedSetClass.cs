@@ -1,6 +1,5 @@
 namespace Ravel.Runtime;
 
-// 四件套在基类 `StructureOps` 里(见那个文件顶上);这个类只留有序集合自己的增删查和两头。
 [RavelModule("Structures")]
 [RavelClass("SortedSet")]
 internal sealed class SortedSetClass : StructureOps
@@ -17,7 +16,7 @@ internal sealed class SortedSetClass : StructureOps
     public static RuntimeValue Add(RuntimeValue self, RuntimeValue v)
     {
         StructureFreeze.NeedMutable(self, "SortedSet.Add");
-        Val(self).Elements.Add(v);      // 已经有了就什么都不做(集合的脾气)
+        Val(self).Elements.Add(v);
         return VoidVal.Instance;
     }
 

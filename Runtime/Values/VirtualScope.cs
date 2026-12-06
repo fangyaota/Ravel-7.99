@@ -16,13 +16,10 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
         if (Stored(name) is { } here) return here;
         if (_made.TryGetValue(name, out var cached)) return cached;
 
-        // "我是谁"自己管:类型带着一份成员(见 `ClassVal.Members`),按名字造一格。
         if (Owner.Type is ClassVal type)
         {
             if (type.Members?.Create(type, name) is { } own) { _made[name] = own; return own; }
 
-            // 值类型那条 `init`:**值不会被实例化**,类体跑不到它们头上,
-            // 所以构造器得由**它自己那份**成员直接交出来(可见性同 `PresetCtor` 那条)。
             if (name == ObjectVal.InitMember && type.IsValueLike && type.Members?.Ctor is { } ctor)
             {
                 var slot = new Variable(name, ctor);
@@ -31,7 +28,6 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
                 return slot;
             }
 
-            // 最后才是 `Object` 那一套:一切类的公共尾巴。
             if (ObjectMembers.Any.Create(type, name) is { } inherited)
             {
                 _made[name] = inherited;

@@ -24,7 +24,7 @@ internal static class SysTime
             [new StringVal("minute")] = IntVal.Of(t.Minute),
             [new StringVal("second")] = IntVal.Of(t.Second),
             [new StringVal("millisecond")] = IntVal.Of(t.Millisecond),
-            // 0 = 周日(和 .NET 的 DayOfWeek 一个口径;翻成中文名是库那边的事)
+
             [new StringVal("weekday")] = IntVal.Of((int)t.DayOfWeek),
         });
     });
@@ -59,8 +59,7 @@ internal static class SysTime
     {
         var text = As<StringVal>(a, "ParseTime 的文本").Value;
         var fmt = As<StringVal>(b, "ParseTime 的格式串").Value;
-        // 用 TryParseExact 而不是 Parse:FormatException 不在 Fs 的白名单里,
-        // 漏出去就是"解释器内部错误"、Ravel 的 try 接不住(和 Json 那边同款说明)
+
         if (!DateTime.TryParseExact(text, fmt, CultureInfo.InvariantCulture,
                                     DateTimeStyles.None, out var t))
             throw new RuntimeException(Messages.T("runtime.time.parse_format_mismatch",text), ErrorKind.Value);

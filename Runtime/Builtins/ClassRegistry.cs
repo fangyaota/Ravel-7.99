@@ -30,8 +30,6 @@ public sealed class ClassOpAttribute(string op) : Attribute
 {
     public string Op { get; } = op;
 
-    // **这一格连遮蔽都不许**(见 `Attr.NoShadow`):`:=` 和 `=` 都不收,也不许类体新开一格盖住它。
-    // 内建语义只有一种、覆盖了没有第二种解释可讲的才标:目前是 `:` / `===` / `!==` / `->`。
     public bool ReadOnly { get; set; }
 }
 
@@ -82,7 +80,7 @@ internal static class ClassRegistry
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
             ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-            throw;   // 到不了
+            throw;
         }
     }
 
@@ -100,10 +98,6 @@ internal static class ClassRegistry
         if (ps.Length == 0 || ps[0].ParameterType != typeof(RuntimeValue) || ps.Length > 3)
             throw new InvalidOperationException(Messages.T("runtime.class.method_bad_signature", cls.DisplayName, name));
 
-        // **要解释器的成员**:签名第一个参数写 `Interpreter`,体里就能问 `HasTrait`、`SawScopedUse`
-        // 这些只有解释器才知道的事(`:` 判"值是不是某个接口"就靠它)。
-        // 普通那条路(`Impl`)拿不到解释器,所以只留一句"走错了"的兜底 —— 所有运算符调用点
-        // 都走 `BuiltinMethodVal.Invoke(interp, …)`,不会落到这儿。
         if (takesInterp)
         {
             Func<Interpreter, RuntimeValue, RuntimeValue, RuntimeValue> withInterp = ps.Length switch
@@ -118,7 +112,6 @@ internal static class ClassRegistry
                     => FunctionVal.From(b => Call(m, [i, s, a, b])),
             };
 
-            // **不传解释器那条路**(运算符被当值调:`x.: int`):借当前解释器。
             return new BuiltinMethodVal((s, a) => withInterp(
                     Interpreter.Current ?? throw new RuntimeException(
                         $"'{name}' 要在解释器里调用", ErrorKind.Error), s, a))
@@ -130,15 +123,7 @@ internal static class ClassRegistry
 
         return new BuiltinMethodVal(ps.Length switch
         {
-            // **只收 `self` 的那个:第二个槽摆着(形状是死的,两槽同步委托),但只认 `()`。**
-            //
-            // 从前写成 `(s, _) => …` —— 多给的实参**悄悄丢掉**。而 lambda 那边
-            // `f 1 2` 是报「值 1 不是函数」的(柯里化:多给的成为"把结果再调一次")——
-            // 于是这是**引擎里独一份的静默**。踩得很正:生成的适配层里 `AppendLine`
-            // 排位第一的是 0 参数那个,`sb.AppendLine "尾巴"` 只加了个换行、实参没了,
-            // `--warn` 也不喊(实测)。
-            //
-            // **"没给"和"多给"本来就分得开**:没给时那个槽收到的是 `()`。
+
             1 => (s, a) => a is VoidVal
                 ? Call(m, [s])
                 : throw new RuntimeException(

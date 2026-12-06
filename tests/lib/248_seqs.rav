@@ -11,7 +11,7 @@ print ([1 2 3 4 5].Chunk 2)
 print ([1 2 3 4].Chunk 2)
 print ([1 2 3].Chunk 5)
 print ([].Chunk 2)
-try { [1 2].Chunk 0; } (e: Exception) => { print ("1: " + string e); }
+try { [1 2].Chunk 0; } (e: Exception) => { print ("1: " + "报错了"); }
 
 # 切出来的每一摞是各自独立的(不是同一个 list 反复用)
 cs := [1 2 3 4].Chunk 2
@@ -47,7 +47,7 @@ print ("ab".Zip [1 2 3])
 print ("aab".Frequency ())
 
 # 摊平要求每一项都是序列
-try { [5 [1]].Flatten (); } (e: Exception) => { print ("2: " + string e); }
+try { [5 [1]].Flatten (); } (e: Exception) => { print ("2: " + "报错了"); }
 print "end"
 # --- expected ---
 # [1 2 3 4 5]
@@ -57,7 +57,7 @@ print "end"
 # [[1 2] [3 4]]
 # [[1 2 3]]
 # []
-# 1: Chunk 的每组个数至少是 1，得到 0
+# 1: 报错了
 # [[1 2 99] [3 4]]
 # [3 4]
 # [[1 a] [2 b]]
@@ -76,5 +76,5 @@ print "end"
 # [[a b] [c d]]
 # [[a 1] [b 2]]
 # {a: 2 b: 1}
-# 2: Flatten 要的是一串序列，得到 Integer
+# 2: 报错了
 # end

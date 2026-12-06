@@ -6,15 +6,10 @@ using static Ravel.Runtime.PluginKit;
 [RavelModule("Math")]
 internal static class MathNative
 {
-    // ---- 常量 ----
-    // 三枚 `[RavelConst]`:它们**是值不是函数**(`Math.Pi` 不是 `Math.Pi ()`),
-    // 所以走常量那条路,不走 `[RavelFn]`。
 
     [RavelConst("Pi")] public static readonly RuntimeValue Pi = new RealVal(Math.PI);
     [RavelConst("E")] public static readonly RuntimeValue E = new RealVal(Math.E);
     [RavelConst("Tau")] public static readonly RuntimeValue Tau = new RealVal(Math.Tau);
-
-    // ---- 三角 ----
 
     [RavelFn("Sin")] public static RuntimeValue Sin(RuntimeValue a) => new RealVal(Math.Sin(Num(a, "Sin")));
     [RavelFn("Cos")] public static RuntimeValue Cos(RuntimeValue a) => new RealVal(Math.Cos(Num(a, "Cos")));
@@ -27,16 +22,12 @@ internal static class MathNative
     public static RuntimeValue Atan2(RuntimeValue y, RuntimeValue x)
         => new RealVal(Math.Atan2(Num(y, "Atan2"), Num(x, "Atan2")));
 
-    // ---- 双曲 ----
-
     [RavelFn("Sinh")] public static RuntimeValue Sinh(RuntimeValue a) => new RealVal(Math.Sinh(Num(a, "Sinh")));
     [RavelFn("Cosh")] public static RuntimeValue Cosh(RuntimeValue a) => new RealVal(Math.Cosh(Num(a, "Cosh")));
     [RavelFn("Tanh")] public static RuntimeValue Tanh(RuntimeValue a) => new RealVal(Math.Tanh(Num(a, "Tanh")));
     [RavelFn("Asinh")] public static RuntimeValue Asinh(RuntimeValue a) => new RealVal(Math.Asinh(Num(a, "Asinh")));
     [RavelFn("Acosh")] public static RuntimeValue Acosh(RuntimeValue a) => new RealVal(Math.Acosh(Num(a, "Acosh")));
     [RavelFn("Atanh")] public static RuntimeValue Atanh(RuntimeValue a) => new RealVal(Math.Atanh(Num(a, "Atanh")));
-
-    // ---- 幂与对数 ----
 
     [RavelFn("Sqrt")] public static RuntimeValue Sqrt(RuntimeValue a) => new RealVal(Math.Sqrt(Num(a, "Sqrt")));
     [RavelFn("Cbrt")] public static RuntimeValue Cbrt(RuntimeValue a) => new RealVal(Math.Cbrt(Num(a, "Cbrt")));
@@ -67,8 +58,6 @@ internal static class MathNative
         return x == 0 ? 0 : x * Math.Sqrt(1 + y / x * (y / x));
     }
 
-    // ---- 取整 ----
-
     [RavelFn("Floor")] public static RuntimeValue Floor(RuntimeValue a) => new RealVal(Math.Floor(Num(a, "Floor")));
     [RavelFn("Ceil")] public static RuntimeValue Ceil(RuntimeValue a) => new RealVal(Math.Ceiling(Num(a, "Ceil")));
     [RavelFn("Trunc")] public static RuntimeValue Trunc(RuntimeValue a) => new RealVal(Math.Truncate(Num(a, "Trunc")));
@@ -81,13 +70,11 @@ internal static class MathNative
     public static RuntimeValue RoundTo(RuntimeValue v, RuntimeValue digits)
     {
         var d = Int(digits, "RoundTo 的小数位数");
-        // Math.Round 的 digits 只收 0..15,越界抛的是 C# 的 ArgumentOutOfRangeException
+
         if (d is < 0 or > 15)
             throw Fail($"RoundTo 的小数位数要在 0..15，得到 {d}");
         return new RealVal(Math.Round(Num(v, "roundTo"), d, MidpointRounding.AwayFromZero));
     }
-
-    // ---- 保型的那几个:交回原始实参,不折成 double ----
 
     [RavelFn("Abs")] public static RuntimeValue AbsFn(RuntimeValue v) => Abs(v);
     [RavelFn("Sign")] public static RuntimeValue SignFn(RuntimeValue v) => Sign(v);
@@ -123,14 +110,12 @@ internal static class MathNative
     public static RuntimeValue Fma(RuntimeValue a, RuntimeValue b, RuntimeValue c)
         => new RealVal(Math.FusedMultiplyAdd(Num(a, "fma"), Num(b, "fma"), Num(c, "fma")));
 
-    // ── 下面是自己人 ──
-
     private static RuntimeValue Abs(RuntimeValue v) => v switch
     {
         IntVal i => Narrow(Math.Abs((long)i.Value)),
         RealVal f => new RealVal(Math.Abs(f.Value)),
         BigIntVal bi => new BigIntVal(System.Numerics.BigInteger.Abs(bi.Value)),
-        FractionVal fr => new FractionVal(Math.Abs(fr.Num), fr.Den),          // 分母恒正,符号在分子上
+        FractionVal fr => new FractionVal(Math.Abs(fr.Num), fr.Den),
         BigFractionVal bf => new BigFractionVal(System.Numerics.BigInteger.Abs(bf.Num), bf.Den),
         _ => throw Fail($"Abs 需要数值参数，得到 {v.Type}", ErrorKind.Type),
     };

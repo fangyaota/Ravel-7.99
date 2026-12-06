@@ -24,8 +24,7 @@ internal sealed class MemberSet : IMemberSet
     private readonly record struct Spec(MethodInfo? Method, RuntimeValue? Value, MemberKind Kind, bool ReadOnly);
 
     private readonly Dictionary<string, Spec> _own = new(StringComparer.Ordinal);
-    // `[ClassPropertySetter]` 是属性的写那一半:`by` 槽要两个函数(读一个、写一个),
-    // 而特性只能挂在各自的方法上,所以先收着,`Create` 里再配给同一个槽。
+
     private readonly Dictionary<string, MethodInfo> _setters = new(StringComparer.Ordinal);
     private readonly List<string> _order = [];
     private readonly IMemberSet? _parent;
@@ -59,7 +58,6 @@ internal sealed class MemberSet : IMemberSet
                 set._order.Add(name);
             }
 
-            // 字段那一档:`[ClassValue]` —— 值在静态初始化时就建好了,这里只收名字和它。
             foreach (var f in t.GetFields(BindingFlags.Static | BindingFlags.Public
                                         | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
             {
@@ -115,8 +113,7 @@ internal sealed class MemberSet : IMemberSet
 
         if (m.GetCustomAttribute<ClassOpAttribute>() is { } op)
         {
-            // **装的时候就查符号** —— 不在 `OperatorSymbols.All` 里的用户根本写不出来
-            // (`a <> b` 解析就错),留到运行期就成了个够不着的成员
+
             if (!OperatorSymbols.IsSymbol(op.Op))
                 throw new InvalidOperationException(
                     Messages.T("runtime.value.unknown_operator", op.Op));
@@ -146,21 +143,17 @@ internal sealed class MemberSet : IMemberSet
 
         if (spec.Kind == MemberKind.Value)
         {
-            // `[ClassValue]` 那条:值本身已经是成员,不用再绑 —— 直接交出去。
-            // 造出来的一格和其它成员一样只读(成员不是拿来重新赋值的)。
+
             var given = new Variable(name, spec.Value!);
             given.SetAttr(Attr.Readonly);
             return given;
         }
 
-        // 类和插件两条路在这儿合流:`ClassRegistry.Bind` 就是 `[ClassMethod]` 那套绑定
-        // (多参会柯里化,只收 self 的那个多给实参要报错 —— 见那边的注释)。
         var acc = ClassRegistry.Bind(owner, spec.Method!, name);
 
         if (spec.Kind == MemberKind.Property)
         {
-            // **`by` 槽**:读走 getter、写走 setter,和用户写的 `by x := property g s` 一条路。
-            // 类型约束给 `Any`:那格存的是 property,写进来的是**属性值**(见 `Variable.CheckAssignable`)
+
             var put = _setters.TryGetValue(name, out var setterMethod)
                 ? ClassRegistry.Bind(owner, setterMethod, name)
                 : acc;
@@ -171,9 +164,9 @@ internal sealed class MemberSet : IMemberSet
         }
 
         var v = new Variable(name, acc);
-        // 成员不是拿来重新赋值的(`v = …` 报"无法给只读变量")。
+
         v.SetAttr(Attr.Readonly);
-        // 再钉一层:标了 `ReadOnly` 的连"新开一格遮住"都不许,见 `Scope.Define` 里那道检查。
+
         if (spec.ReadOnly) v.SetAttr(Attr.NoShadow);
         return v;
     }

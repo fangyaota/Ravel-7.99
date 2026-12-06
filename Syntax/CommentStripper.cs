@@ -10,8 +10,6 @@ public static class CommentStripper
         var lexer = new Lexer(source);
         var before = lexer.Tokenize();
 
-        // 多行 token(多行字符串)盖住的行 —— 收空行时整行跳过,里面的空白一个字不动。
-        // **注释不用管**:它们马上就被删掉了,而且注释只有一行。
         var guarded = GuardedLines(source, before);
 
         var stripped = CollapseBlankLines(DropComments(source, lexer.Comments), guarded);
@@ -23,7 +21,7 @@ public static class CommentStripper
             if (i < was.Count && i < now.Count && Same(was[i], now[i])) continue;
             var left = i < was.Count ? was[i].ToString() : "<没了>";
             var right = i < now.Count ? now[i].ToString() : "<多出来>";
-            // 引擎内部:剥注释只动注释和空行,别的一律不该变。
+
             throw new InvalidOperationException(
                 $"引擎内部:剥注释之后第 {i + 1} 个 token 变了 —— 原文 {left},剥完 {right}");
         }
@@ -55,7 +53,7 @@ public static class CommentStripper
         {
             if (IsBlank(lines[i]) && (i >= guarded.Length || !guarded[i]))
             {
-                if (++blanks > 1) continue;      // 连着第二行及以后的空行:丢掉
+                if (++blanks > 1) continue;
             }
             else
             {
@@ -74,12 +72,11 @@ public static class CommentStripper
         var guarded = new bool[starts.Count];
         foreach (var t in tokens)
         {
-            // **换行那枚要跳过**:它的跨度是"几个换行",而行列指的是**那一段的末尾** ——
-            // 按行列+跨度去推首尾偏移会推到后面几行上去,于是白白挡住一片空行。
+
             if (t.Type == TokenType.Newline || t.Length <= 1) continue;
             var from = starts[t.Line - 1] + t.Column - 1;
             var last = LineOf(starts, Math.Min(from + t.Length - 1, source.Length - 1));
-            if (last == t.Line - 1) continue;                        // 单行 token,不用管
+            if (last == t.Line - 1) continue;
             for (var i = t.Line - 1; i <= last; i++) guarded[i] = true;
         }
 
@@ -132,9 +129,7 @@ public static class CommentStripper
     }
 
     private static bool Same(Token a, Token b)
-        // 换行也要比 Lexeme:词法器把 `;` 也发成 Newline(lexeme 是 ";"),不比就看不见
-        // "分号被换成真换行"这种掉包。列与长度仍不比 —— 注释剥掉、空行折叠之后,
-        // 留下来的那枚换行跨度本来就可能变。
+
         => a.Type == b.Type
            && a.Lexeme == b.Lexeme
            && (a.Type == TokenType.Newline || (a.Column == b.Column && a.Length == b.Length));

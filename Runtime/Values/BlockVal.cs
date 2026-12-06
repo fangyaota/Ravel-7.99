@@ -10,7 +10,7 @@ public record BlockVal : FunctionVal
     {
         Block = block;
         CaptureScope = captureScope;
-        ClassType = BuiltinClasses.Block;   // 基类填的是 Function,block 的元类是 Block
+        ClassType = BuiltinClasses.Block;
     }
 
     public override string ToString() => "<block>";

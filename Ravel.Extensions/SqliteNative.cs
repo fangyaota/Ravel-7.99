@@ -25,12 +25,10 @@ internal static class SqliteNative
     [RavelFn("SqliteClose")]
     public static RuntimeValue Close(RuntimeValue handle) => Io("关数据库", () =>
     {
-        var id = Int(handle, "SqliteClose 的句柄");     // 已经关了就当"关过了"(幂等)
+        var id = Int(handle, "SqliteClose 的句柄");
         if (Opened.Remove(id, out var conn))
         {
-            // **ClearPool 不能省**:Microsoft.Data.Sqlite 默认**连接池**着,光 Dispose 只是
-            // 还给池子 —— 库文件那个句柄还开着,Windows 上接着 `DeletePath` 会报"正被占用"。
-            // 显式 Close 的意思就是"我真要它关",所以顺手把这个连接串的池子清掉。
+
             SqliteConnection.ClearPool(conn);
             conn.Dispose();
         }
@@ -75,8 +73,6 @@ internal static class SqliteNative
         cmd.CommandText = "select last_insert_rowid()";
         return new BigIntVal(Convert.ToInt64(cmd.ExecuteScalar()));
     });
-
-    // ── 下面是自己人 ──
 
     private static SqliteConnection Connection(RuntimeValue h, string what)
     {

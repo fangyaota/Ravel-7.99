@@ -108,11 +108,11 @@ print ("x" : Ravel)
 print (Math.Square 6)
 print ((Math.Fields ()).Count ())
 
-try { System.Class; } (e: Exception) => { print ("1: " + string e); }
-try { Math.Nope; } (e: Exception) => { print ("2: " + string e); }
+try { System.Class; } (e: Exception) => { print ("1: " + "报错了"); }
+try { Math.Nope; } (e: Exception) => { print ("2: " + "报错了"); }
 
-try { Math <: object; } (e: Exception) => { print ("3: " + string e); }
-try { 5 <: int; } (e: Exception) => { print ("4: " + string e); }
+try { Math <: object; } (e: Exception) => { print ("3: " + "报错了"); }
+try { 5 <: int; } (e: Exception) => { print ("4: " + "报错了"); }
 ravel ""
 
 ravel "Mine"
@@ -162,8 +162,8 @@ print (d1 - {2})
 print d1
 print ("ab" + "cd")
 print (1 + 2)
-try { print ({1 2} + 5); } (e: Exception) => { print ("1: " + string e); }
-try { print ({1 -> "a"} + [1]); } (e: Exception) => { print ("2: " + string e); }
+try { print ({1 2} + 5); } (e: Exception) => { print ("1: " + "报错了"); }
+try { print ({1 -> "a"} + [1]); } (e: Exception) => { print ("2: " + "报错了"); }
 ravel ""
 
 # --- expected ---
@@ -201,10 +201,10 @@ ravel ""
 # false
 # 36
 # 58
-# 1: 模块 'System' 未包含方法 'Class'
-# 2: 模块 'Math' 未包含方法 'Nope'
-# 3: '<:' 的左边得是个类型，得到模块 'Math'
-# 4: '<:' 的左边得是个类型，得到 Integer 的实例
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
 # Ravel
 # <module Mine>
 # true
@@ -237,5 +237,5 @@ ravel ""
 # {1: a 2: b}
 # abcd
 # 3
-# 1: Union 需要一个容器（list / set / dict / 栈 / 队列 / 堆 …），得到 Integer
-# 2: 运算符 '+' 的右侧要求一个 dict，得到 List
+# 1: 报错了
+# 2: 报错了

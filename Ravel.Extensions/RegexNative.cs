@@ -10,9 +10,6 @@ internal static class RegexNative
 {
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(2);
 
-    // 一个匹配 → dict:`{value, index, length, groups, named}`。
-    // `groups` 是**一列**(0 号是整体;没参与匹配的组给 `()` —— 和"空串"分得开);
-    // `named` 只放**有名字**的组(`(?<名字>…)`),让库那边能按名字取。
     private static DictVal Shape(Match m)
     {
         var groups = new List<RuntimeValue>();
@@ -22,7 +19,7 @@ internal static class RegexNative
         var named = new Dictionary<RuntimeValue, RuntimeValue>();
         foreach (var name in m.Groups.Keys)
         {
-            if (int.TryParse(name, out _)) continue;      // 数字组已经在 groups 里了
+            if (int.TryParse(name, out _)) continue;
             var g = m.Groups[name];
             named[new StringVal(name)] = g.Success ? new StringVal(g.Value) : Void;
         }
@@ -37,10 +34,6 @@ internal static class RegexNative
         });
     }
 
-    // ── 选项串 ──
-    // `i` 不分大小写、`m` 多行(`^` / `$` 认每一行)、`s` 让 `.` 也吃换行、
-    // `x` 忽略模式里的空白与 `#` 注释。**不认识的字符当场报错** —— 悄悄忽略等于
-    // 让写的人以为生效了(和"修饰符不认识就报"一条规矩)。
     private static RegexOptions Flags(string flags)
     {
         var opts = RegexOptions.None;
@@ -56,7 +49,6 @@ internal static class RegexNative
         return opts;
     }
 
-    // 把"两条兜底"收在一处:超时 + 模式写错。参数类型不对由 `As` 那层报。
     private static RuntimeValue Guarded(string pattern, Func<RuntimeValue> body)
     {
         try
@@ -75,8 +67,6 @@ internal static class RegexNative
     }
 
     private static string Str(RuntimeValue v, string what) => Text(v, what).Value;
-
-    // ── 六条 ──(统一形状:**模式、文本、选项**,`Replace` 再多一个替换串)
 
     [RavelFn("RegexEscape")]
     public static RuntimeValue RegexEscape(RuntimeValue a)
@@ -99,7 +89,7 @@ internal static class RegexNative
         {
             var m = Regex.Match(Str(t, "RegexMatch 的文本"), pattern,
                 Flags(Str(f, "RegexMatch 的选项")), RegexTimeout);
-            return m.Success ? Shape(m) : Void;      // 没有就是 `()`,由库决定报错还是 None
+            return m.Success ? Shape(m) : Void;
         });
     }
 

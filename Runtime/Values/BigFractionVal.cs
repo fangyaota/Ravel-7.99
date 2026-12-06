@@ -21,7 +21,6 @@ public record BigFractionVal : RuntimeValue
             den = -den;
         }
 
-        // GreatestCommonDivisor 不接受负数,而分子可能为负
         var g = System.Numerics.BigInteger.GreatestCommonDivisor(System.Numerics.BigInteger.Abs(num), den);
         Num = num / g;
         Den = den / g;

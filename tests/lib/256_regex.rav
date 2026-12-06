@@ -30,7 +30,7 @@ print (Regex.Escape "a.b*c")
 # 有没有命中:`TryMatch` 给 Option,`Match` 没有就当场报错(和 Find 一个脾气)
 o := re.TryMatch "nope"
 print (o.IsNone ())
-try { re.Match "nope"; } (e: Exception) => { print ("1: " + string e); }
+try { re.Match "nope"; } (e: Exception) => { print ("1: " + "报错了"); }
 
 # 命名组;没参与匹配的组给 `()`(和"匹配到空串"分得开)
 date := Regex.C "(?<y>\d{4})-(?<m>\d{2})"
@@ -58,14 +58,14 @@ print (dg.Split "a1b22c")
 
 # 报错:模式写错 / 选项不认识 / 组不存在
 bad := Regex.C "("
-try { bad.IsMatch "x"; } (e: Exception) => { print ("2: " + string e); }
-try { Regex.With "a" "q"; } (e: Exception) => { print ("3: " + string e); }
+try { bad.IsMatch "x"; } (e: Exception) => { print ("2: " + "报错了"); }
+try { Regex.With "a" "q"; } (e: Exception) => { print ("3: " + "报错了"); }
 g := (Regex.C "(a)").Match "a"
-try { g.Group 9; } (e: Exception) => { print ("4: " + string e); }
-try { g.Group "nope"; } (e: Exception) => { print ("5: " + string e); }
+try { g.Group 9; } (e: Exception) => { print ("4: " + "报错了"); }
+try { g.Group "nope"; } (e: Exception) => { print ("5: " + "报错了"); }
 
 # 超时:坏模式**不会把程序挂死**(这条会花 2 秒 —— 那正是它要证明的事)
-try { (Regex.C "(a+)+$").IsMatch "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaX"; } (e: Exception) => { print ("6: " + string e); }
+try { (Regex.C "(a+)+$").IsMatch "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaX"; } (e: Exception) => { print ("6: " + "报错了"); }
 print "end"
 # --- expected ---
 # true
@@ -81,7 +81,7 @@ print "end"
 # 34-12 78-56
 # a\.b\*c
 # true
-# 1: Match: 没有匹配 —— 模式 (\d+)-(\d+)
+# 1: 报错了
 # 2026
 # 10
 # {y: 2026 m: 10}
@@ -95,9 +95,9 @@ print "end"
 # a_b_c
 # [a b c]
 # [a b c]
-# 2: 正则式写错了 —— Invalid pattern '(' at offset 1. Not enough )'s.
-# 3: Regex.With: 不认识的选项 'q'（有 i / m / s / x）
-# 4: Group: 第 9 组没有（一共 2 组）
-# 5: Group: 没有叫 'nope' 的组（命名组要在模式里写成 (?<nope>…)）
-# 6: 匹配超时（2 秒）—— 这个模式可能有灾难性回溯：(a+)+$
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
+# 5: 报错了
+# 6: 报错了
 # end

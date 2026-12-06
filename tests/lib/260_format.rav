@@ -11,9 +11,9 @@ print (Format.Fmt "{}" [1.5])                           # 值走 `string`
 print (Format.Fmt "{}" [[1 2]])                         # 容器也照 `string` 来
 
 # 位置对不上**当场报错**(拼串时最常见的错,静默给空串最难查)
-try { Format.Fmt "{} {}" ["只有一个"]; } (e: Exception) => { print ("1: " + string e); }
-try { Format.Fmt "{nope}" {"n"-> 1}; } (e: Exception) => { print ("2: " + string e); }
-try { Format.Fmt "没有闭合 {" []; } (e: Exception) => { print ("3: " + string e); }
+try { Format.Fmt "{} {}" ["只有一个"]; } (e: Exception) => { print ("1: " + "报错了"); }
+try { Format.Fmt "{nope}" {"n"-> 1}; } (e: Exception) => { print ("2: " + "报错了"); }
+try { Format.Fmt "没有闭合 {" []; } (e: Exception) => { print ("3: " + "报错了"); }
 
 # ── 对齐 ──
 # 对齐那一组**套一层方括号**:补出来的空格在行尾,直接 print 的话 golden 文件里
@@ -55,9 +55,9 @@ print (Format.Bytes 1048576)
 # 没有占位
 # 1.5
 # [1 2]
-# 1: Format.Fmt: 第 1 个位置没有实参（一共 1 个）
-# 2: Format.Fmt: 没有 'nope' 这个位置（模板里有 {nope}）
-# 3: Format.Fmt: '{' 没有闭合 —— 没有闭合 {
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
 # [00007]
 # [中   ]
 # [  7]

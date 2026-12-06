@@ -5,16 +5,13 @@ using Ravel.Runtime;
 
 public partial class Parser
 {
-    // 语句
-    // init 不是修饰符，是构造器名字
+
     private static bool IsMod(string kw) => Attr.All.Contains(kw);
 
     private bool IsSectionStart()
         => IsOperatorToken(Peek().Type)
            && _pos + 1 < tokens.Count && tokens[_pos + 1].Type == TokenType.Dot;
 
-    // 能当运算符用的 token:运算符定义(`+ := …`)、运算符当槽名、一节的开头(`+.2`)都查这一张。
-    // ':' 也在表里 —— 它平时是类型判断(`a : b`),但上面那几处认的是同一个形状,没为它开特例。
     private static bool IsOperatorToken(TokenType t) => t switch
     {
         TokenType.Colon or TokenType.EqualEqualEqual or TokenType.NotEqualEqual or TokenType.DictArrow
@@ -43,8 +40,8 @@ public partial class Parser
         public string Cont = "";
         public bool BrkUsed;
         public bool ContUsed;
-        public int BodySeen;      // 走到第几个实参了
-        public int BodyAt = 2;    // 体是第几个实参（while 2、Foreach 1）
+        public int BodySeen;
+        public int BodyAt = 2;
     }
 
     private readonly List<LoopCtx> _loops = [];
@@ -131,7 +128,6 @@ public partial class Parser
 
     private bool IsBindStart() => Check(TokenType.Identifier) && CheckNext(TokenType.BindArrow);
 
-    // 只看 token 分派，各形自己成句
     private Statement ParseStatement()
     {
         if (TryParseDirectiveStatement() is { } directive) return directive;
@@ -146,7 +142,6 @@ public partial class Parser
         return ParseExpressionStatement();
     }
 
-    // 开关语句：改掉开关，不产出代码
     private Statement? TryParseDirectiveStatement()
     {
         if (!Check(TokenType.Directive)) return null;
@@ -156,7 +151,6 @@ public partial class Parser
         return new DirectiveStatement("#" + at.Lexeme) { Line = at.Line, Column = at.Column };
     }
 
-    // ':<' 只在 do 块里有意义
     private Statement? TryParseBindStatement()
     {
         if (!IsBindStart()) return null;
@@ -172,7 +166,6 @@ public partial class Parser
         return new BindStatement(name.Lexeme, monad) { Line = name.Line, Column = name.Column };
     }
 
-    // 运算符定义：`+ := f` / `+ = f`
     private Statement? TryParseOperatorDefinitionStatement()
     {
         if (!IsOperatorToken(Peek().Type) || _pos + 1 >= tokens.Count) return null;
@@ -187,7 +180,7 @@ public partial class Parser
         {
             var kw = Peek().Lexeme;
             if (!IsMod(kw)) break;
-            // 下个是定义符 → 它是名字，不是修饰符
+
             if (IsDefinitionOp(NextType())) break;
             _pos++;
             attrs.Add(kw);
@@ -195,7 +188,6 @@ public partial class Parser
         return attrs;
     }
 
-    // 修饰符、解构、换槽、定义都在这一段
     private Statement? TryParseModifiedStatement()
     {
         var attrs = CollectStatementModifiers();
@@ -205,15 +197,12 @@ public partial class Parser
 
         if (attrs.Count == 0) return null;
 
-        // `by a = X` 换槽；只有单独一个 by 走这条
         if (attrs.Count == 1 && attrs.Contains(Attr.By) && IsSlotAssignStart())
             return ParseSlotAssign();
 
-        // 取槽是表达式，语句开头没地方落脚
         if (attrs.Contains(Attr.By) && Check(TokenType.Identifier) && CheckNext(TokenType.Dot))
             throw ParseError(Messages.T("parse.parser.slot_read_not_statement"));
 
-        // `readonly x := 1` 或 `readonly := 1`
         if ((Check(TokenType.Identifier) && IsDefinitionOp(NextType())) || IsDefinitionOp(Peek().Type))
             return ParseDefinition(attrs);
         throw ParseError(Messages.T("parse.pattern.modifier_in_destructuring"));
@@ -228,7 +217,6 @@ public partial class Parser
         return null;
     }
 
-    // return 是上下文关键字，只在语句开头认
     private Statement? TryParseReturnStatement()
     {
         if (!Check(TokenType.Identifier) || Peek().Lexeme != "return") return null;
@@ -260,7 +248,6 @@ public partial class Parser
         return ParseBreakContinue();
     }
 
-    // '@名字' 给语句起名；前缀换过，':' 已归类型判断
     private Statement ParseLabeledStatement()
     {
         _pos++;
@@ -290,7 +277,7 @@ public partial class Parser
     {
         if (Check(TokenType.Identifier) && NextType() == TokenType.Colon)
         {
-            // ':' 也可能只是类型判断，后面跟 '=' 才是定义
+
             var afterType = SkipTypeAnnotation(2);
             if (afterType >= 0 && TypeAt(afterType) == TokenType.Equal)
                 return ParseDefinition();
@@ -317,7 +304,6 @@ public partial class Parser
 
         RejectNonLValueAssign(expr);
 
-        // 紧贴着刚算完的表达式看，不跨换行
         if (Check(TokenType.PlusPlus) || Check(TokenType.MinusMinus))
             return ParseIncDec(expr);
 
@@ -326,7 +312,6 @@ public partial class Parser
         return new ExpressionStatement(expr) { Line = expr.Line, Column = expr.Column };
     }
 
-    // `a == 1 = e`：左边是条件，绑给条件里最左的名字
     private Statement ParseConstraintDefinition(BinaryExpr constraint, int startTok)
     {
         var nm = FirstIdentName(startTok, _pos)
@@ -349,7 +334,6 @@ public partial class Parser
 
         var inc = new UnaryExpr(op.Lexeme, target) { Line = target.Line, Column = target.Column };
 
-        // 不报错的话 `a--b` 会被静默读成两条语句
         if (!Check(TokenType.Newline) && !Check(TokenType.RightBrace) && !IsAtEnd())
             throw new SyntaxException(
                 $"'{op.Lexeme}' 后面得收尾 —— `a{op.Lexeme}b` 会被读成 `a{op.Lexeme}` 和 `b` 两条语句"
@@ -362,7 +346,6 @@ public partial class Parser
         return new ExpressionStatement(inc) { Line = inc.Line, Column = inc.Column };
     }
 
-    // by 在这儿是建槽：修饰符摊到每个名字
     private Statement ParseDestructure(List<string> attrs)
     {
         var at = Peek();
@@ -374,16 +357,15 @@ public partial class Parser
         var assign = false;
         if (Match(TokenType.ColonEqual))
         {
-            // 定义
+
         }
         else if (Match(TokenType.Equal))
         {
-            // 不带注解的 '=' 是解构赋值
+
             assign = !typed;
         }
         else
-            // 到不了:进 ParseDestructure 之前,LooksLikePatternDestructure 的前瞻已经要求
-            // 括号后面是 ':=' / '=' / ': 类型 =' 三者之一。
+
             throw new InvalidOperationException("引擎内部:解构后面既不是 '=' 也不是 ':='");
 
         _holeCount = 0;

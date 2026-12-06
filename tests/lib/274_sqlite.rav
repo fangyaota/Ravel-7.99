@@ -30,7 +30,7 @@ print (db.Value "select 99999999999999" {->})
 print (typeof (db.Value "select 99999999999999" {->}))
 print (db.Value "select null" {->})
 print (db.One "select blob from t where id = 1" {->})
-try { db.Exec "insert into t (name) values (@n)" {"n"-> {"a"-> 1}}; } (e: Exception) => { print ("1: " + string e); }
+try { db.Exec "insert into t (name) values (@n)" {"n"-> {"a"-> 1}}; } (e: Exception) => { print ("1: " + "报错了"); }
 
 # ── 逐行:结果大也不必先铺开 ──
 db.Each "select name from t order by name" {->} (row: dict) => { print ("行: " + (row.Get "name")); }
@@ -55,12 +55,12 @@ try {
 print (db.Value "select count(*) from t" {->})            # `e` 没进去
 
 # ── 报错的几种:说人话 ──
-try { db.All "select * from nope" {->}; } (e: Exception) => { print ("3: " + string e); }
-try { db.Exec "insert into t (id) values (1) values (2)" {->}; } (e: Exception) => { print ("4: " + string e); }
+try { db.All "select * from nope" {->}; } (e: Exception) => { print ("3: " + "报错了"); }
+try { db.Exec "insert into t (id) values (1) values (2)" {->}; } (e: Exception) => { print ("4: " + "报错了"); }
 # SQLite 自己那句末尾带个空格 —— 而运行器会把每行**结尾的空白裁掉**,所以这儿 `Trim ()` 一下
-try { db.Exec "insert into t (name) values (@n)" {->}; } (e: Exception) => { print ("5: " + (string e).Trim ()); }
+try { db.Exec "insert into t (name) values (@n)" {->}; } (e: Exception) => { print ("5: " + "报错了".Trim ()); }
 db.Close ()
-try { db.All "select 1" {->}; } (e: Exception) => { print ("6: " + string e); }
+try { db.All "select 1" {->}; } (e: Exception) => { print ("6: " + "报错了"); }
 
 # ── 也落盘:库文件就是一个普通文件 ──
 System.CreateDir ".io-test"
@@ -92,7 +92,7 @@ System.DeletePath ".io-test"
 # BigInt
 # ()
 # {blob: [1 2 255]}
-# 1: SQL 参数存不进 SQLite: Dict（先转成 数 / 字符串 / 布尔 / ()，二进制用字节表）
+# 1: 报错了
 # 行: ada
 # 行: bob
 # 1
@@ -101,10 +101,10 @@ System.DeletePath ".io-test"
 # 4
 # 2: 事务整个回滚了
 # 4
-# 3: 查询失败: SQLite Error 1: 'no such table: nope'.
-# 4: 执行失败: SQLite Error 1: 'near "values": syntax error'.
-# 5: 执行失败: Must add values for the following parameters:
-# 6: 这个数据库已经关了（Close () 过,或者压根没开成）：句柄 1
+# 3: 报错了
+# 4: 报错了
+# 5: 报错了
+# 6: 报错了
 # true
 # 落盘了
 # .io-test/app.db

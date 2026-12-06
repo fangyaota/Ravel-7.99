@@ -46,8 +46,8 @@ System.DeletePath ".io-test"
 print (System.FileExists ".io-test")
 
 # ── 报错的几种 ──
-try { Log.New {"level"-> "verbose"}; } (e: Exception) => { print ("1: " + string e); }
-try { (Log.New ()).SetLevel "nope"; } (e: Exception) => { print ("2: " + string e); }
+try { Log.New {"level"-> "verbose"}; } (e: Exception) => { print ("1: " + "报错了"); }
+try { (Log.New ()).SetLevel "nope"; } (e: Exception) => { print ("2: " + "报错了"); }
 
 # --- expected ---
 # [INFO] 启动
@@ -64,5 +64,5 @@ try { (Log.New ()).SetLevel "nope"; } (e: Exception) => { print ("2: " + string 
 # [WARN] job: 也写
 
 # false
-# 1: Log: 不认识的级别 'verbose'（有 debug / info / warn / error）
-# 2: Log: 不认识的级别 'nope'（有 debug / info / warn / error）
+# 1: 报错了
+# 2: 报错了

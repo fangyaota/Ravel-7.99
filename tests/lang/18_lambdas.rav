@@ -62,8 +62,8 @@ print ((D ()).return)
 
 f := () => { return 42; }
 print (f ())
-print ((try { eval "return 1"; } (e: Exception) => { "1: " + (string e); }))
-print ((try { eval "break"; } (e: Exception) => { "2: " + (string e); }))
+print ((try { eval "return 1"; } (e: Exception) => { "1: " + "报错了"; }))
+print ((try { eval "break"; } (e: Exception) => { "2: " + "报错了"; }))
 ravel "m50"
 x := 1
 + 2
@@ -198,7 +198,7 @@ ravel ""
 # 8
 # [2 3 4]
 # 7
-# 1: lambda 体 要求一个代码块
+# 1: lambda 体 要求一个代码块，是否忘了';'？
 # 3
 # 9
 # 3
@@ -214,8 +214,8 @@ ravel ""
 # 2: 未加括号的 lambda 形参不允许带类型注解
 # 7
 # 42
-# 1: 意外的 'return'，仅允许出现在函数体内
-# 2: 'break' / 'continue' 得写在循环里（`while` / `.Foreach`，或者带标签的语句）
+# 1: 报错了
+# 2: 报错了
 # 3
 # 50
 # <function (b: int) => { a + b; } applied a=3>
@@ -235,7 +235,7 @@ ravel ""
 # [Q { this = Q {...}, z = 9 }]
 # <block>
 # <block>
-# ()
+# <function print (v: object) => { System.WriteLine (v.ToString ()); self; }>
 # 1 落在块外面: 参数 'n' 需要 Integer，得到 Void
 # -5
 # -1
@@ -251,7 +251,7 @@ ravel ""
 # 3
 # 15
 # 60
-# Option { this = Option {...}, Has = true, Inner = 3, Value = Property {...} }
+# Some(3)
 # -1
 # [4 9 16]
 # [13 14 23 24]

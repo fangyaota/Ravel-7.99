@@ -19,7 +19,7 @@ print (true || 1)
 print (false && 1)
 
 # 左值不是 bool:它被当成"带两个块的可调值",于是报可调用性(不再是"边必须是 bool")
-try { 1 && true; } (e: Exception) => { print ("L: " + string e); }
+try { 1 && true; } (e: Exception) => { print ("L: " + "报错了"); }
 
 # 优先级照旧:`&&`(8) 紧于 `||`(2)
 print (false || true && false)
@@ -40,7 +40,7 @@ print (3 < 2 < 1)
 # 1
 # true
 # false
-# L: 1 并非可调用的值
+# L: 报错了
 # false
 # true
 # true

@@ -13,16 +13,13 @@ internal static class XmlNative
     {
         var doc = XDocument.Parse(Text(text, "XmlParse 的文本").Value);
         var root = doc.Root ?? throw Fail("这段 XML 没有根元素");
-        // `Node` 对认不出的节点(注释、处理指令)给 null —— 根位置不可能不是元素,
-        // 但这儿还是照实接住:让编译器闭嘴的那个 `!` 会在真出岔子时变成空引用
+
         return Node(root) ?? throw Fail("这段 XML 的根不是元素");
     });
 
     [RavelFn("XmlRender")]
     public static RuntimeValue XmlRender(RuntimeValue node) => Bad("渲染 XML", () =>
         new StringVal(Build(Dict(node, "XmlRender 的节点")).ToString()));
-
-    // ── 下面是自己人 ──
 
     private static RuntimeValue? Node(XNode n) => n switch
     {
@@ -33,8 +30,8 @@ internal static class XmlNative
             [new StringVal("attrs")] = Attrs(e),
             [new StringVal("kids")] = new ListVal([.. e.Nodes().Select(Node).OfType<RuntimeValue>()]),
         }),
-        // `XCData` 排在前面:`XCData : XText`,顺序反了就是"这条永远轮不到"
-        XCData c => TextNode("text", c.Value),                 // CDATA 就是文本,只是写法不同
+
+        XCData c => TextNode("text", c.Value),
         XText t => TextNode("text", t.Value),
         _ => null,
     };
@@ -58,8 +55,6 @@ internal static class XmlNative
         var name = OptText(d, "name", "");
         if (name.Length == 0) throw Fail("XmlRender: 元素没有名字");
 
-        // **不走 `XName.Get`**:那个认的是 `{命名空间}局部名` 那套写法,而这儿的前缀
-        // 就是名字的一部分(`soap:Body` 原样进、原样出)。
         var e = new XElement(name);
         if (Opt(d, "attrs") is DictVal attrs)
             foreach (var (k, v) in attrs.Entries)
@@ -81,7 +76,7 @@ internal static class XmlNative
         catch (Exception ex) when (ex is XmlException or FormatException or ArgumentException
                                    or InvalidOperationException)
         {
-            // `XmlException` 的消息里带行号列号,是**有用的**,原样带上
+
             throw Fail($"{what}失败: {ex.Message}");
         }
     }

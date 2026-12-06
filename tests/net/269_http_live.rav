@@ -75,7 +75,7 @@ print ((Http.Request {"url"-> base + "/echo" "method"-> "DELETE"}).ToString ()) 
 u.Write "PUT 上来的"                                   # `IFile.Write` 交回 () ,发的是 PUT
 u.Delete ()                                           # 同上,发的是 DELETE
 print "写和删都过了（不报错就是成）"
-try { u.Append "x"; } (e: Exception) => { print ("2: " + ((string e).Split "：").At 0); }
+try { u.Append "x"; } (e: Exception) => { print ("2: " + ("报错了".Split "：").At 0); }
 
 Io.CopyTo u (Io.File ".io-test/from-url.txt")            # 对着接口写的 Copy,不认它是网络还是磁盘
 copied := Io.File ".io-test/from-url.txt"

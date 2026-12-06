@@ -6,7 +6,6 @@ internal sealed class ListMembers : ContainerMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(ListMembers), ObjectMembers.Set);
 
-    // dict 自己提供 `ContainsKey` / `ContainsValue`,不再有序列意义上的 `Contains`;list / set 仍要。
     [ClassMethod("Contains")]
     private static RuntimeValue Contains(RuntimeValue self, RuntimeValue arg)
         => new BoolVal(((ListVal)self).Elements.Contains(arg));
@@ -122,10 +121,6 @@ internal sealed class ListMembers : ContainerMembers
         ContainerFreeze.NeedMutable(self, "list.Sort");
         return BuiltinClasses.SortByKey(((ListVal)self).Elements, x => x);
     }
-
-    // ── 运算符:与 set 的 `Union` / `Except` 同一套意思,只是 list 有顺序、也留重复 ──
-    // `xs + ys` 拼起来(`Concat` 的运算符写法);`xs - ys` 去掉 ys 里出现过的元素。
-    // 两个都交回**新的 list**,原 list 不动。
 
     [ClassOp("+")]
     private static RuntimeValue ConcatOp(RuntimeValue a, RuntimeValue b)

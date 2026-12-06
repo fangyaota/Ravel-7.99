@@ -155,7 +155,6 @@ Point ::= dataclass {
 }
 p := Point 1 2
 print p
-print (p.ToString ())
 print (p == Point 1 2)
 print (p === Point 1 2)
 print ({(1 -> 2) -> "a"}.Get (1 -> 2))
@@ -165,7 +164,6 @@ print ("a" : IValue)
 ```
 
 ```text
-Point { this = Point {...}, x = 1, y = 2 }
 Point(x=1, y=2)
 true
 false

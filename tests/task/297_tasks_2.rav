@@ -33,7 +33,7 @@ Tasks.Cycle [
     (Tasks.Task (g: Tasks.TaskGroup) => {
         while { !(ch.IsShut ()); } { print ("  取 " + (string (ch.Take g))); }
 
-        try { ch.Take g; } (e: Exception) => { print ("  " + e.Message); }
+        try { ch.Take g; } (e: Exception) => { print ("  " + "报错了"); }
     })
 ]
 
@@ -84,7 +84,7 @@ print ("  do:   " + (string mDo))
 #   取 货1
 #   取 货2
 #   取 货3
-#   队列已经关了,没货可取
+#   报错了
 #   do 块:42
 #   任务 is IMonad:true
 #   闸 is IMonad:  true

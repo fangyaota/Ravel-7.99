@@ -50,7 +50,6 @@ public record BlockExecFrame(BlockExpr Block) : Frame
         return this;
     }
 
-    public bool Curried { get; init; }
 }
 
 public record ControlFrame(ControlKind Kind, RList<RuntimeValue> Args, RuntimeValue State) : Frame
@@ -75,7 +74,7 @@ internal static class ArgNames
         _ when t == typeof(DictVal) => " dict",
         _ when t == typeof(ObjectVal) => "对象",
         _ when t == typeof(BoolVal) => " bool",
-        _ when t == typeof(ClassVal) => "类",        // 比 FunctionVal 更具体,要排在它前面
+        _ when t == typeof(ClassVal) => "类",
         _ when t == typeof(FunctionVal) => "函数",
         _ => "值",
     };

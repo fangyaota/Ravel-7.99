@@ -1,106 +1,42 @@
-# 「是不是忘了调用?」—— 块里**不是最后一条**的语句,值求出来是个函数就在 stderr 上提醒一句。
+# 「是不是忘了调用?」只在**开了 --warn** 时提醒,而且只认一种形状:一条语句光写了个名字。
+# 运行期那趟问的是「这个值是不是半成品」,但半成品不报错、只交回一个还等实参的函数 ——
+# 值本身看不出来,所以从 2026-12 起只认 `IdentifierExpr`/`MemberAccess` 这一种。
 #
-# 分**两趟**,开关是同一个(命令行 `--warn`):
-#
-# * **编译期**(`Syntax/CompileWarnings.cs`)只认得出**一种** —— `if { c } { t }` 少给一块:
-#   那是**形状**("调用链头是 `if`、实参不足三个"),源码上就看得见,所以开跑之前就说,
-#   连没走到的分支也照报。下面 ①③ 两句都是它报的(**输出之前**,按源码次序)。
-# * **运行期**那一趟(下一条 `WarnIfForgotCall`)问的是"这个值是不是半成品",要**值** ——
-#   `assert 条件` / `Point 1` / 用户自己的函数都编不出来,只能跑起来再说。
-#   两边共用一份过账表,同一处不说两遍。
-#
-# 脚本里那句 `System.WarnForgotCall true` 只管**运行期**那条(它是跑到才生效的);
-# 要让这个文件自己开编译期那几条,写文件头 `#program --warn`。
-#
-# 顶上的 `# warn` 是给**测试运行器**看的标记:警告写的是 stderr,而用例比的是 stdout,
-# 不收进来一条也钉不住(见 GoldenTestRunner)。
+# 顶上的 `# warn` 是给**测试运行器**看的:`警告` 写的是 stderr,用例比的是 stdout,
+# 不收进来就断言不到(见 GoldenTestRunner)。
 # warn
 #program --warn
 System.WarnForgotCall true
 
-# ── 响的两大类 ──
+h := (x: object) => { print ("h " + (string x)); self; }
 
-# ① 半成品:调了,实参没给够。`true` / `false` 收两个块,这里只给了一块 —— 不报错,
-#    只交回一个"还等着第二个块"的函数,然后被当普通语句丢掉(那一块静默不跑)。
-#
-#    **这条 2026-10-07 从编译期挪到了运行期**:从前 `if` 是个三参库函数,
-#    "调用链头是 `if` 而实参不足三个"在**形状上**就看得见(`CompileWarnings` 里一条)。
-#    `if` 删了之后链头可能是任何东西,静态认不出来 —— 但那个坑没消失:
-#    值是个 `PartialBool`(构造时 `IsPartial = true`),而下面那条运行期警告判的正是它。
-f := () => {
-    print "before"
-    true { print "这一段静默不跑"; }
-    print "after"
-    0;
-}
-f ()
-
-# ② 光写了个函数名,压根没调用
+# ① 响:光写了个名字
 g := () => {
+    h
     print "g"
-    f
     0;
 }
 g ()
 
-# 同一句在循环里跑很多遍 —— 只提醒一次(刷屏的警告等于没有警告)
-h := () => {
-    i := 0
-    while { i < 3; } {
-        true { print "循环里也不跑"; }
-        i += 1
-    }
+# ② 不响:真调用、定义、赋值、比较
+h 1
+y := h
+print (y === h)
+
+# ③ 不响:半成品(少给实参,只交回一个等实参的函数)
+f := () => {
+    true { print "静默不跑"; }
     0;
 }
-h ()
+f ()
 
-# 别的半成品:内置的柯里化函数(assert 还缺那句消息)、构造器(还缺一个参数)
-Point ::= class { init = (x: int y: int) => { this; } }
-Point 1
-
-# ── 不响的几种:它们是这门语言的常态,不是错 ──
-
-Holder ::= class { f := (x: int) => { x; } }
-
-n := () => {
-    print (1 < 2)                   # bool 也是函数(可调用),但这不是"忘了调用"
-    v := (x: int) => { x; }         # 定义语句的值是 (),不是函数
-    v = (y: int) => { y; }           # 赋值语句交回赋进去的那个值 —— 事已经做了
-    b := Holder ()                  # 成员赋值同理(它在语法上是个 BinaryExpr)
-    b.f = (z: int) => { z; }
-    print (v 1)
-    assert (1 == 1) "这条是完整调用"
-    0;
-}
-n ()
-
-# 存起来的半成品是**故意的**,两条路都不响(`if { c } { t }` 当值 = 一个还等着
-# 否则那块的小函数);它在块的**最后一条**也一样不响 —— 最后一条的值就是块的值
-partials := (arg: int) => {
-    p := arg > 0 { "正"; }
-    p
-}
-print (typeof (partials 1))
+print "end"
 # --- expected ---
-# before
-# 警告: 函数 <function> 未被调用
-#   --> tests/diag/264_warn_forgot_call.rav:32:5
-#   32 |     true { print "这一段静默不跑"; }
+# 警告: 函数 <function (x: object) => { print ("h " + (string x)); self; }> 未被调用
+#   --> tests/diag/264_warn_forgot_call.rav:15:5
+#   15 |     h
 #      |     ^
-# after
 # g
-# 警告: 函数 <function () => { print "before"; true ({ print "这一段静默不跑"; }); print "after"; 0;… 未被调用
-#   --> tests/diag/264_warn_forgot_call.rav:41:5
-#   41 |     f
-#      |     ^
-# 警告: 函数 <function> 未被调用
-#   --> tests/diag/264_warn_forgot_call.rav:50:9
-#   50 |         true { print "循环里也不跑"; }
-#      |         ^
-# 警告: 函数 <function Point (y: int) => { this; } applied x=1> 未被调用
-#   --> tests/diag/264_warn_forgot_call.rav:59:1
-#   59 | Point 1
-#      | ^
+# h 1
 # true
-# 1
-# Function
+# end

@@ -48,7 +48,6 @@ internal static class ScopeMembers
     private static RuntimeValue Keys(RuntimeValue self)
         => new ListVal([.. ((ScopeVal)self).Inner.MemberNames.Select(n => (RuntimeValue)new StringVal(n))]);
 
-    // `Values ()` 与 `Keys ()` 一一对应:同一个名字序列,同一种包装。
     [ClassMethod("Values")]
     private static RuntimeValue Values(RuntimeValue self)
     {
@@ -61,8 +60,6 @@ internal static class ScopeMembers
     [ClassMethod("Count")]
     private static RuntimeValue Count(RuntimeValue self) => IntVal.Of(((ScopeVal)self).Inner.MemberNames.Count());
 
-    // `Variables ()` 与 `Keys ()` / `Count ()` 是**同一份名字**:不隐藏机制槽、不隐藏内建成员。
-    // 要"只列数据字段"是调用方的事(见 lib/dataclass.rav 的 fieldsNow)。
     [ClassMethod("Variables")]
     private static RuntimeValue Variables(RuntimeValue self)
     {
@@ -72,7 +69,6 @@ internal static class ScopeMembers
         return new DictVal(d);
     }
 
-    // 名字在 `MemberNames` 里的槽一律取得出来;取不到就是引擎内不一致,直接报出来别静默跳过。
     private static Variable PropertyOf(Scope scope, string name)
         => scope.LookupField(name) ?? throw new InvalidOperationException($"成员表列出了 '{name}',却查不到它的槽");
 

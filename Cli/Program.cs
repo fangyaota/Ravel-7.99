@@ -17,8 +17,8 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        Messages.FromEnvironment();            // RAVEL_LANG
-        args = TakeLang(args);                 // --lang <代号> / --lang=<代号>
+        Messages.FromEnvironment();
+        args = TakeLang(args);
 
         if (CheckHead(args) != 0) return 1;
 
@@ -29,15 +29,13 @@ internal static class Program
         app.Configure(config =>
         {
             config.SetApplicationName("ravel");
-            // 版本只写在 csproj 一处(`<Version>7.999</Version>`)。**不能用
-            // `UseAssemblyInformationalVersion ()`** —— 它交回的是带 SourceLink 那截
-            // commit 尾巴的 `7.999+e16bc9e…`,打出来没法看;`+` 后面那截切掉。
+
             config.SetApplicationVersion(
                 typeof(Program).Assembly
                     .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
                     ?.InformationalVersion?.Split('+')[0] ?? "?");
-            config.SetApplicationCulture(new CultureInfo("zh-CN"));   // 帮助文案钉死中文(默认跟系统语言)
-            config.Settings.StrictParsing = true;         // 不认识的开关要报错,别静默吞掉
+            config.SetApplicationCulture(new CultureInfo("zh-CN"));
+            config.Settings.StrictParsing = true;
             config.AddCommand<TestCommand>("test").WithDescription("跑 golden 用例(必须挑词,一次最多 20 个文件、每时段最多 20 条,时段随用量变长,全量已取消)")
                 .WithExample("test", "class")
                 .WithExample("test", "pattern")
@@ -52,7 +50,6 @@ internal static class Program
         return app.Run(head);
     }
 
-    // `--lang <代号>`:`i18n/<代号>.toml` 在可执行文件旁就切过去,找不到就留着中文。
     private static string[] TakeLang(string[] args)
     {
         var rest = new List<string>();
@@ -86,13 +83,13 @@ internal static class Program
         var i = 0;
         while (i < args.Length && args[i].StartsWith('-')) i++;
 
-        if (i >= args.Length) return (args, []);                   // 全是开关:没有脚本
+        if (i >= args.Length) return (args, []);
         if (args[i] is "test" or "strip" or "ast")
         {
             var leading = args[..i];
             return ([args[i], .. leading, .. args[(i + 1)..]], []);
         }
-        return (args[..(i + 1)], args[(i + 1)..]);                 // 前半含脚本名本身
+        return (args[..(i + 1)], args[(i + 1)..]);
     }
 
     internal static int RunRepl(CliSettings s)
@@ -107,8 +104,7 @@ internal static class Program
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // 不接的话 `ravel nosuchfile.rav` 会甩一坨 .NET 堆栈出来,
-            // 那是给开发者看的,不是给写 .rav 的人看的
+
             Console.WriteLine($"读不到文件 '{path}': {ex.Message}");
             return 1;
         }
@@ -121,16 +117,13 @@ internal static class Program
     {
         try
         {
-            // 开关在**建完之后**才拨:构造时就把 predefined 跑了,而那是库、不是用户代码 ——
-            // 提醒要说的是"你这几行",不该被库里的写法刷屏(`lib/` 里自己开另说)。
-            // 文件头那条 `#program --more-control-flow=true` 和命令行开关是**或**的关系
-            var flow = s.MoreControlFlow || Parser.DeclaresMoreControlFlow(source);   // 命令行开关只负责"强制开"
+
+            var flow = s.MoreControlFlow || Parser.DeclaresMoreControlFlow(source);
             new Interpreter(scriptArgs) { WarnForgotCall = s.Warn, MoreControlFlow = flow }
                 .Interpret(Parser.ParseSource(source, path, flow));
             return 0;
         }
-        // 运行时错误和语法错误渲染同一份报告(位置 + 源码行 + 插入符 + 调用栈),
-        // 所以用一条 when 收下来,不必写两遍一模一样的 catch
+
         catch (Exception ex) when (ex is RuntimeException or SyntaxException)
         {
             Console.WriteLine($"Error: {ErrorReport.Format(ex)}");
@@ -138,22 +131,16 @@ internal static class Program
         }
         catch (ExitException ex)
         {
-            // `exit ""` 是"什么都不说就结束",别打出一个空的 `Error:` 行
-            // (退出码也跟着这条线走:说了话就是出事,于是 `Test.Report ()` 那种
-            //  "跑完打一行汇总再抛出去"的脚本能让 CI 真的红掉)
+
             if (ex.Message.Length == 0) return 0;
             Console.WriteLine($"Error: {ex.Message}");
             return 1;
         }
         catch (Exception ex)
         {
-            // 走到这里说明解释器自己有 bug:该转成 RuntimeException/SyntaxException 的没转。
-            // **内层异常一并打出来**:TypeInitializationException 这类外面那层什么都不说
-            // (「静态构造函数抛了」),真正的缘由(少了哪个本机库、哪个文件)全在内层 ——
-            // 只看外层那句,等于什么都没说。
+
             Console.WriteLine($"!! 解释器内部错误 {ex.GetType().Name}: {ex.Message}{Inner(ex)}");
-            // 上面那句故意不带栈,免得刷屏;但解释器自己的 bug 只能靠栈才查得下去
-            // (递归到栈溢出这类尤其如此,消息里什么线索都没有)。要的时候开这个开关。
+
             if (Environment.GetEnvironmentVariable("RAVEL_TRACE") == "1") Console.WriteLine(ex.StackTrace);
             return 1;
         }

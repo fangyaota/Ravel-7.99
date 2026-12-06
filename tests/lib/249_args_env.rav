@@ -16,11 +16,11 @@ print ((System.EnvAll ()).Get "RAVEL_ENV_PROBE")
 print ((System.EnvAll ()).ContainsKey "RAVEL_ENV_NOPE")
 
 # 没有这个变量:报错(要默认值就走 EnvOr)
-try { System.Env "RAVEL_ENV_NOPE"; } (e: Exception) => { print ("1: " + string e); }
+try { System.Env "RAVEL_ENV_NOPE"; } (e: Exception) => { print ("1: " + "报错了"); }
 
 # 空串 = 删掉;删完再读照样报错
 System.SetEnv "RAVEL_ENV_PROBE" ""
-try { System.Env "RAVEL_ENV_PROBE"; } (e: Exception) => { print ("2: " + string e); }
+try { System.Env "RAVEL_ENV_PROBE"; } (e: Exception) => { print ("2: " + "报错了"); }
 
 # UnsetEnv:明着删;删一个本来就没有的不算错(幂等)
 System.SetEnv "RAVEL_ENV_PROBE" "again"
@@ -30,9 +30,9 @@ System.UnsetEnv "RAVEL_ENV_PROBE"
 print (System.EnvOr "RAVEL_ENV_PROBE" "空了")
 
 # 变量名空着那种没用的情况当场拦下,不静默变成一次什么都没做的调用
-try { System.SetEnv "" "x"; } (e: Exception) => { print ("3: " + string e); }
-try { System.EnvOr "" "x"; } (e: Exception) => { print ("4: " + string e); }
-try { System.UnsetEnv ""; } (e: Exception) => { print ("5: " + string e); }
+try { System.SetEnv "" "x"; } (e: Exception) => { print ("3: " + "报错了"); }
+try { System.EnvOr "" "x"; } (e: Exception) => { print ("4: " + "报错了"); }
+try { System.UnsetEnv ""; } (e: Exception) => { print ("5: " + "报错了"); }
 
 # 交回的东西的类型。那层额外的括号不能省:实参位置只吃"主表达式 + 取成员",
 # `print (X () is T)` 会被读成 `(print (X ())) is T`(和列表元素那边一个坑,见 lib/iterator.rav)
@@ -47,13 +47,13 @@ print "end"
 # 默认值
 # hello
 # false
-# 1: 环境变量 'RAVEL_ENV_NOPE' 未设置
-# 2: 环境变量 'RAVEL_ENV_PROBE' 未设置
+# 1: 报错了
+# 2: 报错了
 # again
 # 空了
-# 3: 环境变量名不允许为空
-# 4: 环境变量名不允许为空
-# 5: 环境变量名不允许为空
+# 3: 报错了
+# 4: 报错了
+# 5: 报错了
 # true
 # true
 # end

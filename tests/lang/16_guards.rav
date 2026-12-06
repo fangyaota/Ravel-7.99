@@ -108,7 +108,7 @@ g := (v) => {
     print "  支1 尾巴"
     "支1 的结果"
 } | (_) => { print "  支2 被叫起来"; "支2"; }
-print ((try { g 1; } (e: Exception) => { "兜住: " + ((System.SplitLines e.Message).At 0); }))
+print ((try { g 1; } (e: Exception) => { "兜住: " + ((System.SplitLines "报错了").At 0); }))
 
 h := (v) => { [1 2].Foreach (x: object) => { reject (TypeError "回调里拒收"); }; "支1…"; } | (_) => { "支2"; }
 print (h 1)

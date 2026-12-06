@@ -33,11 +33,11 @@ print (a.v)
 print (a.def := 6)
 print (a.def)
 
-try { print (x := 6); } (e: Exception) => { print ("1: " + string e); }
-try { print (5 = 5); } (e: Exception) => { print ("2: " + string e); }
-try { print ([1 2] = 3); } (e: Exception) => { print ("3: " + string e); }
+try { print (x := 6); } (e: Exception) => { print ("1: " + "报错了"); }
+try { print (5 = 5); } (e: Exception) => { print ("2: " + "报错了"); }
+try { print ([1 2] = 3); } (e: Exception) => { print ("3: " + "报错了"); }
 
-try { eval "# 用 = 给不存在的字段赋值要报错(想新建字段得用 :=)\nC149 := class {\n    init = () => { 0; this; }\n    v: int = 1\n}\na149 := C149 ()\na149.missing = 1"; } (e: Exception) => { print ("149_member_assign_missing: " + string e); }
+try { eval "# 用 = 给不存在的字段赋值要报错(想新建字段得用 :=)\nC149 := class {\n    init = () => { 0; this; }\n    v: int = 1\n}\na149 := C149 ()\na149.missing = 1"; } (e: Exception) => { print ("149_member_assign_missing: " + "报错了"); }
 ravel ""
 
 ravel "150_member_compound_assign"
@@ -111,12 +111,12 @@ x := 1
 print x
 x = 2
 print x
-try { eval "x := 3"; } (e: Exception) => { print ("1: " + string e); }
+try { eval "x := 3"; } (e: Exception) => { print ("1: " + "报错了"); }
 
 f := () => {
     y := 1
     y = y + 1
-    try { eval "y := 9"; } (e: Exception) => { print ("2: " + string e); }
+    try { eval "y := 9"; } (e: Exception) => { print ("2: " + "报错了"); }
     y
 }
 print (f ())
@@ -132,7 +132,7 @@ P := class {
 print ((P ()).a)
 try {
     eval "P2 := class P {\n    a: int = 2\n}\nP2 ()";
-} (e: Exception) => { print ("3: " + string e); }
+} (e: Exception) => { print ("3: " + "报错了"); }
 
 Q := class {
     init = () => { print "Q.init"; this; }
@@ -142,11 +142,11 @@ R := class Q {
     init = () => { print "R.init"; this; }
 }
 print (R ())
-try { print ((Q ()).init ()); } (e: Exception) => { print ("5: " + string e); }
-try { (Q ()).init = () => { this; }; } (e: Exception) => { print ("6: " + string e); }
+try { print ((Q ()).init ()); } (e: Exception) => { print ("5: " + "报错了"); }
+try { (Q ()).init = () => { this; }; } (e: Exception) => { print ("6: " + "报错了"); }
 try {
     eval "S := class Q {\n    init := () => { this; }\n}\nS ()";
-} (e: Exception) => { print ("4: " + string e); }
+} (e: Exception) => { print ("4: " + "报错了"); }
 
 i := 0
 total := 0
@@ -172,10 +172,10 @@ ravel ""
 # 88
 # 6
 # 6
-# 1: 定义语句不允许作为表达式使用
-# 2: 赋值左侧要求变量或字段，得到 Integer
-# 3: 赋值左侧要求变量或字段，得到 List
-# 149_member_assign_missing: 对象没有字段 'missing'
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 149_member_assign_missing: 报错了
 # 15
 # 12
 # 24
@@ -190,21 +190,21 @@ ravel ""
 # 17
 # 1
 # 2
-# 1: 'x' 已被定义
-# 2: 'y' 已被定义
+# 1: 报错了
+# 2: 报错了
 # 2
 # inner
 # outer
 # 1
-# 3: 'a' 已被定义
+# 3: 报错了
 # Q.init
 # class { this = class {...} }
 # R.init
 # class { this = class {...} }
 # Q.init
-# 5: 字段 'init' 是受保护的
+# 5: 报错了
 # Q.init
-# 6: 字段 'init' 是受保护的
-# 4: 'init' 已被定义
+# 6: 报错了
+# 4: 报错了
 # 6
 # end

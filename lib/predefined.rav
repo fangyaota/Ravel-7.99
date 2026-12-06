@@ -41,7 +41,7 @@ readonly Json := System.Json
 
 ReferencesPath: list = []
 
-readonly print := (v: object) => { System.WriteLine (v.ToString ()); }
+readonly print ::= (v: object) => { System.WriteLine (v.ToString ()); self; }
 readonly true := System.True
 readonly false := System.False
 readonly NaN := System.NaN

@@ -7,16 +7,6 @@ using System.Security.Cryptography.X509Certificates;
 using Ravel.Runtime;
 using static Ravel.Runtime.PluginKit;
 
-/// <summary>
-/// 证书那一格:本地起 HTTPS 要的那张自签证书(<c>HttpMakeCert</c>),以及
-/// <c>HttpListen</c> 读证书文件时用的 <see cref="LoadCert"/>。
-///
-/// 从 <c>ServerNative.cs</c> 里切出来的原因:签证书和"监听器怎么起、连接怎么收"没有共同的变化理由 ——
-/// 前者是 <c>System.Security.Cryptography</c> 那套 API(以及"证书过期/私钥找不到"这类错),
-/// 后者是并发与资源。混在一个文件里,改证书有效期得先翻过四百行网络代码。
-/// 它仍然挂在 <c>Native</c> 模块下(<see cref="RavelModule"/>),所以 Ravel 那边的名字
-/// <c>Native.HttpMakeCert</c> 不变。
-/// </summary>
 [RavelModule("Native")]
 internal static class TlsKit
 {
@@ -54,10 +44,6 @@ internal static class TlsKit
         return new StringVal(path);
     });
 
-    /// <summary>
-    /// 读一张现成的证书:要么 PEM(证书 + 私钥两个文件),要么 PKCS#12(单文件,可能带口令)。
-    /// 两条路都是"先读成 X509Certificate2 再挂到监听器上",所以收在一处。
-    /// </summary>
     internal static X509Certificate2 LoadCert(string cert, string key, string password)
     {
         if (!File.Exists(cert)) throw Fail($"找不到证书文件：{cert}", ErrorKind.Io);

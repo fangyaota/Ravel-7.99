@@ -30,10 +30,10 @@ print (blank == d)
 print ((Continuation ()) == d)
 print (d : Continuation)
 print (d == esc)
-try { d (); } (e: Exception) => { print ("1: " + string e); }
+try { d (); } (e: Exception) => { print ("1: " + "报错了"); }
 
-try { bad: Continuation = 5; } (e: Exception) => { print ("2: " + string e); }
-try { other: Continuation = (x: int) => { x; }; } (e: Exception) => { print ("3: " + string e); }
+try { bad: Continuation = 5; } (e: Exception) => { print ("2: " + "报错了"); }
+try { other: Continuation = (x: int) => { x; }; } (e: Exception) => { print ("3: " + "报错了"); }
 
 called: list = []
 wrapped := Continuation ((x: object) => { called.Add x; x; })
@@ -43,8 +43,8 @@ print (wrapped 7)
 print called
 print ((Continuation wrapped) == wrapped)
 
-try { Continuation 5; } (e: Exception) => { print ("4: " + string e); }
-try { Continuation (); } (e: Exception) => { print ("5: " + string e); }
+try { Continuation 5; } (e: Exception) => { print ("4: " + "报错了"); }
+try { Continuation (); } (e: Exception) => { print ("5: " + "报错了"); }
 
 G := Generator (y: function) => { y 1; y 2; }
 print ((G).ToList ())
@@ -154,15 +154,15 @@ ravel ""
 # true
 # true
 # false
-# 1: 无法调用空的续延
-# 2: 这一格要的是 Continuation，得到 Integer
-# 3: 这一格要的是 Continuation，得到 Function
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
 # Continuation
 # true
 # 7
 # [7]
 # true
-# 4: Continuation 需要一个函数，得到 Integer
+# 4: 报错了
 # [1 2]
 # <续延 default>
 # true

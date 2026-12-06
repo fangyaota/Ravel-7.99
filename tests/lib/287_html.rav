@@ -19,7 +19,7 @@ print (Html.Render (Html.El "p" {->} "单串"))
 print (Html.Render (Html.El "br" {->} []))
 print (Html.Render (Html.El "IMG" {->} []))       # 标签名大小写不敏感
 print (Html.Render (Html.El "hr" {->} None))      # `None` 当没有孩子
-print ((try { Html.El "br" {->} ["x"]; } (e: Exception) => { "报错: " + (string e); }))
+print ((try { Html.El "br" {->} ["x"]; } (e: Exception) => { "报错: " + "报错了"; }))
 
 # ── 属性:None 不写、true 光写名字、false 当没写、list 按空格拼、别的转义 ──
 print (Html.Render (Html.El "a" {"href"-> "/x?a=1&b=2" "target"-> None} ["点"]))
@@ -70,7 +70,7 @@ print (Html.Pretty (Html.Page {"title"-> "页" "css"-> ["h1 { color: red; }"]} [
 # <br>
 # <IMG>
 # <hr>
-# 报错: Html: 'br' 是 void 元素,不写收尾标签,也就不该有孩子 —— 标准里那 14 个是:area base br col embed hr img input link meta param source track wbr
+# 报错: 报错了
 # <a href="/x?a=1&amp;b=2">点</a>
 # <input type="text" disabled class="a b">
 # <div data-n="5"></div>

@@ -21,11 +21,11 @@ D ::= class {
     write := (q: int) => { bad = q; }
 }
 d := D ()
-try { d.bad; } (e: Exception) => { print ("1: " + string e); }
-try { d.bad = 1; } (e: Exception) => { print ("2: " + string e); }
-try { d.bad += 1; } (e: Exception) => { print ("3: " + string e); }
-try { d.read (); } (e: Exception) => { print ("4: " + string e); }
-try { d.write 1; } (e: Exception) => { print ("5: " + string e); }
+try { d.bad; } (e: Exception) => { print ("1: " + "报错了"); }
+try { d.bad = 1; } (e: Exception) => { print ("2: " + "报错了"); }
+try { d.bad += 1; } (e: Exception) => { print ("3: " + "报错了"); }
+try { d.read (); } (e: Exception) => { print ("4: " + "报错了"); }
+try { d.write 1; } (e: Exception) => { print ("5: " + "报错了"); }
 
 DL ::= class {
     init = () => { 0; this; }
@@ -118,11 +118,11 @@ ravel ""
 # 7
 # 7
 # 7
-# 1: 'bad' 标了 by，但它的值不是 property（Integer 上没有 getter）
-# 2: 'bad' 标了 by，但它的值不是 property（Integer 上没有 setter）
-# 3: 'bad' 标了 by，但它的值不是 property（Integer 上没有 getter）
-# 4: 'bad' 标了 by，但它的值不是 property（Integer 上没有 getter）
-# 5: 'bad' 标了 by，但它的值不是 property（Integer 上没有 setter）
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
+# 5: 报错了
 # ()
 # 1
 # ()

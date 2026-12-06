@@ -2,9 +2,6 @@ namespace Ravel.Runtime;
 
 internal static partial class BuiltinClasses
 {
-    // `DotNetObject` / `DotNetType` 的方法搬走了,见 `Runtime/Members/NetMembers.cs`
-    // (`DotNetObjectMembers` / `DotNetTypeMembers`);`Object.ToDot` 收进了
-    // `Runtime/Members/ObjectMembers.cs`(`ObjectMembers`)。这里不再注册任何实例成员。
 
     internal static DotNetVal V(RuntimeValue self) => (DotNetVal)self;
 

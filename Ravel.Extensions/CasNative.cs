@@ -7,9 +7,6 @@ using static Ravel.Runtime.PluginKit;
 [RavelModule("Cas")]
 internal static class CasNative
 {
-    // ============================================================
-    //  帮手(`CasExprClass` 那边共用 —— 所以是 internal)
-    // ============================================================
 
     internal static string Str(RuntimeValue v, string what) => Text(v, what).Value;
 
@@ -38,10 +35,6 @@ internal static class CasNative
         catch (Exception ex) { throw Fail($"Cas: {ex.Message}"); }
     }
 
-    // ============================================================
-    //  化简 / 变形
-    // ============================================================
-
     [RavelFn("Simplify")] public static RuntimeValue Simplify(RuntimeValue s)
         => Guard(() => Wrap(Get(s, "Simplify").Simplify()));
 
@@ -50,10 +43,6 @@ internal static class CasNative
 
     [RavelFn("Factor")] public static RuntimeValue Factor(RuntimeValue s)
         => Guard(() => Wrap(Get(s, "Factor").Factorize()));
-
-    // ============================================================
-    //  微积分
-    // ============================================================
 
     [RavelFn("Diff")] public static RuntimeValue Diff(RuntimeValue s, RuntimeValue v)
         => Guard(() => Wrap(Get(s, "Diff").Differentiate(Var(v, "Diff"))));
@@ -67,19 +56,11 @@ internal static class CasNative
     [RavelFn("Limit")] public static RuntimeValue Limit(RuntimeValue s, RuntimeValue v, RuntimeValue at)
         => Guard(() => Wrap(Get(s, "Limit").Limit(Var(v, "Limit"), Parse(at, "Limit"))));
 
-    // ============================================================
-    //  解方程 / 代入
-    // ============================================================
-
     [RavelFn("Solve")] public static RuntimeValue Solve(RuntimeValue s, RuntimeValue v)
         => Guard(() => Wrap(Get(s, "Solve").Solve(Var(v, "Solve"))));
 
     [RavelFn("Subst")] public static RuntimeValue Subst(RuntimeValue s, RuntimeValue v, RuntimeValue val)
         => Guard(() => Wrap(Get(s, "Subst").Substitute(Var(v, "Subst"), Parse(val, "Subst"))));
-
-    // ============================================================
-    //  出去:数值 / LaTeX
-    // ============================================================
 
     [RavelFn("Eval")] public static RuntimeValue Eval(RuntimeValue s)
         => Guard(() => new RealVal(Get(s, "Eval").EvalNumerical().RealPart.AsDouble()));

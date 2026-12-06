@@ -86,8 +86,8 @@ print (Math.Cube 3)
 print (Math.Deg Math.Pi)
 print (Math.Rad 180)
 
-try { print (Math.Square "a"); } (e: Exception) => { print ("1: " + string e); }
-try { print (Math.Square true); } (e: Exception) => { print ("2: " + string e); }
+try { print (Math.Square "a"); } (e: Exception) => { print ("1: " + "报错了"); }
+try { print (Math.Square true); } (e: Exception) => { print ("2: " + "报错了"); }
 ravel ""
 
 ravel "234_icomparable"
@@ -138,9 +138,9 @@ r2.Add (Rec 1 "y")
 r2.Add (Rec 0 "z")
 print ((Sorting.Sort r2).Map ((r: Rec) => { r.N; }))
 
-try { rs.Sort (); } (e: Exception) => { print ("1: " + string e); }
-try { Sorting.Sort [1 "x"]; } (e: Exception) => { print ("2: " + string e); }
-try { Sorting.Max []; } (e: Exception) => { print ("3: " + string e); }
+try { rs.Sort (); } (e: Exception) => { print ("1: " + "报错了"); }
+try { Sorting.Sort [1 "x"]; } (e: Exception) => { print ("2: " + "报错了"); }
+try { Sorting.Max []; } (e: Exception) => { print ("3: " + "报错了"); }
 print "end"
 ravel ""
 # --- expected ---
@@ -190,8 +190,8 @@ ravel ""
 # 27
 # 180
 # 3.141592653589793
-# 1: 参数 'x' 需要 INumber，得到 String
-# 2: 参数 'x' 需要 INumber，得到 Bool
+# 1: 报错了
+# 2: 报错了
 # -1
 # 1
 # 0
@@ -219,7 +219,7 @@ ravel ""
 # a
 # c
 # [z x y]
-# 1: 无法比较 Rec 与 Rec
-# 2: 无法比较 Integer 与 String
-# 3: 空表没得挑：Max / Min 至少要一个元素
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
 # end

@@ -56,15 +56,6 @@ internal static class SysFiles
         return VoidVal.Instance;
     });
 
-    // ── 交回句柄的孪生:同名 + `Task` 后缀 ──
-    //
-    // 同步那五条**一根毫毛没动**。这一族不阻塞,只交回一个 `Waitable` ——
-    // 任务里 `group.Await` 它,别的任务接着跑。底下和同步那条共用一句报错
-    // (`FsAsync` 和 `Fs` 判的是同一份 `IsFsFault`),所以失败文案一模一样。
-    //
-    // 收益说实话**比网络那条小**:本地文件通常快,重叠看不出来;真正有感觉的是
-    // 几百 MB 那种读写。加它是因为"每个会等的操作都该有个可等的入口"这条规矩。
-
     [Sys("ReadTextTask")]
     public static RuntimeValue ReadTextTask(RuntimeValue a) => new WaitableVal(FsAsync("读文件", async () =>
     {
@@ -156,8 +147,6 @@ internal static class SysFiles
         return new DictVal(entries);
     });
 
-    // ── 问一个路径的事 ──
-
     [Sys("PathSize")]
     public static RuntimeValue PathSize(RuntimeValue a) => Fs("看文件大小", () =>
     {
@@ -219,16 +208,13 @@ internal static class SysFiles
         {
             var parts = text.Split('\n');
             var last = parts.Length - 1;
-            while (last > 0 && parts[last].Length == 0) last--;      // 末尾的空行不产出
+            while (last > 0 && parts[last].Length == 0) last--;
             for (var i = 0; i <= last; i++)
                 lines.Add(new StringVal(parts[i].TrimEnd('\r')));
         }
 
         return new ListVal(lines);
     });
-
-    // ── 路径函数 ──
-    // 交给 .NET 的 Path(分隔符、盘符、`..` 这些自己写容易错)。
 
     [Sys("PathClean")]
     public static RuntimeValue PathClean(RuntimeValue a) => Fs("规整路径", () =>

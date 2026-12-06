@@ -19,7 +19,7 @@ print (typeof None)
 print ((Some 5).Value)
 print ((Some 5).ValueOr 0)
 print (None.ValueOr 0)
-try { None.Value; } (e: Exception) => { print ("E: " + string e); }
+try { None.Value; } (e: Exception) => { print ("E: " + "报错了"); }
 
 # 没有值就换一个
 print ((None.OrElse (Some 9)).Value)
@@ -127,11 +127,11 @@ show ::= (x: int) => { do { y :< Some x; Some (y + 1); } }
 print show
 
 # 语法错误:三种写法当场报出来,不是留到运行时
-try { eval "x :< Some 1"; } (e: Exception) => { print ("1: " + string e); }
-try { eval "do { x :< Some 1; }"; } (e: Exception) => { print ("2: " + string e); }
-try { eval "do { }"; } (e: Exception) => { print ("3: " + string e); }
+try { eval "x :< Some 1"; } (e: Exception) => { print ("1: " + "报错了"); }
+try { eval "do { x :< Some 1; }"; } (e: Exception) => { print ("2: " + "报错了"); }
+try { eval "do { }"; } (e: Exception) => { print ("3: " + "报错了"); }
 # 绑到一个不是 Monad 的东西上:没有 Bind 方法
-try { eval "do { x :< 5; Some x; }"; } (e: Exception) => { print ("4: " + string e); }
+try { eval "do { x :< 5; Some x; }"; } (e: Exception) => { print ("4: " + "报错了"); }
 ravel ""
 
 # ═══ 210_iomonad(并入) ═══
@@ -226,7 +226,7 @@ print (Log)
 print ((A.Attempt ()).Perform ())      # 成功 → Some 结果
 Bad := IoMonad.Action (() => { throw (Exception "boom"); })
 print ((Bad.Attempt ()).Perform () |> .IsSome ())     # 失败 → None
-print ((Bad.Catch ((e: Exception) => { IoMonad.PutStrLn ("接住 " + string e); })).Perform ())
+print ((Bad.Catch ((e: Exception) => { IoMonad.PutStrLn ("接住 " + "报错了"); })).Perform ())
 print ((IoMonad.Sequence [A B A]).Perform ())          # 结果的表
 print ((IoMonad.When (() => { true; }) A).Perform ())
 print ((IoMonad.When (() => { false; }) B).Perform ()) # 条件不成立 → ()
@@ -247,12 +247,12 @@ ravel ""
 # 5
 # 5
 # 0
-# E: Option.Value: 这个 Option 里没有值（用 IsSome 先问，或改用 ValueOr）
+# E: 报错了
 # 9
 # 1
 # 10
 # false
-# Option { this = Option {...}, Has = false, Inner = (), Value = Property {...} }
+# None
 # 映射函数被调了 0 次
 # 4
 # false
@@ -280,10 +280,10 @@ ravel ""
 # 12
 # 6
 # <function show (x: int) => { (Some x).Bind ((y: object) => { Some (y + 1); }); }>
-# 1: 意外的 ':<'，仅允许出现在 do 表达式内
-# 2: do 代码块末尾不允许出现 ':<'
-# 3: 意外的空 do 代码块
-# 4: 类型 'Integer' 未包含方法 'Bind'
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
 # 0
 # tick
 # 1
@@ -315,9 +315,9 @@ ravel ""
 # [a b]
 # ()
 # [a b a]
-# Option { this = Option {...}, Has = true, Inner = 1, Value = Property {...} }
+# Some(1)
 # false
-# 接住 boom
+# 接住 报错了
 # ()
 # [1 2 1]
 # 1

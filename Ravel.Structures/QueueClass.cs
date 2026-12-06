@@ -1,8 +1,5 @@
 namespace Ravel.Runtime;
 
-// 四件套(`IsEmpty` / `Count` / `ToList` / `Clear`)在基类 `StructureOps` 里 —— 五个结构各抄一份
-// 一模一样的"数一数 / 清空 / 拍成列表",抄的意义只有"改一处忘四处"(见 StructureOps.cs 顶上)。
-// 这个类只留 Queue **自己**的那几件:进出和看头。
 [RavelModule("Structures")]
 [RavelClass("Queue")]
 internal sealed class QueueClass : StructureOps

@@ -43,7 +43,6 @@ internal static class ZipNative
                 [new StringVal("isDir")] = new BoolVal(IsDir(e)),
             }));
 
-        // 按名字排:库那边要按这一层切树,顺序稳不稳定是另一回事,但先给稳的
         names.Sort((a, b) => string.CompareOrdinal(Name(a), Name(b)));
         return new ListVal(names);
     });
@@ -95,8 +94,6 @@ internal static class ZipNative
         if (Opened.Remove(Int(handle, "ZipClose 的句柄"), out var archive)) archive.Dispose();
         return Void;
     });
-
-    // ── 下面是自己人 ──
 
     private static ZipArchive Connection(RuntimeValue h, string what)
     {

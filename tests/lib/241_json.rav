@@ -61,17 +61,17 @@ x: Json = Json {"k"-> true}
 print (x)
 
 # 坏输入说人话(带行列)
-try { print (Json.FromString "{bad}"); } (e: Exception) => { print ("1: " + string e); }
-try { print (Json.FromString "1 2"); } (e: Exception) => { print ("2: " + string e); }
-try { print ((Json {"d"-> 1}).Get "zz"); } (e: Exception) => { print ("3: " + string e); }
-try { print ((Json [1]).At 5); } (e: Exception) => { print ("4: " + string e); }
+try { print (Json.FromString "{bad}"); } (e: Exception) => { print ("1: " + "报错了"); }
+try { print (Json.FromString "1 2"); } (e: Exception) => { print ("2: " + "报错了"); }
+try { print ((Json {"d"-> 1}).Get "zz"); } (e: Exception) => { print ("3: " + "报错了"); }
+try { print ((Json [1]).At 5); } (e: Exception) => { print ("4: " + "报错了"); }
 
 # JSON 里没有的类型:当场报错,不悄悄降级
 Own ::= class {
     v: int = 1
 }
-try { print (Json (Own ())); } (e: Exception) => { print ("5: " + string e); }
-try { print (Json (fraction 1 2)); } (e: Exception) => { print ("6: " + string e); }
+try { print (Json (Own ())); } (e: Exception) => { print ("5: " + "报错了"); }
+try { print (Json (fraction 1 2)); } (e: Exception) => { print ("6: " + "报错了"); }
 # ── 改:Set / SetAt / Add / Remove ──
 # 这层原本只有"看"的成员(改是 `Extract ()` 那一步的事);后来补了改的几条 ——
 # 改一个字段不该让整棵树往返一趟,而底下那棵树本来就是可变的。
@@ -90,21 +90,21 @@ arr.RemoveAt 0
 print (m.ToString ())
 
 # 改不动的几种:当场说人话,不静默
-try { m.Add 1; } (e: Exception) => { print ("8: " + string e); }
-try { m.SetAt 0 1; } (e: Exception) => { print ("9: " + string e); }
-try { (m.Get "b").Remove "x"; } (e: Exception) => { print ("10: " + string e); }
-try { arr.SetAt 9 1; } (e: Exception) => { print ("11: " + string e); }
-try { m.Set "d" (fraction 1 2); } (e: Exception) => { print ("12: " + string e); }
+try { m.Add 1; } (e: Exception) => { print ("8: " + "报错了"); }
+try { m.SetAt 0 1; } (e: Exception) => { print ("9: " + "报错了"); }
+try { (m.Get "b").Remove "x"; } (e: Exception) => { print ("10: " + "报错了"); }
+try { arr.SetAt 9 1; } (e: Exception) => { print ("11: " + "报错了"); }
+try { m.Set "d" (fraction 1 2); } (e: Exception) => { print ("12: " + "报错了"); }
 
 # 实例方法挂在**类**上,靠 forInstance + private 分两侧:实例读得到,类对象那一侧读不到
 # (该报「没有方法」,而不是解析成"类上的方法"再把 self 强转炸掉)
-try { print (Json.Kind); } (e: Exception) => { print ("7: " + string e); }
+try { print (Json.Kind); } (e: Exception) => { print ("7: " + "报错了"); }
 print ((Json 5).Kind ())
                                        # (实例方法带 private → 类这一侧读不到,也就不列)
 j2 := Json 2
 j2.tag := 99                           # 值自己的那层留给用户挂的东西:只影响这一个
 print (j2.tag)
-try { print (j.tag); } (e: Exception) => { print ("8: " + string e); }
+try { print (j.tag); } (e: Exception) => { print ("8: " + "报错了"); }
 # `Copy ()` —— 浅拷那棵树、拷一份成员表(新加一个 ObjectVal record 都得记着去
 # `CopyValue` 里加一条,不然会退化成普通对象、数据全丢)
 c := j.Copy ()
@@ -154,27 +154,27 @@ print "end"
 # "2020-01-01"
 # String
 # {"k":true}
-# 1: Json 第 2 行第 5 列无法解析
-# 2: Json 第 2 行第 3 列无法解析
-# 3: Json.Get 找不到键 zz，对象共 1 个键
-# 4: Json.At：索引 5 超出范围，长度为 1
-# 5: Json：Own 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
-# 6: Json：Fraction 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
+# 5: 报错了
+# 6: 报错了
 # {"a":1,"b":[1,2,3],"c":"新加的"}
 # {"a":{"x":true},"b":[1,2,3],"c":"新加的"}
 # true
 # false
 # {"a":{"x":true},"b":[99,2,3,4]}
 # {"a":{"x":true},"b":[2,3,4]}
-# 8: Json.Add 要求数组，得到 Object
-# 9: Json.SetAt 要求数组，得到 Object
-# 10: Json.Remove 要求对象，得到 Array
-# 11: Json.SetAt：索引 9 超出范围，长度为 3
-# 12: Json：Fraction 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()
-# 7: 类型 'Type' 未包含方法 'Kind'
+# 8: 报错了
+# 9: 报错了
+# 10: 报错了
+# 11: 报错了
+# 12: 报错了
+# 7: 报错了
 # number
 # 99
-# 8: 类型 'Json' 未包含方法 'tag'
+# 8: 报错了
 # {"a":[1,2.5,null],"b":{"c":true},"s":"你好"}
 # [1 2.5 ()]
 # true

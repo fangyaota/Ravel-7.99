@@ -1,7 +1,5 @@
 namespace Ravel.Runtime;
 
-// 四件套在基类 `StructureOps` 里(见那个文件顶上)。这个类只留堆**自己**的:
-// 构造、进、弹、看顶、问它是不是大顶堆 —— 以及 `Max`,那不是四件套之一。
 [RavelModule("Structures")]
 [RavelClass("Heap")]
 internal sealed class HeapClass : StructureOps
@@ -44,10 +42,6 @@ internal sealed class HeapClass : StructureOps
 
     [ClassMethod("Max")]
     public static RuntimeValue Max(RuntimeValue self) => new BoolVal(Val(self).Max);
-
-    // 原来这儿有一份**特例** `ToList`:复制一个堆、一个个弹出来、拼成列表(所以出来是有序的)。
-    // 现在那条路挪进了 `HeapVal` 的 `IStructureItems.Snapshot()` —— 基类的 `ToList` 拿到的就是
-    // 那个次序,输出逐字节不变,而"堆的 ToList 和别人的不一样"这件事不用再靠一个特例方法表达。
 
     private static HeapVal Val(RuntimeValue self) => StructureCast.Val<HeapVal>(self);
 }

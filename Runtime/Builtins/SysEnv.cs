@@ -31,15 +31,13 @@ internal static class SysEnv
     {
         var name = EnvName(a, "SetEnv");
         var value = As<StringVal>(b, "SetEnv 的值").Value;
-        // **空串 = 删掉**(和 `UnsetEnv` 同一件事,只是写法顺手)—— 见上面那段:
-        // 这是我们的约定,不靠运行时"收空串会删"那点脾气(net8 是,net10 不是)
+
         if (value.Length == 0)
         {
             Environment.SetEnvironmentVariable(name, null, EnvironmentVariableTarget.Process);
             return VoidVal.Instance;
         }
-        // 只动**本进程**那份(.NET 还能写用户级/机器级的 —— 那是装环境,不该由一句赋值顺手做掉)。
-        // 新起的子进程(`cmd` / `Io` 里那些)照常看得见。
+
         Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.Process);
         return VoidVal.Instance;
     });

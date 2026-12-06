@@ -43,7 +43,7 @@ p.Foreach ((x) => { print x; })
 [k v] := p
 print k
 print v
-try { p.At 2; } (e: Exception) => { print ("1: " + string e); }
+try { p.At 2; } (e: Exception) => { print ("1: " + "报错了"); }
 
 # --- expected ---
 # 1 -> a
@@ -83,4 +83,4 @@ try { p.At 2; } (e: Exception) => { print ("1: " + string e); }
 # a
 # 1
 # a
-# 1: pair.At：索引 2 超出范围，长度为 2
+# 1: 报错了

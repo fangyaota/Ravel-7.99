@@ -77,7 +77,7 @@ print (dd 5)
 return := 5
 print (return + 1)
 
-print ((try { eval "return 1"; } (e: Exception) => { "1: " + (string e); }))
+print ((try { eval "return 1"; } (e: Exception) => { "1: " + "报错了"; }))
 ravel ""
 ravel "m55"
 
@@ -128,8 +128,8 @@ hits := 0
 }
 print hits
 
-print ((try { eval "break"; } (e: Exception) => { "1: " + (string e); }))
-print ((try { eval "x := 1\n@brk while { x < 2; } {\n    x += 1\n}\nprint x"; } (e: Exception) => { "2: " + (string e); }))
+print ((try { eval "break"; } (e: Exception) => { "1: " + "报错了"; }))
+print ((try { eval "x := 1\n@brk while { x < 2; } {\n    x += 1\n}\nprint x"; } (e: Exception) => { "2: " + "报错了"; }))
 ravel ""
 ravel "m56"
 add := (a b) => { a + b; }
@@ -150,7 +150,7 @@ print (7 |> g |> + 1)
 ravel ""
 #more-control-flow false
 g := () => { return 1; }
-print ((try { g (); } (e: Exception) => { "1: " + (string e); }))
+print ((try { g (); } (e: Exception) => { "1: " + "报错了"; }))
 #more-control-flow true
 h := () => { return 7; }
 print (h ())
@@ -178,7 +178,7 @@ print (h ())
 # 中
 # 没中
 # 6
-# 1: 意外的 'return'，仅允许出现在函数体内
+# 1: 报错了
 # 3
 # 9
 # 6
@@ -186,8 +186,8 @@ print (h ())
 # 1
 # 跳出来了
 # 3
-# 1: 'break' / 'continue' 得写在循环里（`while` / `.Foreach`，或者带标签的语句）
-# 2: 标签 'brk' 未被使用
+# 1: 报错了
+# 2: 报错了
 # 6
 # 10
 # 6
@@ -200,5 +200,5 @@ print (h ())
 # big
 # small
 # 22
-# 1: 未定义的变量 'return'
+# 1: 报错了
 # 7

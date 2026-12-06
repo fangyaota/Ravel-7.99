@@ -63,8 +63,6 @@ internal static class SortedDictClass
     [ClassMethod("Values")]
     public static RuntimeValue Values(RuntimeValue self) => new ListVal([.. Val(self).Entries.Values]);
 
-    // 四件套里只有三件:`ToList` 没有做(字典的"列表"是键还是键值对没人定过,而 `Keys` / `Values`
-    // 已经在),所以这个类不继承 `StructureOps`,那三件留在自己这儿(本来也只有一份)。
     [ClassMethod("Count")]
     public static RuntimeValue Count(RuntimeValue self) => IntVal.Of(Val(self).Entries.Count);
 

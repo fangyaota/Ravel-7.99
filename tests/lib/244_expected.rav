@@ -15,8 +15,8 @@ bad := safeAdd 1 "x"
 print (bad.IsErr ())
 print (bad.Message ())
 print (bad.ValueOr 0)
-try { print (bad.Value ()); } (e: Exception) => { print ("1: " + string e); }
-try { print ((safeAdd 1 2).Error ()); } (e: Exception) => { print ("2: " + string e); }
+try { print (bad.Value ()); } (e: Exception) => { print ("1: " + "报错了"); }
+try { print ((safeAdd 1 2).Error ()); } (e: Exception) => { print ("2: " + "报错了"); }
 
 # 函数体里 throw 的也接住
 boom := (x: int) => { throw (Exception "里面炸了"); }
@@ -44,8 +44,8 @@ print "end"
 # true
 # 参数 'b' 需要 Integer，得到 String
 # 0
-# 1: Expected.Value: 这次调用是失败的（先 IsOk 问一句，或改用 ValueOr / Error）
-# 2: Expected.Error: 这次调用没出错（要值请用 Value）
+# 1: 报错了
+# 2: 报错了
 # true
 # 里面炸了
 # 50

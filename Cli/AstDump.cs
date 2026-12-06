@@ -15,19 +15,17 @@ internal static class AstDump
             return false;
         }
 
-        // 目录展开的规矩和 strip 共用一份(PathSet);这里只管排序,
-        // 输出顺序按原路径定,和入参顺序无关。
         if (!PathSet.TryCollectRelative(paths, out var files)) return false;
         files.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
 
         try { Console.OutputEncoding = new UTF8Encoding(false); }
-        catch (IOException) { /* 没有控制台,不管它 */ }
+        catch (IOException) {  }
         using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
 
         var sb = new StringBuilder();
         var failed = 0;
-        var broken = 0;    // 印出来再解析,树对不上
-        var skipped = 0;   // 含内置占位符,没法往返
+        var broken = 0;
+        var skipped = 0;
         foreach (var (file, rel) in files)
         {
             var title = "──── " + file.Replace('\\', '/') + " ────";
@@ -50,8 +48,7 @@ internal static class AstDump
                 if (wantSource)
                 {
                     var printed = AstPrinter.Program(program, verbatim: true);
-                    // 印出来的是**脱糖后**的代码:文件头声明别再脱一遍,否则 `__df…` 会被
-                    // 当用户代码再处理一遍(这文件得能原样跑,它现在是"引擎眼里的样子")。
+
                     text = Comment(title) + "\n" + NoLowerHeader + "\n" + printed + "\n";
                     try
                     {
@@ -95,7 +92,7 @@ internal static class AstDump
 
             var stem = Path.Combine(outDir, Path.ChangeExtension(rel, null)!);
             WriteFile(stem + ".ast.txt", error is not null ? title + "\n" + error + "\n" : dump!);
-            // 印成一个空壳反而像是"印出来了"
+
             if (text is not null) WriteFile(stem + ".src.rav", text);
         }
 
@@ -146,11 +143,9 @@ internal static class AstDump
         return sb.ToString();
     }
 
-    //  渲染
-
     private static void Render(StringBuilder sb, object node, int depth, bool positions, bool meta)
     {
-        // 合成的 `()`(空块留下的那句)印出来是 VoidLiteral,回读也是它 —— 自验按同一个节点算
+
         if (node is LiteralExpr { Value: VoidVal } synthesized)
         {
             Render(sb, new VoidLiteral { Line = synthesized.Line, Column = synthesized.Column },
@@ -158,7 +153,6 @@ internal static class AstDump
             return;
         }
 
-        // 洞的名字是解析时现编的(`_` / `_0` / `_3`):自验按同一个名字算
         if (node is IdentifierExpr { Name: var holeRef } && holeRef.StartsWith("_", StringComparison.Ordinal))
         {
             Indent(sb, depth).Append("IdentifierExpr").Append('\n');
@@ -166,8 +160,6 @@ internal static class AstDump
             return;
         }
 
-        // `f := _ * 2` 是洞的糖:印成 `_ * 2` 读回来又是一层 `(_0) => { _ * 2; }`,
-        // 自验按"洞的本体"算,不然每个用洞的地方都报对不上。
         if (node is LambdaExpr { Param: Parameter { Name: var holeName, Pattern: null },
                 Body: BlockExpr { Statements: [ExpressionStatement { Expr: var holeBody }] } }
             && holeName.StartsWith("_", StringComparison.Ordinal))
@@ -176,7 +168,6 @@ internal static class AstDump
             return;
         }
 
-        // 印成 a + b 的成员调用,自验按二元式算
         if (node is CallExpr { Function: MemberAccess mem, Argument: var arg }
             && OperatorSymbols.IsSymbol(mem.Member))
         {
@@ -189,7 +180,6 @@ internal static class AstDump
             return;
         }
 
-        // 洞印成 _N,回来是标识符,自验按等价算
         if (node is HoleExpr hole)
         {
             Indent(sb, depth).Append("IdentifierExpr").Append('\n');
@@ -204,12 +194,12 @@ internal static class AstDump
 
         foreach (var prop in Properties(node.GetType()))
         {
-            // 那份要的是"一个字段都不少"
+
             if (!meta && prop.Name is "Source" or "Sugar" or "Pattern" or "BareUnitArg"
-                or "Parenthesized") continue;   // 只影响链式摊平
-            // `Synthetic` 是脱糖留下的记号(注入的注解检查),印出来就是普通语句
+                or "Parenthesized") continue;
+
             if (!meta && prop.Name is "Synthetic") continue;
-            // `IgnoreType` 同理:它记的是"解析到这里时开关是什么",印出来只剩指令行
+
             if (!meta && prop.Name is "IgnoreType") continue;
             var value = prop.GetValue(node);
             if (value is null) continue;
@@ -261,9 +251,8 @@ internal static class AstDump
 
     private static readonly Dictionary<Type, PropertyInfo[]> Cache = [];
 
-    private static readonly HashSet<string> Derived = ["Suffix", "IsOperator", "Curried", "HasAttrs"];
+    private static readonly HashSet<string> Derived = ["Suffix", "IsOperator", "HasAttrs"];
 
-    // 预设类体里那几条 LiteralExpr 是 C# 造的回调(没有源码可还原);用户文件里只有 VoidVal
     private static bool HasEngineMadeLiteral(object node)
     {
         if (node is LiteralExpr le) return le.Value is not VoidVal;

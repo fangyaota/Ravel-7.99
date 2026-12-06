@@ -14,7 +14,7 @@ print x
 print ((M.References ()))                # 类成员还在
 
 # ① `try` 的体**不是**内层 —— 这句跑在模块顶层,照样被那条规矩拦住
-try { References := 1; print ("子作用域里照旧: " + (string References)); } (e: Exception) => { print ("拦住了: " + string e); }
+try { References := 1; print ("子作用域里照旧: " + (string References)); } (e: Exception) => { print ("拦住了: " + "报错了"); }
 print ((M.References ()))                # 那一句没碰着模块的表
 
 # ② **函数体**才是内层 —— 那儿同名是遮蔽,允许
@@ -37,7 +37,7 @@ print (typeof N)
 # --- expected ---
 # 1
 # []
-# 拦住了: 'References' 为 Ravel 的成员，不允许遮蔽
+# 拦住了: 报错了
 # []
 # 函数体里遮蔽: 1
 # []

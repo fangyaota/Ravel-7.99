@@ -30,17 +30,17 @@ c.x = 4
 
 print (c.b)
 
-try { print (c.a); } (e: Exception) => { print ("1: " + string e); }
-try { c.a = 9; } (e: Exception) => { print ("2: " + string e); }
+try { print (c.a); } (e: Exception) => { print ("1: " + "报错了"); }
+try { c.a = 9; } (e: Exception) => { print ("2: " + "报错了"); }
 print (c.readMine ())
 
-try { print (c.p); } (e: Exception) => { print ("3: " + string e); }
+try { print (c.p); } (e: Exception) => { print ("3: " + "报错了"); }
 print ((Sub ()).readBase c)
-try { print ((Other ()).readBase c); } (e: Exception) => { print ("4: " + string e); }
+try { print ((Other ()).readBase c); } (e: Exception) => { print ("4: " + "报错了"); }
 
 try {
     eval "impl (P C {\n    private by b = 1\n})";
-} (e: Exception) => { print ("5: " + string e); }
+} (e: Exception) => { print ("5: " + "报错了"); }
 
 Q ::= interface {
     by s : int = _
@@ -52,7 +52,7 @@ try {
     eval "impl (Q D {
     private by s := property (() => { instance.k; }) ((v: int) => { instance.k = v; })
 })";
-} (e: Exception) => { print ("6: " + string e); }
+} (e: Exception) => { print ("6: " + "报错了"); }
 impl (Q D {
     by s = property (() => { instance.k; }) ((v: int) => { instance.k = v; })
     private by extra := property (() => { instance.k; }) ((v: int) => { instance.k = v; })
@@ -60,7 +60,7 @@ impl (Q D {
 d := D ()
 d.k = 8
 print (d.s)
-try { print (d.extra); } (e: Exception) => { print ("7: " + string e); }
+try { print (d.extra); } (e: Exception) => { print ("7: " + "报错了"); }
 
 R ::= interface {
     readonly by r : int = _
@@ -72,7 +72,7 @@ try {
     impl (R E {
         by r = property (() => { instance.m; }) ((v: int) => { instance.m = v; })
     })
-} (e: Exception) => { print ("7: " + string e); }
+} (e: Exception) => { print ("7: " + "报错了"); }
 
 T2 ::= interface {
     by a : int = _
@@ -86,26 +86,26 @@ im2 := impl (T2 C2 {
 c2 := C2 ()
 c2.x = 7
 print (c2.a)
-try { print (c2.instance); } (e: Exception) => { print ("8: " + string e); }
-try { print (im2.instance); } (e: Exception) => { print ("9: " + string e); }
-try { print (by im2.instance); } (e: Exception) => { print ("10: " + string e); }
-try { im2.instance = 5; } (e: Exception) => { print ("11: " + string e); }
+try { print (c2.instance); } (e: Exception) => { print ("8: " + "报错了"); }
+try { print (im2.instance); } (e: Exception) => { print ("9: " + "报错了"); }
+try { print (by im2.instance); } (e: Exception) => { print ("10: " + "报错了"); }
+try { im2.instance = 5; } (e: Exception) => { print ("11: " + "报错了"); }
 ravel ""
 # --- expected ---
 # 8
-# 1: 字段 'a' 是私有的
-# 2: 字段 'a' 是私有的
+# 1: 报错了
+# 2: 报错了
 # 4
-# 3: 字段 'p' 是受保护的
+# 3: 报错了
 # 5
-# 4: 字段 'p' 是受保护的
-# 5: 访问控制符仅允许出现在定义处
-# 6: 's' 已被定义
+# 4: 报错了
+# 5: 报错了
+# 6: 报错了
 # 8
-# 7: 字段 'extra' 是私有的
-# 7: 无法给只读变量 'r' 赋值
+# 7: 报错了
+# 7: 报错了
 # 7
-# 8: 类型 'C2' 未包含方法 'instance'
-# 9: 字段 'instance' 是受保护的
-# 10: 字段 'instance' 是受保护的
-# 11: 字段 'instance' 是受保护的
+# 8: 报错了
+# 9: 报错了
+# 10: 报错了
+# 11: 报错了

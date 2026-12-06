@@ -2,7 +2,6 @@ namespace Ravel.Runtime;
 
 internal class GraphMethods
 {
-    // ── 构造 ──
 
     protected static GraphVal Make(string kind, bool directed, bool weighted, RuntimeValue arg)
     {
@@ -15,20 +14,15 @@ internal class GraphMethods
         => arg switch
         {
             VoidVal => [],
-            DictVal when options => [],                 // `Weighted {"directed": true}` —— 那是选项,不是顶点
+            DictVal when options => [],
             _ => Structure.Seed(arg, kind),
         };
-
-    // ── 固化 ──
-    // 三种图共用这一份(它们都从 GraphMethods 继承),所以挂在这儿。
 
     [ClassProperty("IsConst", ReadOnly = true)]
     public static RuntimeValue IsConstMember(RuntimeValue self) => new BoolVal(StructureFreeze.IsConst(self));
 
     [ClassMethod("!")]
     public static RuntimeValue Freeze(RuntimeValue self) => StructureFreeze.Bang(self);
-
-    // ── 顶点 ──
 
     [ClassMethod("AddVertex")]
     public static RuntimeValue AddVertex(RuntimeValue self, RuntimeValue v)
@@ -55,9 +49,6 @@ internal class GraphMethods
     [ClassMethod("Count")]
     public static RuntimeValue Count(RuntimeValue self) => IntVal.Of(Val(self).Order.Count);
 
-    // 四件套只取这两件:图没有 `IsEmpty` / `ToList` 的现成语义(顶点表已经有 `Vertices` 了),
-    // 凭空加就是新增公开成员而不是消除重复 —— 而这两种成员本来就没重复可消(三种图共用这一个
-    // `GraphMethods`)。所以这个类不继承 `StructureOps`。
     [ClassMethod("Clear")]
     public static RuntimeValue Clear(RuntimeValue self)
     {
@@ -67,8 +58,6 @@ internal class GraphMethods
         g.Adj.Clear();
         return PluginKit.Void;
     }
-
-    // ── 边 ──
 
     [ClassMethod("AddEdge")]
     public static RuntimeValue AddEdge(RuntimeValue self, RuntimeValue a, RuntimeValue b)
@@ -124,10 +113,6 @@ internal class GraphMethods
         return new ListVal(rows);
     }
 
-    // ── 邻居 / 度 ──
-
-    // 有向图里 `Neighbors` 是**出边**那头、`InNeighbors` 是入边那头;无向图两者同一条
-    // (邻接表两边各存一份,所以 `In` 直接给 `Out` 就是答案 —— 见 GraphVal.In)。
     [ClassMethod("Neighbors")]
     public static RuntimeValue Neighbors(RuntimeValue self, RuntimeValue v)
     {
@@ -157,8 +142,6 @@ internal class GraphMethods
         var g = Val(self);
         return IntVal.Of(g.In(g.Need(PluginKit.Key(v, "InDegree 的顶点"), "InDegree")).Count);
     }
-
-    // ── 走一遍 ──
 
     [ClassMethod("Bfs")]
     public static RuntimeValue Bfs(RuntimeValue self, RuntimeValue from)
@@ -193,7 +176,7 @@ internal class GraphMethods
             var v = stack.Pop();
             order.Add(v);
             var outs = g.Out(v);
-            for (var i = outs.Count - 1; i >= 0; i--)      // 倒着压 —— 弹出来的顺序就照加进来的先后
+            for (var i = outs.Count - 1; i >= 0; i--)
                 if (seen.Add(outs[i].To)) stack.Push(outs[i].To);
         }
         return new ListVal(order);
@@ -245,7 +228,7 @@ internal class GraphMethods
                 part.Add(v);
                 foreach (var e in g.Out(v))
                     if (seen.Add(e.To)) queue.Enqueue(e.To);
-                if (!g.Directed) continue;                  // 无向图两个方向是同一批,看一遍就够
+                if (!g.Directed) continue;
                 foreach (var e in g.In(v))
                     if (seen.Add(e.To)) queue.Enqueue(e.To);
             }
@@ -253,8 +236,6 @@ internal class GraphMethods
         }
         return new ListVal(parts);
     }
-
-    // ── 最短路 ──
 
     [ClassMethod("Path")]
     public static RuntimeValue Path(RuntimeValue self, RuntimeValue a, RuntimeValue b)
@@ -330,7 +311,7 @@ internal class GraphMethods
         pq.Enqueue(from, 0);
         while (pq.TryDequeue(out var v, out var d))
         {
-            if (d > dist[v]) continue;                     // 早先入队的那条,已经过期
+            if (d > dist[v]) continue;
             foreach (var e in g.Out(v))
             {
                 var nd = d + e.Weight;

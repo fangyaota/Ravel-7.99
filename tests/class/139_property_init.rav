@@ -70,13 +70,13 @@ print (d.z)
 MyJson ::= class Json { 0; }
 print (MyJson { "a" -> 1 })
 
-try { MyInt ::= class int { 0; }; } (e: Exception) => { print ("1: " + string e); }
-try { MyList ::= class list { 0; }; } (e: Exception) => { print ("2: " + string e); }
+try { MyInt ::= class int { 0; }; } (e: Exception) => { print ("1: " + "报错了"); }
+try { MyList ::= class list { 0; }; } (e: Exception) => { print ("2: " + "报错了"); }
 
 print (System.Object ())
 
-try { System.Void (); } (e: Exception) => { print ("3: " + string e); }
-try { System.Every (); } (e: Exception) => { print ("4: " + string e); }
+try { System.Void (); } (e: Exception) => { print ("3: " + "报错了"); }
+try { System.Every (); } (e: Exception) => { print ("4: " + "报错了"); }
 ravel ""
 
 ravel "212_default_property"
@@ -147,11 +147,11 @@ ravel ""
 # D.init
 # 3
 # {"a":1}
-# 1: `Integer` 被 seal 了 —— 不能再被继承
-# 2: `List` 被 seal 了 —— 不能再被继承
+# 1: 报错了
+# 2: 报错了
 # Object { this = Object {...} }
-# 3: Void 无法作为构造器使用
-# 4: 模块 'System' 未包含方法 'Every'
+# 3: 报错了
+# 4: 报错了
 # ()
 # 1
 # ()

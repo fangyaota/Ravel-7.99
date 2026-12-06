@@ -2,7 +2,6 @@ namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
-// 六个比较运算符在基类 `NumericOpsMembers` 里（四种数值类共用一份，见那个文件顶上的说明）。
 internal sealed class BigIntMembers : NumericOpsMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(BigIntMembers), ObjectMembers.Set);

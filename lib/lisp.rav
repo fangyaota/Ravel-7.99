@@ -1,0 +1,52 @@
+# Lisp 风格的名字：给列表配上 cons/car/cdr，再给一套谓词与序列函数的别名。
+#
+# 只是薄封装，不是另一套求值规则 —— Ravel 里没有符号类型，也没有宏，
+# 这里不假装有：isSymbol 直接交回 false，quote/define 一概不提供。
+#
+# 和 dataclass.rav / generic.rav 一样不写 `ravel`：名字直接进引入方的作用域，
+# 用的时候写 `cons`，不是 `Lisp.cons`。
+
+# ── 对 ──
+readonly cons := (head: object tail: list) => { [head] + tail; }
+readonly car := (xs: list) => { xs.First (); }
+readonly cdr := (xs: list) => { xs.Skip 1 |> .ToList (); }
+
+# ── 谓词 ──
+readonly isNull := (xs: list) => { xs.IsEmpty (); }
+readonly isList := (v: object) => { v : list; }
+readonly isPair := (v: object) => { (v : list) { !(v.IsEmpty ()); } { false; } }
+readonly isNumber := (v: object) => { v : int || v : real || v : bigint || v : fraction || v : bigfraction; }
+readonly isString := (v: object) => { v : string; }
+readonly isProcedure := (v: object) => { v : function; }
+readonly isSymbol := (v: object) => { false; }
+
+# ── 序列 ──
+readonly length := (xs: list) => { xs.Count (); }
+readonly append := (a: list b: list) => { a + b; }
+readonly reverse := (xs: list) => { xs.Reverse () |> .ToList (); }
+readonly nth := (xs: list i: int) => { xs.At i; }
+readonly member := (x: object xs: list) => { xs.Contains x; }
+readonly mapcar := (f: function xs: list) => { xs.Map f |> .ToList (); }
+readonly removeIf := (f: function xs: list) => { xs.Where ((x: object) => { !(f x); }) |> .ToList (); }
+readonly reduce := (f: function init: object xs: list) => { xs.Fold init f; }
+
+# `(apply f args)`：把一串实参一个个喂给柯里化的 f —— 等价于 `f a b c`
+readonly apply := (f: function args: list) => {
+    r := f
+    args.Foreach (a: object) => { r = r a; }
+    r
+}
+
+# ── 块 ──
+# `begin a b c end`：按顺序收实参，交回最后一个。
+# `end` 是一个独一无二的值，靠 `===`（按身份）认出来就收尾 —— 它写在实参位上，
+# 不是另一次调用；所以 `begin x end` 就是 x，`begin a b c end` 是 c。
+readonly end := object ()
+private step := (last: object) => (x: object) => {
+    (x === end) { last; } { step x; }
+}
+readonly begin := (first: object) => { step first; }
+
+# ── 输出 ──
+readonly display := (v: object) => { System.Write (v.ToString ()); }
+readonly newline := () => { System.WriteLine (""); }

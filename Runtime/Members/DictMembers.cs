@@ -6,7 +6,6 @@ internal sealed class DictMembers : ContainerMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(DictMembers), ObjectMembers.Set);
 
-    // `d[k]` 走这条；`d.Get k` 也落到这儿（lib/keys.rav 的 IDict）。
     [ClassMethod("At")]
     private static RuntimeValue At(RuntimeValue self, RuntimeValue arg)
     {
@@ -27,7 +26,6 @@ internal sealed class DictMembers : ContainerMembers
         });
     }
 
-    // `d.Add (Pair k v)` —— 按对儿写一格,和 `d.Contains (Pair k v)` 对称。
     [ClassMethod("Add")]
     private static RuntimeValue AddPair(RuntimeValue self, RuntimeValue arg)
     {
@@ -48,7 +46,6 @@ internal sealed class DictMembers : ContainerMembers
     [ClassMethod("Values")]
     private static RuntimeValue Values(RuntimeValue self) => new ListVal([.. ((DictVal)self).Entries.Values]);
 
-    // 摊成 [[键 值] …],和 ToDict 配对(序列口径也是它,见 `SequenceMembers.Pairs`)
     [ClassMethod("Entries")]
     private static RuntimeValue Entries(RuntimeValue self) => new ListVal([.. Pairs((DictVal)self)]);
 
@@ -59,9 +56,6 @@ internal sealed class DictMembers : ContainerMembers
         return new BoolVal(((DictVal)self).Entries.Remove(arg));
     }
 
-    // `d.Contains (Pair k v)` —— 表里有没有"这一对"。
-    // 从前是 `IEnumerable` 默认的那条(拿整条序列比元素),dict 上恒为 false,等于没有;
-    // 现在单列一条,参数就要一个 `Pair`(要查值就用 `ContainsValue`)。
     [ClassMethod("Contains")]
     private static RuntimeValue ContainsPair(RuntimeValue self, RuntimeValue arg)
     {
@@ -81,7 +75,7 @@ internal sealed class DictMembers : ContainerMembers
     {
         var d = (DictVal)self;
         return d.Entries.TryGetValue(arg, out var v)
-            ? FunctionVal.From(_ => v)        // 有:替代值收下但不用
+            ? FunctionVal.From(_ => v)
             : FunctionVal.From(fallback => fallback);
     }
 
@@ -92,11 +86,6 @@ internal sealed class DictMembers : ContainerMembers
         ((DictVal)self).Entries.Clear();
         return VoidVal.Instance;
     }
-
-    // ── 运算符:两张表的合并 / 按键删 ──
-    // `d + e` 合并,右边的键盖左边的(e 得是 dict —— 两个键值面才有得合);
-    // `d - e` 按右边的键删,右边是 dict 就取它的**键**,别的容器就把元素当键看。
-    // 两个都交回**新的 dict**,原 dict 不动。
 
     [ClassOp("+")]
     private static RuntimeValue MergeOp(RuntimeValue a, RuntimeValue b)

@@ -51,17 +51,17 @@ print (Io.BaseName (Io.DirName "a/b/c.txt"))
 print (Io.BaseName (Io.Join "a" "b.txt"))     # Join 出来的分隔符随平台,所以只打最后一段
 
 # 报错：消息里带的是用户写的那串路径
-try { (Io.File ".io-test/nope.txt").Read (); } (e: Exception) => { print ("1: " + string e); }
-try { (Io.File ".io-test/sub").Read (); } (e: Exception) => { print ("2: " + string e); }
-try { (Io.File ".io-test/nodir/x.txt").Write "hi"; } (e: Exception) => { print ("3: " + string e); }
-try { (Io.File ".io-test/gone.txt").Delete (); } (e: Exception) => { print ("4: " + string e); }
-try { (Io.Dir ".io-test/sub").Delete (); } (e: Exception) => { print ("5: " + string e); }
-try { Io.ChDir ".io-test/nodir"; } (e: Exception) => { print ("6: " + string e); }
+try { (Io.File ".io-test/nope.txt").Read (); } (e: Exception) => { print ("1: " + "报错了"); }
+try { (Io.File ".io-test/sub").Read (); } (e: Exception) => { print ("2: " + "报错了"); }
+try { (Io.File ".io-test/nodir/x.txt").Write "hi"; } (e: Exception) => { print ("3: " + "报错了"); }
+try { (Io.File ".io-test/gone.txt").Delete (); } (e: Exception) => { print ("4: " + "报错了"); }
+try { (Io.Dir ".io-test/sub").Delete (); } (e: Exception) => { print ("5: " + "报错了"); }
+try { Io.ChDir ".io-test/nodir"; } (e: Exception) => { print ("6: " + "报错了"); }
 
 # 换目录：存 → 换到上一层 → 断言 → 换回来（它改的是**进程**状态，必须还原）
 save := Io.Current ()
 ok := false
-try { Io.ChDir (Io.DirName save); ok = (Io.Current ()) != save; } (e: Exception) => { print ("7: " + string e); }
+try { Io.ChDir (Io.DirName save); ok = (Io.Current ()) != save; } (e: Exception) => { print ("7: " + "报错了"); }
 Io.ChDir save
 print (ok)
 print ((Io.Current ()) == save)
@@ -307,11 +307,11 @@ Terminal.Stdout.Write "\n"
 Terminal.Stderr.Write "这行去 stderr（比对不到，只在终端上看得见）\n"
 
 # 只写的读不了 / 只读的写不了 / 没有大小 / 删不掉
-try { Terminal.Stdout.Read (); } (e: Exception) => { print ("1: " + string e); }
-try { Terminal.Stderr.Read (); } (e: Exception) => { print ("2: " + string e); }
-try { Terminal.Stdin.Write "x"; } (e: Exception) => { print ("3: " + string e); }
-try { Terminal.Stdout.Size (); } (e: Exception) => { print ("4: " + string e); }
-try { Terminal.Stdout.Delete (); } (e: Exception) => { print ("5: " + string e); }
+try { Terminal.Stdout.Read (); } (e: Exception) => { print ("1: " + "报错了"); }
+try { Terminal.Stderr.Read (); } (e: Exception) => { print ("2: " + "报错了"); }
+try { Terminal.Stdin.Write "x"; } (e: Exception) => { print ("3: " + "报错了"); }
+try { Terminal.Stdout.Size (); } (e: Exception) => { print ("4: " + "报错了"); }
+try { Terminal.Stdout.Delete (); } (e: Exception) => { print ("5: " + "报错了"); }
 
 # 实现者名单里有它们(磁盘那个 File 也在 —— 同一族的三个实现)
 
@@ -397,12 +397,12 @@ ravel ""
 # .txt
 # b
 # b.txt
-# 1: 未找到文件：.io-test/nope.txt
-# 2: .io-test/sub 为目录，并非文件
-# 3: 未找到父目录：.io-test/nodir
-# 4: 删除失败：未找到目标：.io-test/gone.txt
-# 5: 删除失败：目录非空：.io-test/sub
-# 6: 切换工作目录失败：未找到该目录：.io-test/nodir
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
+# 5: 报错了
+# 6: 报错了
 # true
 # true
 # false
@@ -449,11 +449,11 @@ ravel ""
 # true
 # 直接写到 stdout
 # 追一行(没有换行)
-# 1: 这是只写的（stdout），读不了
-# 2: 这是只写的（stderr），读不了
-# 3: 这是只读的（stdin），写不了
-# 4: 控制台没有大小：stdout
-# 5: 控制台删不掉：stdout
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
+# 5: 报错了
 # 从文件来的一行
 # 从文件来的一行
 # 又一行

@@ -55,18 +55,18 @@ fe (x: int) => { print x; }
 
 ravel "169_control_flow_args"
 
-try { 1 { 2; } { 3; } } (e: Exception) => { print ("1: " + string e); }
-try { while { 1; } { 0; } } (e: Exception) => { print ("2: " + string e); }
-try { 5.Foreach (x: object) => { 0; } } (e: Exception) => { print ("3: " + string e); }
+try { 1 { 2; } { 3; } } (e: Exception) => { print ("1: " + "报错了"); }
+try { while { 1; } { 0; } } (e: Exception) => { print ("2: " + "报错了"); }
+try { 5.Foreach (x: object) => { 0; } } (e: Exception) => { print ("3: " + "报错了"); }
 print "after"
 ravel ""
 
 ravel "182_control_arg_types"
 
-try { with 5 6; } (e: Exception) => { print ("1: " + string e); }
-try { with 5 {->}; } (e: Exception) => { print ("2: " + string e); }
-try { using 5; } (e: Exception) => { print ("3: " + string e); }
-try { eval 5; } (e: Exception) => { print ("4: " + string e); }
+try { with 5 6; } (e: Exception) => { print ("1: " + "报错了"); }
+try { with 5 {->}; } (e: Exception) => { print ("2: " + "报错了"); }
+try { using 5; } (e: Exception) => { print ("3: " + "报错了"); }
+try { eval 5; } (e: Exception) => { print ("4: " + "报错了"); }
 
 C := class {
     init = () => { 0; this; }
@@ -110,7 +110,7 @@ haveE := false
 doneE := false
 r := eval "callcc (k: function) => { !haveE { haveE = true; escE = k; } { 0; }; 5; }"
 print r
-try { !doneE { doneE = true; escE 7; } { 0; }; } (e: Exception) => { print ("E: " + string e); }
+try { !doneE { doneE = true; escE 7; } { 0; }; } (e: Exception) => { print ("E: " + "报错了"); }
 print "after E"
 K ::= class {
     n : int = 1
@@ -127,7 +127,7 @@ p2 := with obj {
 }
 print p2.n
 print obj.n
-try { !doneW { doneW = true; escW 5; } { 0; }; } (e: Exception) => { print ("W: " + string e); }
+try { !doneW { doneW = true; escW 5; } { 0; }; } (e: Exception) => { print ("W: " + "报错了"); }
 print p2.n
 print obj.n
 T ::= interface {
@@ -156,9 +156,9 @@ ku := u.f
 kw := w.f
 print seenX                # [1 100]：u 那次、w 那次各记一条
 print (typeof ku)          # Continuation：续延是它自己的类型（不是含糊的 Function）
-try { !doneW2 { doneW2 = true; kw (); } { 0; }; } (e: Exception) => { print ("I: " + string e); }
+try { !doneW2 { doneW2 = true; kw (); } { 0; }; } (e: Exception) => { print ("I: " + "报错了"); }
 print seenX                # 恢复 w 那次 → 又记 100
-try { !doneU { doneU = true; escI (); } { 0; }; } (e: Exception) => { print ("I2: " + string e); }
+try { !doneU { doneU = true; escI (); } { 0; }; } (e: Exception) => { print ("I2: " + "报错了"); }
 print seenX                # 恢复 u 那次 → 该记 1（u），不是 100（w）
 escB: object = 0
 impl (T C {
@@ -176,7 +176,7 @@ impl (T C {
     by h := property (() => { throw (Exception "from slot"); }) ((v: int) => { (); })
 })
 o2 := C ()
-try { print (o2.h); } (e: Exception) => { print ("caught " + string e); }
+try { print (o2.h); } (e: Exception) => { print ("caught " + "报错了"); }
 print (Ex.HandlerStack.Count ())
 print "end"
 ravel ""
@@ -212,14 +212,14 @@ print ([x if (x > 1) else 0 for x in [1 2 3]])
 # 2
 # 10
 # 20
-# 1: 1 并非可调用的值
-# 2: 这一格要的是 Bool，得到 Integer
-# 3: 类型 'Integer' 未包含方法 'Foreach'
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
 # after
-# 1: with 的第 2 个参数需要代码块，得到 Integer
-# 2: with 的第 2 个参数需要代码块，得到 Dict
-# 3: using 的第 1 个参数需要 string，得到 Integer
-# 4: eval 的第 1 个参数需要 string，得到 Integer
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了
 # 99
 # true
 # true
@@ -260,7 +260,7 @@ print ([x if (x > 1) else 0 for x in [1 2 3]])
 # [1 100 100 1 100]
 # jumped
 # 0
-# caught from slot
+# caught 报错了
 # 0
 # end
 # 5

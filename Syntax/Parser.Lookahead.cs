@@ -4,11 +4,7 @@ using Ravel.Runtime;
 
 public partial class Parser
 {
-    // ========================================
-    //  前瞻判定
-    // ========================================
 
-    // 只看 token,不造节点;判错就在主函数里立刻回头
     private bool StartsParamGroup(int off)
         => TypeAt(off) is TokenType.LeftBracket or TokenType.LeftBrace;
 
@@ -16,7 +12,6 @@ public partial class Parser
         => Check(TokenType.Identifier) || StartsParamGroup(0) || IsLiteralStart()
         || Check(TokenType.LeftParen);
 
-    // 名字/字面量/模式括号/负号/..rest 都能起一格
     private bool StartsBindingAt(int off) => TypeAt(off) switch
     {
         TokenType.Identifier or TokenType.Number or TokenType.String
@@ -32,7 +27,7 @@ public partial class Parser
         {
             var save = _pos;
             var word = Peek().Lexeme;
-            _pos++;                       // 先吃,再看后面有没有绑定项
+            _pos++;
             SkipNewlines();
             if (!StartsBindingAt(0)) { _pos = save; break; }
             attrs.Add(word);
@@ -47,9 +42,9 @@ public partial class Parser
         {
             if (StartsParamGroup(off))
             {
-                // 模式参数算一项,后面不能跟注解
+
                 off = SkipBalanced(off);
-                if (off < 0) return false;               // 括号没闭上
+                if (off < 0) return false;
             }
             else if (TypeAt(off) == TokenType.Identifier)
             {
@@ -57,20 +52,20 @@ public partial class Parser
                 if (TypeAt(off) == TokenType.Colon)
                 {
                     off = SkipTypeAnnotation(off + 1);
-                    if (off < 0) return false;           // 类型读不动
+                    if (off < 0) return false;
                 }
             }
             else return false;
 
             if (TypeAt(off) == TokenType.RightParen) return TypeAt(off + 1) == TokenType.Arrow;
-            // 之后只可能是下一个参数
+
         }
     }
 
     private bool IsLambdaAfterParen()
     {
         var off = 0;
-        var depth = 1;      // 从 1 起:否则分组会认成参数表
+        var depth = 1;
         while (true)
         {
             var t = TypeAt(off);
@@ -88,7 +83,7 @@ public partial class Parser
             var depth = 0;
             while (true)
             {
-                if (TypeAt(off) == TokenType.EndOfFile) return -1;      // 括号没闭上
+                if (TypeAt(off) == TokenType.EndOfFile) return -1;
                 if (TypeAt(off) == TokenType.LeftParen) depth++;
                 else if (TypeAt(off) == TokenType.RightParen && --depth == 0) return off + 1;
                 off++;
@@ -101,8 +96,6 @@ public partial class Parser
         return off;
     }
 
-    // 与 ScanDepthZero 同一个骨架,但一路上要记三样状态(有没有 '->' / 换行 / 分号),收尾还要交回整块
-    // 的结论 —— 塞进去只会让两边都多出用不上的参数
     private (bool Arrow, bool Newline) ScanBraceBody()
     {
         int depth = 1;
@@ -121,8 +114,7 @@ public partial class Parser
                     break;
                 case TokenType.Newline:
                     newline = true;
-                    // 词法器把 `;` 也发成 Newline(lexeme 不同):顶层有语句分隔,
-                    // 这对比字典就是一段块 —— `{1 -> 1;}` 是"块,值是一对",不是字典。
+
                     if (depth == 1 && t.Lexeme == ";") statement = true;
                     break;
                 case TokenType.DictArrow when depth == 1:
@@ -140,7 +132,7 @@ public partial class Parser
         {
             case TokenType.Number or TokenType.String or TokenType.Char:
                 return TypeAt(off + 1) == TokenType.Arrow;
-            case TokenType.Minus:                                  // 负数字面量
+            case TokenType.Minus:
                 return TypeAt(off + 1) == TokenType.Number && TypeAt(off + 2) == TokenType.Arrow;
             case TokenType.Identifier:
                 return tokens[_pos + off].Lexeme is "true" or "false" && TypeAt(off + 1) == TokenType.Arrow;
@@ -154,7 +146,6 @@ public partial class Parser
         }
     }
 
-    // 取最左名字:按树会取到被调者
     private string? FirstIdentName(int from, int to)
     {
         for (var i = from; i < to && i < tokens.Count; i++)
@@ -183,7 +174,6 @@ public partial class Parser
         return false;
     }
 
-    // `(a b) .. c` 是区间,不是调用:从 `(` 本身起算,配对的 `)` 只把深度减回 0,后面的 `..` 仍看得见
     private bool HasDotDotAhead()
         => ScanDepthZero(_pos, static t => t.Type == TokenType.DotDot) >= 0;
 }

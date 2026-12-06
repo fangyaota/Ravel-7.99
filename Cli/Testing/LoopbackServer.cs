@@ -10,9 +10,9 @@ internal sealed class LoopbackServer : IDisposable
 
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _stop = new();
-    private int _flaky;          // `/flaky` 被敲过几次(前两次故意 500)
-    private int _live;           // 此刻握着几个 `/hold`
-    private int _peak;           // `/hold` 上见过的最大并发(`/stats` 报它,`/reset` 清零)
+    private int _flaky;
+    private int _live;
+    private int _peak;
 
     private static void InterlockedMax(ref int target, int value)
     {
@@ -37,7 +37,7 @@ internal sealed class LoopbackServer : IDisposable
     public void Dispose()
     {
         _stop.Cancel();
-        _listener.Stop();                        // AcceptTcpClient 会抛 SocketException,线程自己收摊
+        _listener.Stop();
         Environment.SetEnvironmentVariable(EnvName, null, EnvironmentVariableTarget.Process);
     }
 
@@ -52,10 +52,9 @@ internal sealed class LoopbackServer : IDisposable
             }
             catch (SocketException)
             {
-                return;                           // 停了
+                return;
             }
 
-            // 一个连接一条线程:用例里就那几下,不必搞连接池
             new Thread(() => Serve(client)) { IsBackground = true }.Start();
         }
     }
@@ -70,7 +69,7 @@ internal sealed class LoopbackServer : IDisposable
         }
         catch (Exception)
         {
-            // 客户端提前跑掉(超时那条用例就是)**是正常的** —— 这条连接扔了就行
+
         }
     }
 
@@ -87,7 +86,7 @@ internal sealed class LoopbackServer : IDisposable
                 Text(s, 200, "OK", """{"a":1,"b":[1,2],"s":"x"}""", "application/json");
                 break;
             case "/gbk":
-                // 老编码那条:字节是 GBK 的,头里明说了 charset —— `Text ()` 该按它解
+
                 Bytes(s, 200, "OK", Encoding.GetEncoding("gbk").GetBytes("中文网页"),
                       "text/html; charset=gbk");
                 break;
@@ -99,13 +98,10 @@ internal sealed class LoopbackServer : IDisposable
                 Text(s, 404, "Not Found", "nope", "text/plain; charset=utf-8");
                 break;
             case "/slow":
-                Thread.Sleep(1500);               // 比用例里给的 timeout 长
+                Thread.Sleep(1500);
                 Text(s, 200, "OK", "总算回来了", "text/plain; charset=utf-8");
                 break;
-            // 「同时有几个请求在这儿」—— 任务那条用例钉的就是它。
-            //
-            // **钉并发数、不钉墙钟**:墙上那点毫秒在慢机器上会飘,而"服务端同时握着几个
-            // 连接"是个整数,串行发就是 1、并发发就是 ≥2,钉得住。
+
             case "/hold":
             {
                 var now = Interlocked.Increment(ref _live);
@@ -123,21 +119,21 @@ internal sealed class LoopbackServer : IDisposable
                 Text(s, 200, "OK", "清了", "text/plain; charset=utf-8");
                 break;
             case "/big":
-                // 几百 KB:下载那条要它,`max` 封顶那条也要它
+
                 Bytes(s, 200, "OK", [.. Enumerable.Repeat((byte)'x', 300_000)], "application/octet-stream");
                 break;
             case "/flaky":
-                // 头两次 500、第三次才成 —— 重试那条用例看的就是这个
+
                 if (Interlocked.Increment(ref _flaky) <= 2) Text(s, 500, "Internal Server Error", "又坏了", "text/plain");
                 else Text(s, 200, "OK", "好了", "text/plain; charset=utf-8");
                 break;
             case "/echo":
-                // 把收到的东西原样吐回来(方法 / 正文 / 自定义头),用来验"发出去的是什么"
+
                 var echo = $"{method}|{Encoding.UTF8.GetString(body)}|{headers.GetValueOrDefault("x-test", "-")}";
                 Text(s, 200, "OK", echo, "text/plain; charset=utf-8");
                 break;
             case "/upload":
-                // POST 上来的是 multipart:把里面的文件名和总字节数报回去(不解析内容)
+
                 var raw = Encoding.UTF8.GetString(body);
                 Text(s, 200, "OK", $"name={FileOf(raw)} bytes={body.Length}", "text/plain; charset=utf-8");
                 break;
@@ -176,7 +172,7 @@ internal sealed class LoopbackServer : IDisposable
         var method = parts.Length > 0 ? parts[0] : "GET";
         var path = parts.Length > 1 ? parts[1] : "/";
         var q = path.IndexOf('?');
-        if (q >= 0) path = path[..q];             // 查询串不参与路由
+        if (q >= 0) path = path[..q];
 
         var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in lines.Skip(1))

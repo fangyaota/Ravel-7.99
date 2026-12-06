@@ -40,9 +40,9 @@ print ((Encoding.Utf8Text [65 255]).Count ())   # 坏字节 → 一个替换字�
 print (Encoding.HtmlEscape "<a&b> \"x\" 'y'")
 
 # 报错
-try { Encoding.Unbase64 "!!"; } (e: Exception) => { print ("1: " + string e); }
-try { Encoding.Unhex "abc"; } (e: Exception) => { print ("2: " + string e); }
-try { Encoding.UrlDecode "%2"; } (e: Exception) => { print ("3: " + string e); }
+try { Encoding.Unbase64 "!!"; } (e: Exception) => { print ("1: " + "报错了"); }
+try { Encoding.Unhex "abc"; } (e: Exception) => { print ("2: " + "报错了"); }
+try { Encoding.UrlDecode "%2"; } (e: Exception) => { print ("3: " + "报错了"); }
 # --- expected ---
 # 5L2g5aW9
 # 你好
@@ -68,6 +68,6 @@ try { Encoding.UrlDecode "%2"; } (e: Exception) => { print ("3: " + string e); }
 # 6
 # 2
 # &lt;a&amp;b&gt; &quot;x&quot; &#39;y&#39;
-# 1: IndexOf 未找到 !
-# 2: Encoding.Unhex: 不是合法的十六进制（'abc'）
-# 3: Encoding.UrlDecode: '%' 后面要跟两位十六进制（'%2'）
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了

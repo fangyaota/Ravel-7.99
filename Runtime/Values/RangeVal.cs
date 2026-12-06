@@ -14,8 +14,8 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
     {
         if (IsWhole())
             throw new RuntimeException(Messages.T("runtime.range.whole_has_no_first"), ErrorKind.Value);
-        if (!Ascending(out var up)) return (1, true);              // NaN:空
-        // 定得下来的那一头才是第一站:`[Inf..1]` 从 1 起(往上),`[-Inf..1]` 也从 1 起(往下)
+        if (!Ascending(out var up)) return (1, true);
+
         return Infinite(Start, out _)
             ? (Bound(End, EndClosed, goingUp: up), up)
             : (Bound(Start, StartClosed, goingUp: up), up);
@@ -23,17 +23,16 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
 
     public (BigInteger First, BigInteger Last, bool Up) Walk()
     {
-        if (!Ascending(out var up)) return (1, 0, true);   // NaN:空(下面 `Bound` 折不出来)
+        if (!Ascending(out var up)) return (1, 0, true);
         var first = Head().First;
-        // 终点那一头:升序取"不大于它的最大整数"、降序取"不小于它的最小整数"(和起点那半相反);
-        // 开的那端由 `Bound` 顺着方向往里挪一格。
+
         return (first, Bound(End, EndClosed, goingUp: !up), up);
     }
 
     public bool IsEmpty()
     {
-        if (IsWhole()) return false;                // 整条数轴,不空
-        if (!Ascending(out _)) return true;         // NaN
+        if (IsWhole()) return false;
+        if (!Ascending(out _)) return true;
         if (!IsBounded()) return false;
         var (first, last, up) = Walk();
         return up ? first > last : first < last;
@@ -65,7 +64,7 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
     public bool Wide()
     {
         if (Start is BigIntVal || End is BigIntVal) return true;
-        if (IsWhole()) return true;                  // 连起手那一头都没有 —— 别去问 `Head`
+        if (IsWhole()) return true;
         var (first, _) = Head();
         if (first < int.MinValue || first > int.MaxValue) return true;
         if (!IsBounded()) return false;
@@ -77,13 +76,11 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
 
     public bool CoversValue(RuntimeValue v)
     {
-        if (!BuiltinClasses.TryAsDouble(v, out _)) return false;     // 不是数,一律不盖(只要那个"是不是数")
+        if (!BuiltinClasses.TryAsDouble(v, out _)) return false;
         var dStart = BuiltinClasses.CompareNumeric(v, Start, "<");
         var dEnd = BuiltinClasses.CompareNumeric(v, End, "<");
-        if (dStart is null || dEnd is null) return false;            // NaN 掺和:谁都盖不住
+        if (dStart is null || dEnd is null) return false;
 
-        // 方向对这个问法没意义:谁小谁是下端,开闭跟着各自那一端走
-        // (和**精确**那条路一个口径 —— `bigint` 端点上也不许被抹平)
         var asc = BuiltinClasses.CompareNumeric(Start, End, "<") is not > 0;
         var (lo, hi) = asc ? (dStart.Value, dEnd.Value) : (dEnd.Value, dStart.Value);
         var (loOpen, hiOpen) = asc ? (!StartClosed, !EndClosed) : (!EndClosed, !StartClosed);
@@ -93,10 +90,10 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
     public bool ContainsValue(RuntimeValue v)
     {
         if (!AsInteger(v, out var n)) return false;
-        if (IsWhole()) return true;                                  // 整条数轴:是个整数就在里头
-        if (!Ascending(out var up)) return false;                    // NaN:空
+        if (IsWhole()) return true;
+        if (!Ascending(out var up)) return false;
         var (first, _) = Head();
-        // 无界:整条都在起手那一站的**一边**(往上就只管不小于它、往下只管不大于它)
+
         if (!IsBounded()) return up ? n >= first : n <= first;
         var (_, last, _) = Walk();
         var lo = BigInteger.Min(first, last);
@@ -107,18 +104,12 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
     public override string ToString()
         => (StartClosed ? "[" : "(") + Start + ".." + End + (EndClosed ? "]" : ")");
 
-    // ============================================================
-    //  端点 → 界
-    // ============================================================
-
     private bool Ascending(out bool up)
     {
         up = true;
         if (Infinite(Start, out var s)) { up = s > 0; return true; }
         if (Infinite(End, out var e)) { up = e > 0; return true; }
 
-        // 精确那一族不经过 double(`bigint` 端点 2^53 以上会被抹平 —— 见 `CompareNumeric`);
-        // NaN 给 null,当空。端点一定是数(`StepRange` 那头验过),所以这里不报类型错。
         var c = BuiltinClasses.CompareNumeric(Start, End, "<");
         if (c is null) return false;
         up = c <= 0;
@@ -184,9 +175,9 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
         if (den.IsZero) throw new RuntimeException(Messages.T("runtime.range.fraction_zero_denominator"), ErrorKind.ZeroDivision);
 
         var q = BigInteger.DivRem(num, den, out var r);
-        if (r.IsZero) return q;                             // 本来就整
-        if (r.Sign > 0) return goingUp ? q + 1 : q;         // 正余数:往上取整要进一
-        return goingUp ? q : q - 1;                         // 负余数(刚才往零截断过):往下取整要退一
+        if (r.IsZero) return q;
+        if (r.Sign > 0) return goingUp ? q + 1 : q;
+        return goingUp ? q : q - 1;
     }
 
     private static bool AsInteger(RuntimeValue v, out BigInteger n)

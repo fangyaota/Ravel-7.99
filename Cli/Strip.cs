@@ -13,15 +13,12 @@ internal static class Strip
             return false;
         }
 
-        // 目录展开的规矩和 ast 共用一份(PathSet):目录递归收 *.rav、文件直取、
-        // 有一个找不到就报一句并放弃。
         if (!PathSet.TryCollect(paths, out var files)) return false;
 
         long removed = 0;
         foreach (var file in files)
         {
-            // BOM 和换行都按原样还回去:这是往别人的文件里写字(.NET 默认写 UTF-8 **不带** BOM,
-            // 而仓库里有一部分 `.rav` 是带 BOM 的),读进来什么编码、写出去还是什么编码。
+
             var raw = File.ReadAllBytes(file);
             var hasBom = raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF;
             var source = File.ReadAllText(file);
@@ -33,7 +30,7 @@ internal static class Strip
             }
             catch (Exception ex) when (ex is InvalidOperationException or SyntaxException)
             {
-                // 语法错也可能是"这个文件本来就写坏了" —— 两种都报出来,别把人往 strip 上引
+
                 Console.WriteLine($"剥不了 {file}: {ex.Message}");
                 return false;
             }

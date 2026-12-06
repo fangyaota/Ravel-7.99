@@ -3,11 +3,9 @@ namespace Ravel;
 using System.Linq;
 using Ravel.Runtime;
 
-// 定义 — `=` / `:=` 那几形，连同槽与赋值
 public partial class Parser
 {
-    // `:` / `===` / `!==` / `->` 这些**钉住的**成员,写法上和别的运算符一样(交给 `:=` / `=`
-    // 去定义),由 `Attr.NoShadow` 在运行期拦 —— 解析期不再为某个符号单开一条 if。
+
     private Statement ParseOperatorDefinition()
     {
         var sym = Peek();
@@ -21,7 +19,7 @@ public partial class Parser
 
     private Expression ParseTypeAnnotation()
     {
-        if (Check(TokenType.LeftParen)) return ParsePrimary();   // (任意表达式)
+        if (Check(TokenType.LeftParen)) return ParsePrimary();
 
         var t = Consume(TokenType.Identifier, "注解需要一个类型名，或者括号里的表达式");
         Expression e = new IdentifierExpr(t.Lexeme) { Line = t.Line, Column = t.Column };
@@ -34,7 +32,6 @@ public partial class Parser
         return e;
     }
 
-    // 槽里填的是属性那一格，所以给一对空 getter/setter
     private static CallExpr EmptyProperty(Expression at)
         => new CallExpr(
                new IdentifierExpr("property") { Line = at.Line, Column = at.Column },
@@ -69,10 +66,10 @@ public partial class Parser
             var n = Consume(TokenType.Identifier, "需要变量名");
             return (n.Lexeme, n.Line, n.Column);
         }
-        // 修饰符本身当名字（`readonly := …`）
+
         if (attrs is { Count: > 0 })
             return (attrs[0], Previous().Line, Previous().Column);
-        // 到不了:attrs 为空时上面第二句就返回了,进这里时必有一格能当名字。
+
         throw new InvalidOperationException("引擎内部:定义处既没有标识符、也没有可以当名字的修饰符");
     }
 
@@ -92,7 +89,7 @@ public partial class Parser
             RequireAfterTypeAnnotation();
             return (type, false);
         }
-        // 到不了:调用点先按 IsDefinitionOp 四个符号验过,四支必有一支命中。
+
         throw new InvalidOperationException("引擎内部:定义符既不是 '::=' '::' ':=' ':' 也不是类型注解");
     }
 
@@ -107,10 +104,10 @@ public partial class Parser
         _holeCount = 0;
         var value = ParseExpression();
         SkipNewlines();
-        // 定义处的 '_' 在 by 那格是 property ()
+
         if (value is HoleExpr && attrs?.Contains(Attr.By) == true)
             value = EmptyProperty(value);
-        // 带注解的 `x: T = _` 交给 lowering
+
         var bare = value is HoleExpr && typeAnnotation != null && attrs?.Contains(Attr.By) != true;
         if (!bare && HasHoles(value)) value = DesugarHoles(value);
         SkipNewlines();
@@ -119,7 +116,7 @@ public partial class Parser
 
     private bool IsSlotAssignStart()
     {
-        // 运算符也能当槽名
+
         if (IsOperatorToken(Peek().Type) && _pos + 1 < tokens.Count)
             return tokens[_pos + 1].Type is TokenType.Equal or TokenType.ColonEqual;
 
@@ -132,7 +129,7 @@ public partial class Parser
 
     private Statement ParseSlotAssign()
     {
-        // 运算符当成员名时不能走 ParsePrimary
+
         Expression path;
         if (IsOperatorToken(Peek().Type))
         {
@@ -149,7 +146,7 @@ public partial class Parser
         _holeCount = 0;
         var value = ParseExpression();
         SkipNewlines();
-        // 槽里填的是属性那一格
+
         if (value is HoleExpr) value = EmptyProperty(value);
         if (HasHoles(value)) value = DesugarHoles(value);
         return new SlotAssign(path, value, define) { Line = path.Line, Column = path.Column };

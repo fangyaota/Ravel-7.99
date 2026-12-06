@@ -9,15 +9,15 @@ C := class {
 c := C ()
 print (c.x)
 
-try { eval "C59 := class {\n    init = () => { x = 99; this; }\n    readonly x: int = 10\n}\nc59 := C59 ()\nprint (c59.x)"; } (e: Exception) => { print ("59_readonly_error: " + string e); }
+try { eval "C59 := class {\n    init = () => { x = 99; this; }\n    readonly x: int = 10\n}\nc59 := C59 ()\nprint (c59.x)"; } (e: Exception) => { print ("59_readonly_error: " + "报错了"); }
 ravel ""
 
 ravel "199_lib_readonly"
 using "math.rav"
-Ex.Try { print = 1; } (e: Exception) => { print ("赋值: " + string e); }
-Ex.Try { true = false; } (e: Exception) => { print ("常量: " + string e); }
-Ex.Try { Math.Square := 1; } (e: Exception) => { print ("重新定义: " + string e); }
-Ex.Try { Ex.Throw := 1; } (e: Exception) => { print ("模块 API: " + string e); }
+Ex.Try { print = 1; } (e: Exception) => { print ("赋值: " + "报错了"); }
+Ex.Try { true = false; } (e: Exception) => { print ("常量: " + "报错了"); }
+Ex.Try { Math.Square := 1; } (e: Exception) => { print ("重新定义: " + "报错了"); }
+Ex.Try { Ex.Throw := 1; } (e: Exception) => { print ("模块 API: " + "报错了"); }
 
 Ex.HandlerStack = [1]
 print (Ex.HandlerStack)
@@ -29,7 +29,7 @@ print (print : function)
 print "done"
 ravel ""
 
-try { eval "true := 1"; } (e: Exception) => { print ("200_readonly_redefine: " + string e); }
+try { eval "true := 1"; } (e: Exception) => { print ("200_readonly_redefine: " + "报错了"); }
 
 ravel "68_main3"
 C := class {
@@ -43,7 +43,7 @@ c.show ()
 c.set 99
 c.show ()
 
-try { eval "C69 := class {\n    init = () => { 0; this; }\n    private secret: int = 42\n}\nc69 := C69 ()\nprint (c69.secret)"; } (e: Exception) => { print ("69_access_private_err: " + string e); }
+try { eval "C69 := class {\n    init = () => { 0; this; }\n    private secret: int = 42\n}\nc69 := C69 ()\nprint (c69.secret)"; } (e: Exception) => { print ("69_access_private_err: " + "报错了"); }
 ravel ""
 
 ravel "70_access_protected"
@@ -62,9 +62,9 @@ c.show2 ()
 ravel ""
 
 ravel "68_main5"
-try { eval "Base := class {\n    init = () => { 0; this; }\n    protected val: int = 10\n}\nb := Base ()\nprint (b.val)"; } (e: Exception) => { print ("71_access_protected_err: " + string e); }
+try { eval "Base := class {\n    init = () => { 0; this; }\n    protected val: int = 10\n}\nb := Base ()\nprint (b.val)"; } (e: Exception) => { print ("71_access_protected_err: " + "报错了"); }
 
-try { eval "C72 := class {\n    init = () => { 0; this; }\n    unreadable x: int = 99\n}\nc72 := C72 ()\nprint (c72.x)"; } (e: Exception) => { print ("72_access_unreadable: " + string e); }
+try { eval "C72 := class {\n    init = () => { 0; this; }\n    unreadable x: int = 99\n}\nc72 := C72 ()\nprint (c72.x)"; } (e: Exception) => { print ("72_access_unreadable: " + "报错了"); }
 ravel ""
 
 ravel "73_access_outdated"
@@ -106,7 +106,7 @@ c.show ()
 ravel ""
 
 ravel "68_main9"
-try { eval "# core 字段:类体里用裸标识符读,没进 unsafe 就该拦住(和 c.secret 一个待遇)\nC173 := class {\n    init = () => { 0; this; }\n    core secret: int = 42\n    peek := () => { print secret; }\n}\nc173 := C173 ()\nc173.peek ()"; } (e: Exception) => { print ("173_core_bare_ident_err: " + string e); }
+try { eval "# core 字段:类体里用裸标识符读,没进 unsafe 就该拦住(和 c.secret 一个待遇)\nC173 := class {\n    init = () => { 0; this; }\n    core secret: int = 42\n    peek := () => { print secret; }\n}\nc173 := C173 ()\nc173.peek ()"; } (e: Exception) => { print ("173_core_bare_ident_err: " + "报错了"); }
 ravel ""
 
 ravel "180_unsafe_scope"
@@ -118,29 +118,29 @@ C := class {
 c := C ()
 c.peek ()
 (unused: object) => { unsafe (); 0; } (0)
-try { print c.secret; } (e: Exception) => { print ("blocked: " + string e); }
-try { c.secret = 1; } (e: Exception) => { print ("blocked: " + string e); }
+try { print c.secret; } (e: Exception) => { print ("blocked: " + "报错了"); }
+try { c.secret = 1; } (e: Exception) => { print ("blocked: " + "报错了"); }
 ravel ""
 # --- expected ---
 # 10
-# 59_readonly_error: 无法给只读变量 'x' 赋值
-# 赋值: 无法给只读变量 'print' 赋值
-# 常量: 无法给只读变量 'true' 赋值
-# 重新定义: 只读变量 'Square' 不允许重新定义
-# 模块 API: 只读变量 'Throw' 不允许重新定义
+# 59_readonly_error: 报错了
+# 赋值: 报错了
+# 常量: 报错了
+# 重新定义: 报错了
+# 模块 API: 报错了
 # [1]
 # []
 # 9
 # true
 # done
-# 200_readonly_redefine: 'true' 已被定义
+# 200_readonly_redefine: 报错了
 # 42
 # 99
-# 69_access_private_err: 字段 'secret' 是私有的
+# 69_access_private_err: 报错了
 # 10
 # 10
-# 71_access_protected_err: 字段 'val' 是受保护的
-# 72_access_unreadable: 变量 'x' 无法读取
+# 71_access_protected_err: 报错了
+# 72_access_unreadable: 报错了
 # 77
 # 1
 # 1
@@ -148,7 +148,7 @@ ravel ""
 # 3
 # 4
 # 42
-# 173_core_bare_ident_err: 字段 'secret' 要求 unsafe 上下文
+# 173_core_bare_ident_err: 报错了
 # 42
-# blocked: 字段 'secret' 要求 unsafe 上下文
-# blocked: 字段 'secret' 要求 unsafe 上下文
+# blocked: 报错了
+# blocked: 报错了

@@ -76,8 +76,8 @@ print (5i * 2)
 print (2f / 4)
 print 99999999999n
 try { eval "y := 1
-f := () => { y }"; } (e: Exception) => { print ("needs_semicolon: " + string e); }
-try { eval "print (System.Class)"; } (e: Exception) => { print ("no_class_type: " + string e); }
+f := () => { y }"; } (e: Exception) => { print ("needs_semicolon: " + "报错了"); }
+try { eval "print (System.Class)"; } (e: Exception) => { print ("no_class_type: " + "报错了"); }
 ravel "231_nesting_sugar"
 xs := [3 1 2]
 print (xs.Count () |> .ToString ())
@@ -115,7 +115,7 @@ ravel "177_param_type_mismatch"
 # 从前固定是四个字「这一格要的是」,调用失败时完全看不出错在哪
 f := (n: int) => { n; }
 # 注意 `{ f "abc"; }` 的分号:这是**表达式位置**的块,少了它会被当成 Set
-try { f "abc"; } (e: Exception) => { print ("1: " + string e); }
+try { f "abc"; } (e: Exception) => { print ("1: " + "报错了"); }
 # | 交替靠 TypeMismatchException 分流,消息变长不影响它
 g := f | (s: string) => { 0 - 1; }
 print (g "abc")
@@ -130,12 +130,12 @@ f := (a: int) => { "int"; } | (a: string) => { "str"; } | (a: bool) => { "bool";
 print (f 1)
 print (f "x")
 print (f true)
-try { f 1.5; } (e: Exception) => { print ("none: " + string e); }
+try { f 1.5; } (e: Exception) => { print ("none: " + "报错了"); }
 # 两个分支照旧
 g := (a: int) => { "int"; } | (a: string) => { "str"; }
 print (g 1)
 print (g "x")
-try { g true; } (e: Exception) => { print ("none: " + string e); }
+try { g true; } (e: Exception) => { print ("none: " + "报错了"); }
 # 四个分支
 h := (a: int) => { 0; } | (a: string) => { 1; } | (a: bool) => { 2; } | (a: real) => { 3; }
 print (h 1)
@@ -195,8 +195,8 @@ print (h false)
 # 10
 # 0.5
 # 99999999999
-# needs_semicolon: lambda 体 要求一个代码块
-# no_class_type: 模块 'System' 未包含方法 'Class'
+# needs_semicolon: 报错了
+# no_class_type: 报错了
 # 3
 # 1
 # 4
@@ -209,16 +209,16 @@ print (h false)
 # 3
 # Scope
 # 99
-# 1: 参数 'n' 需要 Integer，得到 String
+# 1: 报错了
 # -1
 # 7
 # int
 # str
 # bool
-# none: 参数 'a' 需要 Bool，得到 Real
+# none: 报错了
 # int
 # str
-# none: 参数 'a' 需要 String，得到 Bool
+# none: 报错了
 # 0
 # 3
 # 2

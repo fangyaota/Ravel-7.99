@@ -11,13 +11,6 @@ using static Ravel.Runtime.PluginKit;
 [RavelModule("Native")]
 internal static class NetNative
 {
-    // ── 每条两副面孔 ──
-    //
-    // **同步那条**给"我就是要等它回来"的脚本用(顶层、`tests/268` 那种)。
-    // **`…Task` 那条交回一个 `Waitable` 句柄** —— 给任务用:`group.Await` 它,别的任务接着跑。
-    //
-    // 两条压的是**同一个 `Send`**(底下全是 await),所以超时、封顶、报错文案只有一份。
-    // 别拿 .NET 那个同步 `client.Send` 去实现同步那条 —— 那就成了两套码,迟早就分叉。
 
     [RavelFn("HttpReq")]
     public static RuntimeValue HttpReq(RuntimeValue a)
@@ -76,11 +69,9 @@ internal static class NetNative
         {
             AllowAutoRedirect = follow,
             MaxAutomaticRedirections = 10,
-            AutomaticDecompression = DecompressionMethods.All,   // gzip / deflate / br 全让 .NET 顺手解开
+            AutomaticDecompression = DecompressionMethods.All,
         };
 
-        // **就地改那份现成的** `SslOptions`,别整个换一个 —— 换掉会把 .NET 填好的那些默认
-        // (协议版本之类)一起清掉,而症状是"某些服务器突然握手不上",很难查。
         if (insecure) handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
 
         return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
@@ -90,9 +81,7 @@ internal static class NetNative
     {
         var url = OptText(req, "url", "");
         if (url.Length == 0) throw Fail("请求 dict 里没有 url", ErrorKind.Argument);
-        // 网址**先自己验一遍**:`HttpRequestMessage` 对"这是个相对 URI"是构造得出来的,
-        // 那要等到发的时候才报,而那时的话是 .NET 说的(还跟着系统语言变)。
-        // 这里挡下来,报的是我们自己那句,用例也钉得住。
+
         if (!Uri.TryCreate(url, UriKind.Absolute, out var target) ||
             (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps))
             throw Fail($"不是个能发的网址（要 http:// 或 https:// 开头）：{url}", ErrorKind.Value);
@@ -131,14 +120,14 @@ internal static class NetNative
         };
         try
         {
-            // ResponseHeadersRead:正文**边到边收**,不先在内存里攒成一大坨
+
             using var resp = await client.SendAsync(msg, HttpCompletionOption.ResponseHeadersRead, cts.Token);
             var entries = new Dictionary<RuntimeValue, RuntimeValue>
             {
                 [new StringVal("status")] = IntVal.Of((int)resp.StatusCode),
                 [new StringVal("reason")] = new StringVal(resp.ReasonPhrase ?? ""),
                 [new StringVal("headers")] = HeaderDict(resp),
-                // 跟完重定向之后真正停在哪儿 —— 短链、跳登录页这些一眼看得出来
+
                 [new StringVal("url")] = new StringVal(resp.RequestMessage?.RequestUri?.ToString() ?? url),
             };
             if (bodyOut is null)
@@ -160,7 +149,7 @@ internal static class NetNative
         }
         catch (HttpRequestException ex)
         {
-            // 连不上、域名解析不了、证书不对…… 都落这儿。消息里带上 URL:批量抓的时候才知道是哪一个
+
             throw Fail($"{what} {url} 失败: {Why(ex)}", ErrorKind.Io);
         }
     }

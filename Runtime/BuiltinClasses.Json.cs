@@ -22,7 +22,7 @@ internal static partial class BuiltinClasses
             SetVal s => new JArray(s.Elements.Select(x => ToJson(x, depth + 1))),
             IntVal i => new JValue(i.Value),
             RealVal f => new JValue(f.Value),
-            BigIntVal b => new JValue(b.Value),          // 原样写数字,不经 double、不丢精度
+            BigIntVal b => new JValue(b.Value),
             StringVal s => new JValue(s.Value),
             CharVal c => new JValue(c.Value.ToString()),
             BoolVal b => new JValue(b.Value),
@@ -71,14 +71,13 @@ internal static partial class BuiltinClasses
         try
         {
             var token = JToken.ReadFrom(reader);
-            if (reader.Read())                           // 一个 JSON 文档只该有一个值
+            if (reader.Read())
                 throw new RuntimeException(Messages.T("runtime.json.trailing_content"), ErrorKind.Value);
             return new JsonVal(token);
         }
         catch (JsonReaderException ex)
         {
-            // ⚠️ 它不在 `Fs` 的 catch 白名单里 —— 不自己接住的话会当成"解释器内部错误"
-            // 把程序打掉 Ravel 的 try 接不住(见 Ravel.Extensions/MathNative.cs 那段注释)
+
             throw new RuntimeException(
                 Messages.T("runtime.json.parse_error",ex.LineNumber + 1,ex.LinePosition + 1), ErrorKind.Value);
         }
@@ -106,14 +105,10 @@ internal static partial class BuiltinClasses
 
     private static void RegisterJsonMethods()
     {
-        // 唯一的解析入口:挂在**类对象**上(即 `Json.FromString s`,和 `Type.Default` 那条同款)——
-        // 读它的就是类对象自己,所以进类那张表(`ClassSideMember`),不进给实例的表
+
         ClassSideMember(Json, "FromString",
             new BuiltinMethodVal((_, a) => ParseJson(TextArg(a, "Json.FromString"))));
 
-        // 给实例的那十几条(Kind / IsNull / Get / GetOr / At / Count / Keys / Text / Extract /
-        // Set / SetAt / Add / Remove / RemoveAt)都在 `Runtime/Members/JsonMembers.cs` ——
-        // 和 `Object` 的成员一个写法:静态方法 + `[ClassMethod]`,由 `MemberSet.Scan` 一次收齐。
     }
 
     internal static List<string> KeysOf(JsonVal j) => j.Token is JObject o

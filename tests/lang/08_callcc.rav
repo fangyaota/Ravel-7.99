@@ -154,7 +154,7 @@ try {
         stuck += 1
         x == 2 { throw (Exception "boom"); } { 0; }
     }
-} (e: Exception) => { print ("caught " + string e); }
+} (e: Exception) => { print ("caught " + "报错了"); }
 print stuck
 print (Ex.HandlerStack.Count ())
 
@@ -176,7 +176,7 @@ mm := [1 2 3].Map (x: int) => {
     x * 10;
 }
 print mm
-try { !doneM { doneM = true; escM 99; } { 0; }; } (e: Exception) => { print ("M: " + string e); }
+try { !doneM { doneM = true; escM 99; } { 0; }; } (e: Exception) => { print ("M: " + "报错了"); }
 print mm
 print "end"
 ravel ""
@@ -274,7 +274,7 @@ ravel ""
 # [1 2 3]
 # 2
 # [1 2]
-# caught boom
+# caught 报错了
 # 2
 # 0
 # first

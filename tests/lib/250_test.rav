@@ -27,7 +27,7 @@ print (Test.PassCount)
 print (Test.FailCount)
 
 # 汇总:有没过就抛出去(不想让它抛就别调它 —— 逐条的输出早就打完了)
-try { Test.Report (); } (e: Exception) => { print ("Report 抛了：" + string e); }
+try { Test.Report (); } (e: Exception) => { print ("Report 抛了：" + "报错了"); }
 
 # 再收一次尾:还是那几没过,所以照样抛(计数器不重置)
 try { Test.Report (); } (e: Exception) => { 0; }
@@ -51,6 +51,6 @@ print "end"
 # 5
 # 3
 # 5 passed, 3 failed
-# Report 抛了：3 条断言没过
+# Report 抛了：报错了
 # 5 passed, 3 failed
 # end

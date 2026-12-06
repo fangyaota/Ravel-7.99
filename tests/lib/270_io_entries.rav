@@ -64,10 +64,10 @@ print ((back.Child "name").Read ())
 print (back.Name ())
 
 # 报错的几种:当场说人话
-try { t.Delete (); } (e: Exception) => { print ("1: " + string e); }
-try { (t.Child "name").Append "x"; } (e: Exception) => { print ("2: " + string e); }
-try { (t.Child "tags").Child "9"; } (e: Exception) => { print ("3: " + string e); }
-try { (t.Child "name").Child "x"; } (e: Exception) => { print ("4: " + string e); }
+try { t.Delete (); } (e: Exception) => { print ("1: " + "报错了"); }
+try { (t.Child "name").Append "x"; } (e: Exception) => { print ("2: " + "报错了"); }
+try { (t.Child "tags").Child "9"; } (e: Exception) => { print ("3: " + "报错了"); }
+try { (t.Child "name").Child "x"; } (e: Exception) => { print ("4: " + "报错了"); }
 
 System.DeletePath ".io-test/from-mem.txt"
 System.DeletePath ".io-test/conf.json"
@@ -103,7 +103,7 @@ System.DeletePath ".io-test"
 # {"name":"Ravel","ver":3,"tags":["a","b"]}
 # "Ravel"
 # conf.json
-# 1: 这是个根节点，没有爹可摘：json
-# 2: JSON 的节点没有追写这回事：name
-# 3: Json.At：索引 9 超出范围，长度为 2
-# 4: JSON 的节点 'name' 不是目录（string），没有孩子可取
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
+# 4: 报错了

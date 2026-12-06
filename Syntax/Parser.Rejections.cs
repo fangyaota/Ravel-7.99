@@ -3,10 +3,9 @@ namespace Ravel;
 using System.Linq;
 using Ravel.Runtime;
 
-// 已删语法的残留写法 — 只报一句「这样写不行」，不再留着两套解析
 public partial class Parser
 {
-    // 已删写法；不拦会报成未定义变量
+
     private void RejectRetiredStatementStart()
     {
         RejectBareIncDec();
@@ -15,7 +14,6 @@ public partial class Parser
         RejectRetiredModifier();
     }
 
-    // 单独起句只有写错这一种来路
     private void RejectBareIncDec()
     {
         if (!Check(TokenType.PlusPlus) && !Check(TokenType.MinusMinus)) return;
@@ -47,13 +45,12 @@ public partial class Parser
         if (_pos + 1 >= tokens.Count || tokens[_pos + 1].Type != TokenType.Identifier) return;
         switch (Peek().Lexeme)
         {
-            // 三个都报同一句:要说的就是"这个词不当修饰符了",报出的还得是用户写下的那个词
+
             case "override" or "new" or "forInstance":
                 throw ParseError(Messages.T("parse.parser.retired_modifier", Peek().Lexeme));
         }
     }
 
-    // 左边不是左值时，早报比等求值期报好
     private void RejectNonLValueAssign(Expression expr)
     {
         if (expr is BinaryExpr { Op: "=" or ":=" or "+=" or "-=" or "*=" or "**=" or "/=" or "%=" } bad

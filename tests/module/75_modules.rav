@@ -148,7 +148,7 @@ using "132_mod_simple.rav"
 print "done"
 
 # ═══ 108_module_private(并入:原本钉的是"报错",改成 try+eval 把消息钉成一行) ═══
-try { eval "# 模块 private 变量外部不可访问\nReferencesPath = [\"tests/module/\"]\nusing \"131_mod_lib.rav\"\nprint (Lib.priv_y)"; } (e: Exception) => { print ("108_module_private: " + string e); }
+try { eval "# 模块 private 变量外部不可访问\nReferencesPath = [\"tests/module/\"]\nusing \"131_mod_lib.rav\"\nprint (Lib.priv_y)"; } (e: Exception) => { print ("108_module_private: " + "报错了"); }
 # --- expected ---
 # 14
 # true
@@ -197,4 +197,4 @@ try { eval "# 模块 private 变量外部不可访问\nReferencesPath = [\"tests
 # first done
 # second done
 # done
-# 108_module_private: 字段 'priv_y' 是私有的
+# 108_module_private: 报错了

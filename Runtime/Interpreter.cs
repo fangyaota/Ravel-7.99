@@ -39,7 +39,7 @@ public partial class Interpreter
         ScriptArgs = scriptArgs is null ? [] : [.. scriptArgs];
         _global = new Scope();
         CurrentScope = _global;
-        BuiltinClasses.ResetUserTypes();   // 别让上一个 Interpreter 建的类漏进本实例的 Subtypes
+        BuiltinClasses.ResetUserTypes();
         RegisterBuiltins();
         LoadPredefined();
     }
@@ -102,9 +102,7 @@ public partial class Interpreter
     public RuntimeValue Interpret(Program p)
     {
         if (WarnForgotCall || DeclaresWarnIn(p.Source)) ReportCompileWarnings(p.Statements, p.Source);
-        // **当前解释器**:内置运算符的体是纯 C#,签名里写 `Interpreter` 头参的那几个
-        // (`:`)通过这一格拿到"是哪一个解释器在跑" —— 运算符当值用(`x.: int`、`f := :.int`)
-        // 走的是普通调用那条路,没有别的办法把 `this` 递进去。
+
         var prev = _current;
         _current = this;
         try { return RunStack(p); }
@@ -137,8 +135,7 @@ public partial class Interpreter
         if (!field.HasAttr(Attr.Private) && !field.HasAttr(Attr.Protected)) return true;
         for (var cur = CurrentScope; cur != null; cur = cur.Parent)
         {
-            // 类体/方法体跑在 `BodyScope` 上,实例表不在词法链上 —— 那一层要连它的实例一起认
-            // (不然 `private` 从"类自己的代码读得到"变成"谁都读不到")。
+
             if (cur == obj.Scope || cur.InstanceScope == obj.Scope) return true;
             if (field.HasAttr(Attr.Protected))
             {

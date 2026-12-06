@@ -10,8 +10,7 @@ public sealed record PartialCtor : FunctionVal
     {
         Target = target;
         Partial = partial;
-        // 它**就是**半成品 —— init 还有参数没收(见 FunctionVal.IsPartial)
-        IsPartial = true;
+
     }
 
     public override string ToString()

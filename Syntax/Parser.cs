@@ -38,8 +38,6 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         public void Dispose() => _parser._exprDepth = _start;
     }
 
-    //  入口
-
     public static Program ParseSource(string source, string? fileName = null)
         => ParseSource(source, fileName, DeclaresMoreControlFlow(source));
 
@@ -47,11 +45,9 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         => new Parser(new Lexer(source, fileName).Tokenize(), fileName, moreControlFlow)
             .Parse(DeclaresNoLower(source));
 
-    // 不脱糖的入口：给打印往返自验用
     public static Program ParseSourceUnlowered(string source, string? fileName, bool moreControlFlow)
         => new Parser(new Lexer(source, fileName).Tokenize(), fileName, moreControlFlow).ParseTree();
 
-    // 文件头那几行 `#…`:撞见第一行不是 `#` 的就是代码开始了,再往后的指令不认
     private static IEnumerable<string> HeaderLines(string source)
     {
         foreach (var raw in source.Split('\n'))
@@ -63,12 +59,10 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         }
     }
 
-    // 文件头扫一遍：`#more-control-flow true` 得在开跑前就知道
-    //（Interpreter 的跑与 eval 也要它；正文里再写只影响它后面）
     public static bool DeclaresMoreControlFlow(string source, bool fallback = true)
     {
         const string name = "more-control-flow";
-        var on = fallback;                                    // 默认开,写 `#more-control-flow false` 才关
+        var on = fallback;
         foreach (var line in HeaderLines(source))
         {
             var body = line[1..].TrimStart();
@@ -89,10 +83,8 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         _pos++;
     }
 
-    // `#program --warn`：只给这个文件开编译期警告
     public static bool DeclaresWarn(string source) => Declares(source, "--warn");
 
-    // 转储出来的是**脱糖后**的程序：文件头写 `#program --no-lower=true`,回读时别再脱一遍。
     public static bool DeclaresNoLower(string source)
     {
         foreach (var line in HeaderLines(source))
@@ -136,8 +128,6 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         return Lowering.Apply(new Parser(toks, file).ParseExpression(), file);
     }
 
-    // `noLower`: 源码已经是脱糖后的（`ravel ast -s` 产出的 `.src.rav` 文件头带
-    // `#program --no-lower=true`），再脱一遍会把 `__df…` 那些临时名当用户代码处理。
     public Program Parse(bool noLower = false) => noLower ? ParseTree() : Lowering.Apply(ParseTree());
 
     public Program ParseTree()
@@ -154,12 +144,8 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         return new Program(statements) { Source = source };
     }
 
-    //  辅助
-
     private bool StartsPrimary() => StartsPrimaryAt(0);
 
-    // 这个 token 紧贴着上一个吗(同行、列号正好接上)—— 前缀运算符的空格敏感判定靠它。
-    // 只看 token 的 Line/Column/Length,不需要词法器额外记"前面有没有空白"。
     private bool GluedToPrev(int off = 0)
     {
         int i = _pos + off;
@@ -169,8 +155,6 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         return t.Line == p.Line && t.Column == p.Column + p.Length;
     }
 
-    // 实参位的"前缀实参":`f -a` → `f (-a)`,`f - a` → 减法。
-    // 判据是空格的方向 —— 前面有空格(不是中缀)且后面紧贴(是一个操作数)。
     private bool StartsPrefixArg()
     {
         if (Check(TokenType.Minus) || Check(TokenType.Plus)) return !GluedToPrev() && GluedToPrev(1);
@@ -228,11 +212,6 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         }
     }
 
-    // 从 from 往后扫,一边数括号深度,一边只看"本层"(深度 0)的 token:命中 hit 就返回它的下标。
-    // 本层先收尾(还没进括号就撞见右括号)、遇到 EOF、或 stopAtNewline 时遇到换行,都算没扫到,返回 -1。
-    // 起始位置落在哪一层由调用方决定:从 `(` 本身起算时,配对的那个 `)` 只把深度减回 0,
-    // 扫描会越过它继续看 —— 所以 `f (a) .. b` 认得出括号后面的 `..`;从 `(` 里面起算,
-    // 则一撞见配对的 `)` 就收手。两种问法只差这一个偏移,共用这一处扫描。
     private int ScanDepthZero(int from, Func<Token, bool> hit, bool stopAtNewline = false)
     {
         var depth = 0;

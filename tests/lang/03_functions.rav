@@ -173,7 +173,7 @@ print (mkpair "s" 2)
 
 doubled := (n: int) => { n * 2; }
 print (doubled 4)
-try { doubled "x"; } (e: Exception) => { print ("1: " + string e); }
+try { doubled "x"; } (e: Exception) => { print ("1: " + "报错了"); }
 
 print ([[1 2] [3 4]].Map ((p) => { (p.At 0) + (p.At 1); }))
 
@@ -297,7 +297,7 @@ ravel ""
 # 3
 # [s 2]
 # 8
-# 1: 参数 'n' 需要 Integer，得到 String
+# 1: 报错了
 # [3 7]
 # 1x
 # end

@@ -5,7 +5,7 @@ public static class ErrorReport
     public static string Format(Exception ex) => ex switch
     {
         RuntimeException r => Render(r.Message, new SourceSpot(r.File, r.Line, r.Column), r.Trace),
-        // 语法错误没有 Ravel 调用栈——源码本身就没解析成功
+
         SyntaxException s => Render(s.Message, s.Spot, []),
         _ => ex.Message,
     };
@@ -43,7 +43,7 @@ public static class ErrorReport
 
     internal static string ShortPath(string path)
     {
-        if (path.Contains('<')) return path;   // <repl>/<eval> 这类虚拟名,不是真路径
+        if (path.Contains('<')) return path;
 
         try
         {
@@ -52,7 +52,7 @@ public static class ErrorReport
         }
         catch (ArgumentException)
         {
-            // 路径非法就原样显示
+
         }
 
         return path.Replace('\\', '/');
@@ -74,7 +74,7 @@ public static class ErrorReport
         }
         catch (IOException)
         {
-            // 读不到就不显示源码行,不影响报错误本身
+
         }
 
         return null;

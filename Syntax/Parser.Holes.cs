@@ -25,10 +25,10 @@ public partial class Parser
     private Expression DesugarHoles(Expression e)
     {
         if (!HasHoles(e)) return e;
-        // 收集所有 hole 索引，按出现顺序
+
         var holes = new List<int>();
         CollectHoles(e, holes);
-        // 去重保持顺序
+
         var uniq = holes.Distinct().ToList();
         var body = ReplaceHoles(e);
         for (int i = uniq.Count - 1; i >= 0; i--)

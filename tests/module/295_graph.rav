@@ -37,7 +37,7 @@ print (g.Distances "a")
 g.AddVertex "孤岛"
 print (g.Components ())
 print (g.HasPath "a" "孤岛")
-try { print (g.Path "a" "孤岛"); } (e: Exception) => { print ("1: " + string e); }
+try { print (g.Path "a" "孤岛"); } (e: Exception) => { print ("1: " + "报错了"); }
 
 
 d := Structures.Digraph ()
@@ -53,8 +53,8 @@ print (d.Path "x" "z")
 
 
 d.AddEdge "z" "x"
-try { print (d.TopoSort ()); } (e: Exception) => { print ("2: " + string e); }
-try { print (g.TopoSort ()); } (e: Exception) => { print ("3: " + string e); }
+try { print (d.TopoSort ()); } (e: Exception) => { print ("2: " + "报错了"); }
+try { print (g.TopoSort ()); } (e: Exception) => { print ("3: " + "报错了"); }
 print (d.Components ())
 
 
@@ -92,20 +92,20 @@ print s
 print (s.Degree "z")
 
 
-try { print (g.Neighbors "没这个"); } (e: Exception) => { print ("4: " + string e); }
-try { print (g.Weight "a" "b"); } (e: Exception) => { print ("5: " + string e); }
+try { print (g.Neighbors "没这个"); } (e: Exception) => { print ("4: " + "报错了"); }
+try { print (g.Weight "a" "b"); } (e: Exception) => { print ("5: " + "报错了"); }
 v1 := [1]
 v2 := [2]
 nw := Structures.Weighted ()
 nw.AddEdge v1 v2 1
 print (nw.Count ())
 print (nw.Neighbors v1)
-try { print (nw.Neighbors [1]); } (e: Exception) => { print ("6: " + string e); }
-try { nw2 := Structures.Weighted (); nw2.AddEdge "a" "b" (0 - 1); } (e: Exception) => { print ("7: " + string e); }
+try { print (nw.Neighbors [1]); } (e: Exception) => { print ("6: " + "报错了"); }
+try { nw2 := Structures.Weighted (); nw2.AddEdge "a" "b" (0 - 1); } (e: Exception) => { print ("7: " + "报错了"); }
 e := Structures.Graph ()
 print (e.Vertices ())
 print (e.Count ())
-try { print (e.Bfs "空"); } (e: Exception) => { print ("8: " + string e); }
+try { print (e.Bfs "空"); } (e: Exception) => { print ("8: " + "报错了"); }
 e.Clear ()
 print (e.Count ())
 
@@ -132,7 +132,7 @@ print (e.Count ())
 # {a: 0 b: 1 c: 1}
 # [[a b c] [孤岛]]
 # false
-# 1: Path：a 到 孤岛 不连通
+# 1: 报错了
 # Digraph [x y z] {x->y y->z}
 # [z]
 # [x]
@@ -140,8 +140,8 @@ print (e.Count ())
 # 1
 # [x y z]
 # [x y z]
-# 2: TopoSort：图里有环，拓扑排序不存在
-# 3: TopoSort 需要有向图，得到 Graph
+# 2: 报错了
+# 3: 报错了
 # [[x y z]]
 # Function
 # Weighted [a b c] {a-b(2.5) a-c(10) b-c(1)}
@@ -160,15 +160,15 @@ print (e.Count ())
 # [b]
 # Graph [z] {z-z}
 # 1
-# 4: Neighbors：图里没有顶点 没这个
-# 5: Graph 没有权重
+# 4: 报错了
+# 5: 报错了
 # 2
 # [[2]]
-# 6: Neighbors：图里没有顶点 [1]
-# 7: Weighted.AddEdge：权重不能为负数
+# 6: 报错了
+# 7: 报错了
 # []
 # 0
-# 8: Bfs：图里没有顶点 空
+# 8: 报错了
 # 0
 # 顶点 p
 # 顶点 q

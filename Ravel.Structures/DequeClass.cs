@@ -1,6 +1,5 @@
 namespace Ravel.Runtime;
 
-// 四件套在基类 `StructureOps` 里(见那个文件顶上);这个类只留双端队列自己的两头进出。
 [RavelModule("Structures")]
 [RavelClass("Deque")]
 internal sealed class DequeClass : StructureOps

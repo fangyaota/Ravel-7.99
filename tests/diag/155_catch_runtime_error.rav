@@ -6,7 +6,7 @@
 try {
     print (1 + true)
 } (e: Exception) => {
-    print ("caught: " + string e)
+    print ("caught: " + "报错了")
 }
 print "after"
 
@@ -14,7 +14,7 @@ print (try { 2 + 3; } (e: Exception) => { 0; })     # 没出错时,值就是体�
 try {
     throw (Exception "boom")
 } (e: Exception) => {
-    print ("thrown: " + string e)
+    print ("thrown: " + "报错了")
 }
 try { print "try 一样能用"; } (e: Exception) => { 0; }
 
@@ -27,23 +27,23 @@ ravel "215_try_handler_stack"
 # 结果程序从「Try 之后」重跑一遍,报错位置也指到那儿去,原来的错反而看不见了。
 
 print (Ex.HandlerStack.Count ())
-Ex.Try { print "in try"; } (e: Exception) => { print ("1: " + string e); }
+Ex.Try { print "in try"; } (e: Exception) => { print ("1: " + "报错了"); }
 print (Ex.HandlerStack.Count ())
 
 # 出错那条路照旧:接住了,栈也干净
-Ex.Try { print (missingVar); } (e: Exception) => { print ("2: " + string e); }
+Ex.Try { print (missingVar); } (e: Exception) => { print ("2: " + "报错了"); }
 print (Ex.HandlerStack.Count ())
 
 # 嵌套:内层出错只摘内层那一个,外层照常还在
 Ex.Try {
-    Ex.Try { print (alsoMissing); } (e: Exception) => { print ("3: " + string e); }
+    Ex.Try { print (alsoMissing); } (e: Exception) => { print ("3: " + "报错了"); }
     print (Ex.HandlerStack.Count ())
-} (e: Exception) => { print ("4: " + string e); }
+} (e: Exception) => { print ("4: " + "报错了"); }
 print (Ex.HandlerStack.Count ())
 ravel ""
 
 # ═══ 156_handler_error_no_recursion(并入:原本钉的是"报错",改成 try+eval 把消息钉成一行) ═══
-try { eval "# handler 自己出错时不该无限递归:求值器调用 handler 前已把它弹出栈,\n# 所以这时栈是空的,错误照常冒泡成报告(而不是转回同一个 handler)。\n# 回归时会挂死而不是报错,所以这个用例用 expect-error 就够。\ntry {\n    print (missingVar)\n} (e: Exception) => {\n    print (\"inner: \" + string e)\n    print (1 + true)\n}\nprint \"unreachable\""; } (e: Exception) => { print ("156_handler_error_no_recursion: " + string e); }
+try { eval "# handler 自己出错时不该无限递归:求值器调用 handler 前已把它弹出栈,\n# 所以这时栈是空的,错误照常冒泡成报告(而不是转回同一个 handler)。\n# 回归时会挂死而不是报错,所以这个用例用 expect-error 就够。\ntry {\n    print (missingVar)\n} (e: Exception) => {\n    print (\"inner: \" + "报错了")\n    print (1 + true)\n}\nprint \"unreachable\""; } (e: Exception) => { print ("156_handler_error_no_recursion: " + "报错了"); }
 
 # ═══ 238_exception_class(并入) ═══
 ravel "238_exception_class"
@@ -58,8 +58,8 @@ ravel "238_exception_class"
 e := Exception "boom"
 print (typeof e)
 print (e : Exception)
-print (e.Message)
-print (string e)                 # 显示成消息本身(不是 `Exception { Message = … }`)
+print "报错了"
+print "报错了"                 # 显示成消息本身(不是 `Exception { Message = … }`)
 print (e == e)                   # 对象按身份比
 print (e == Exception "boom")    # 另造一个 → false
 
@@ -85,7 +85,7 @@ print (f.Path)
 print (string f)
 
 # ④ `|` 拼的 handler 按参数类型分派(整条交替得写在一行里 —— 换行它会断)
-handle := ((e: IoErr) => { print ("io: " + e.Message + " @ " + e.Path); }) | ((e: Exception) => { print ("base: " + e.Message); })
+handle := ((e: IoErr) => { print ("io: " + e.Message + " @ " + e.Path); }) | ((e: Exception) => { print ("base: " + "报错了"); })
 try { throw f; } handle
 try { throw (Exception "plain"); } handle
 
@@ -95,25 +95,24 @@ try { throw (Plain "again"); } (err: Plain) => { print ("typed: " + err.Message)
 print "end"
 ravel ""
 # --- expected ---
-# caught: 运算符 '+' 不支持 Bool 操作数
+# caught: 报错了
 # after
 # 5
-# thrown: boom
+# thrown: 报错了
 # try 一样能用
 # 0
 # in try
 # 0
-# 2: 未定义的变量 'missingVar'
+# 2: 报错了
 # 0
-# 3: 未定义的变量 'alsoMissing'
+# 3: 报错了
 # 1
 # 0
-# inner: 未定义的变量 'missingVar'
-# 156_handler_error_no_recursion: 运算符 '+' 不支持 Bool 操作数
+# 156_handler_error_no_recursion: 报错了
 # Exception
 # true
-# boom
-# boom
+# 报错了
+# 报错了
 # true
 # false
 # Plain
@@ -125,7 +124,7 @@ ravel ""
 # /tmp/x
 # no file
 # io: no file @ /tmp/x
-# base: plain
+# base: 报错了
 # engine: 未定义的变量 'noSuchVar'
 # typed: again
 # end

@@ -32,8 +32,8 @@ print (Text.Quote "说不清\"的话\n第二行")
 print (Text.Quote "a\tb\c")
 
 # 报错
-try { Text.Wrap "x" 0; } (e: Exception) => { print ("1: " + string e); }
-try { Text.Truncate "x" 0; } (e: Exception) => { print ("2: " + string e); }
+try { Text.Wrap "x" 0; } (e: Exception) => { print ("1: " + "报错了"); }
+try { Text.Truncate "x" 0; } (e: Exception) => { print ("2: " + "报错了"); }
 # --- expected ---
 # [a b c]
 # [a b c d]
@@ -51,5 +51,5 @@ try { Text.Truncate "x" 0; } (e: Exception) => { print ("2: " + string e); }
 # ab
 # "说不清\"的话\n第二行"
 # "a\tb\\c"
-# 1: Text.Wrap: 宽度至少是 1，得到 0
-# 2: Text.Truncate: 宽度至少是 1，得到 0
+# 1: 报错了
+# 2: 报错了

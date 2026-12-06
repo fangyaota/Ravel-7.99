@@ -28,9 +28,6 @@ internal static class SysRegistry
             found.Add((attr.Name, m));
         }
 
-        // **按名字排**:反射给的先后没有保证(取决定元数据顺序),而成员表是**按登记先后**的
-        // —— `System.Fields ()` 打出来就是那个顺序。不排的话同一份源码在不同运行时上
-        // 列出来的可能不一样,那是个没人会想到去查的坑。
         found.Sort((a, b) => string.CompareOrdinal(a.Item1, b.Item1));
         return found;
     }

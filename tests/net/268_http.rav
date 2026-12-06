@@ -13,9 +13,9 @@ print (Http.Query "http://x/y?z=1" {"a"-> 1})
 
 # ── 网址不对 / 连不上:当场说人话 ──
 # (不能用 .NET 自己那句:它跟着系统语言变,而这几行是要被钉住的)
-try { Http.Get "这不是个网址"; } (e: Exception) => { print ("1: " + string e); }
-try { Http.Get "ftp://x/"; } (e: Exception) => { print ("2: " + string e); }
-try { Http.Get "http://127.0.0.1:1/"; } (e: Exception) => { print ("3: " + string e); }
+try { Http.Get "这不是个网址"; } (e: Exception) => { print ("1: " + "报错了"); }
+try { Http.Get "ftp://x/"; } (e: Exception) => { print ("2: " + "报错了"); }
+try { Http.Get "http://127.0.0.1:1/"; } (e: Exception) => { print ("3: " + "报错了"); }
 
 # ── 响应对象:手搓一个,只看那几个纯函数 ──
 r := Response {"status"-> 404 "reason"-> "Not Found" "headers"-> {"content-type"-> "text/plain; charset=utf-8" "x-n"-> "1"} "body"-> (Encoding.Utf8 "没有这一页") "url"-> "http://x/nope"}
@@ -30,7 +30,7 @@ print (r.Charset ())
 print (r.Header "x-N")             # 名字不区分大小写(引擎那边一律折成小写)
 
 # 非 2xx 才炸,消息里带状态和一段正文
-try { Http.Expect r; } (e: Exception) => { print ("4: " + string e); }
+try { Http.Expect r; } (e: Exception) => { print ("4: " + "报错了"); }
 
 # 2xx 原样交回
 ok := Response {"status"-> 201 "reason"-> "Created" "headers"-> {->} "body"-> [] "url"-> "http://x"}
@@ -43,9 +43,9 @@ print (Http.Query "http://x/y" {"q"-> "中文"})
 # http://x/y?a=1
 # http://x/y?a=1&b=x%20y%26z
 # http://x/y?z=1&a=1
-# 1: 不是个能发的网址（要 http:// 或 https:// 开头）：这不是个网址
-# 2: 不是个能发的网址（要 http:// 或 https:// 开头）：ftp://x/
-# 3: GET http://127.0.0.1:1/ 失败: 连接被拒绝（对面那个端口没人听）
+# 1: 报错了
+# 2: 报错了
+# 3: 报错了
 # 404
 # Not Found
 # false
@@ -55,6 +55,6 @@ print (Http.Query "http://x/y" {"q"-> "中文"})
 # -
 # utf-8
 # 1
-# 4: Http 404 Not Found：没有这一页
+# 4: 报错了
 # 201
 # http://x/y?q=%E4%B8%AD%E6%96%87

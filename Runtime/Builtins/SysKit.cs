@@ -17,9 +17,7 @@ internal static class SysKit
 
     public static void NeedParentDir(string p, string what)
     {
-        // 父目录**按用户写的那串**切(最后一个分隔符之前),不转绝对路径、也不交给 .NET 归一化 ——
-        // 报错里要看到的就是他写的那串:`.io-test/nodir`,而不是被换成反斜杠的版本,
-        // 更不是带盘符的完整路径。就一个文件名(没有分隔符)时没有父目录可查,交给下面去管。
+
         var cut = Math.Max(p.LastIndexOf('/'), p.LastIndexOf('\\'));
         if (cut <= 0) return;
         var dir = p[..cut];
@@ -44,14 +42,7 @@ internal static class SysKit
         {
             throw new RuntimeException(Messages.T("runtime.io.operation_failed", what, ex.Message), ErrorKind.Io);
         }
-        // **别的 .NET 异常也得兜** —— 引擎那条"别让 C# 异常漏到顶层"的规矩。
-        // 从前只翻上面那六族,于是被调方抛个 `FormatException` 之类的会**绕过 Ravel 的
-        // `try`**、一路打成"解释器内部错误"(实测:生成的适配层调 `String.Format`
-        // 占位越界,整个脚本当场没了)。生成的适配层会调**任意** .NET,这个兜不能少。
-        //
-        // **引擎自己那几个当控制流使的放行** —— 它们不是"被调方抛的",重新包一层
-        // 会把 `exit`(`ExitException`)和拒收上游那些错误(`RuntimeException`)
-        // 吃掉,那是把控制流嚼了。
+
         catch (Exception ex) when (ex is not RuntimeException and not ExitException and not SyntaxException)
         {
             throw new RuntimeException(
@@ -69,14 +60,7 @@ internal static class SysKit
         {
             throw new RuntimeException(Messages.T("runtime.io.operation_failed", what, ex.Message), ErrorKind.Io);
         }
-        // **别的 .NET 异常也得兜** —— 引擎那条"别让 C# 异常漏到顶层"的规矩。
-        // 从前只翻上面那六族,于是被调方抛个 `FormatException` 之类的会**绕过 Ravel 的
-        // `try`**、一路打成"解释器内部错误"(实测:生成的适配层调 `String.Format`
-        // 占位越界,整个脚本当场没了)。生成的适配层会调**任意** .NET,这个兜不能少。
-        //
-        // **引擎自己那几个当控制流使的放行** —— 它们不是"被调方抛的",重新包一层
-        // 会把 `exit`(`ExitException`)和拒收上游那些错误(`RuntimeException`)
-        // 吃掉,那是把控制流嚼了。
+
         catch (Exception ex) when (ex is not RuntimeException and not ExitException and not SyntaxException)
         {
             throw new RuntimeException(

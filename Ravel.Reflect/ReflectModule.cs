@@ -40,8 +40,6 @@ internal static class ReflectModule
         var n = PluginKit.Text(name, "Reflect.Call 的名字").Value;
         var argv = Args(args);
 
-        // **给类型就是静态**(和 C# 一样)。别拿 `IsAbstract` 去挡 —— `System.Math`
-        // 这种"静态类"在 .NET 里就是 abstract sealed,挡一下 `Math.Max` 就用不了了。
         if (obj is DotNetTypeVal tv) return CallStatic(tv.DotNetType, n, argv);
 
         var target = PluginKit.ToNet(obj);
@@ -53,8 +51,6 @@ internal static class ReflectModule
 
     [RavelFn("Unwrap")]
     public static RuntimeValue Unwrap(RuntimeValue v) => v is DotNetVal dn ? PluginKit.ToRavel(dn.Value) : v;
-
-    // ═══ 帮手 ═══
 
     private static RuntimeValue CallStatic(Type type, string name, object?[] argv)
     {
@@ -71,7 +67,6 @@ internal static class ReflectModule
         if (pick.Count > 0)
             return TryEach(pick, m => m.Invoke(target, argv), type.Name + "." + name);
 
-        // 属性(`s.Length` / `d.Value` 这种最常撞上)
         var prop = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
         if (prop is not null && prop.GetIndexParameters().Length == argv.Length)
         {

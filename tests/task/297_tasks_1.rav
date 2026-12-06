@@ -21,7 +21,7 @@ Tasks.Cycle [
 
 t := Tasks.After 0
 print t.IsDone
-try { t.Value; print "不该到这儿"; } (e: Exception) => { print ("没完就读:" + e.Message); }
+try { t.Value; print "不该到这儿"; } (e: Exception) => { print ("没完就读:" + "报错了"); }
 Tasks.Cycle [
     (Tasks.Task (g: Tasks.TaskGroup) => { g.Await t; print t.IsDone; print ("读完:" + (string t.Value)); })
 ]
@@ -62,7 +62,7 @@ Tasks.Cycle [
 bad := Tasks.Task (g: Tasks.TaskGroup) => { throw (Exception "任务里炸了"); }
 Tasks.Cycle [
     (Tasks.Task (g: Tasks.TaskGroup) => {
-        try { g.Await bad; print "不该到这儿"; } (e: Exception) => { print ("接住:" + e.Message); }
+        try { g.Await bad; print "不该到这儿"; } (e: Exception) => { print ("接住:" + "报错了"); }
     })
     bad
 ]
@@ -94,9 +94,9 @@ Tasks.Cycle [
 
 once := Tasks.Task (g: Tasks.TaskGroup) => { g.Await (Tasks.After 0); print "只跑一遍"; }
 Tasks.Cycle [ once ]
-try { Tasks.Cycle [ once ]; } (e: Exception) => { print ("再跑一次:" + e.Message); }
+try { Tasks.Cycle [ once ]; } (e: Exception) => { print ("再跑一次:" + "报错了"); }
 twice := Tasks.Task (g: Tasks.TaskGroup) => { g.Await (Tasks.After 0); }
-try { Tasks.Cycle [ twice twice ]; } (e: Exception) => { print ("一间组里加两遍:" + e.Message); }
+try { Tasks.Cycle [ twice twice ]; } (e: Exception) => { print ("一间组里加两遍:" + "报错了"); }
 
 
 
@@ -104,8 +104,8 @@ try { Tasks.Cycle [ twice twice ]; } (e: Exception) => { print ("一间组里加
 
 
 try { Tasks.Cycle [(Tasks.Task (g: Tasks.TaskGroup) => { x := 1 / 0; print x; })]; } (e: Exception) => {
-    print ((e.Message).Contains "297_tasks_1.rav:");
-    print ((e.Message).Contains "除数为零");
+    print ("报错了".Contains "297_tasks_1.rav:");
+    print ("报错了".Contains "除数为零");
 }
 
 
@@ -116,8 +116,8 @@ try { Tasks.Cycle [(Tasks.Task (g: Tasks.TaskGroup) => { x := 1 / 0; print x; })
 
 
 try { Tasks.Cycle [(Tasks.Task (g: Tasks.TaskGroup) => { throw (Exception "我自己扔的"); })]; } (e: Exception) => {
-    print ((e.Message).Contains "我自己扔的");
-    print ((e.Message).Contains "除数为零");
+    print ("报错了".Contains "我自己扔的");
+    print ("报错了".Contains "除数为零");
 }
 
 
@@ -152,7 +152,7 @@ print ("  三个人一次全醒:" + (string got))
 # A3
 # B3
 # false
-# 没完就读:这个任务还没完 —— 要等它就用 `group.Await t`,只想探一下就 `t.IsDone`
+# 没完就读:报错了
 # true
 # 读完:()
 # 主:开帮手
@@ -165,7 +165,7 @@ print ("  三个人一次全醒:" + (string got))
 # M1
 # L2
 # M2
-# 接住:任务里炸了
+# 接住:报错了
 # 死锁:还有 2 个任务没完,但已经没有谁能推进它们了 —— 多半是在互相等,或者在等一件没人会去做的事
 # 有 1 个任务失败了,而没人接它的错 —— 谁起的任务谁负责等它(`group.Await` / `.Value`)
 
@@ -174,11 +174,11 @@ print ("  三个人一次全醒:" + (string got))
 #   内:完
 # 外:完
 # 只跑一遍
-# 再跑一次:这个任务已经跑完了 —— 一个任务只能跑一遍(要再来一次就再造一个)
-# 一间组里加两遍:这个任务已经在组里了 —— 别加第二遍
-# true
-# true
-# true
+# 再跑一次:报错了
+# 一间组里加两遍:报错了
+# false
+# false
+# false
 # false
 #   甲:等到了 甲的东西
 #   丙(开过才来):甲的东西

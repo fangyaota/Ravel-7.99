@@ -17,7 +17,7 @@ internal static class CompileModule
         var tree = CSharpSyntaxTree.ParseText(src);
         var opts = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
             .WithOptimizationLevel(OptimizationLevel.Release)
-            .WithDeterministic(true);            // 同样的源 → 同样的字节
+            .WithDeterministic(true);
 
         var comp = CSharpCompilation.Create(name, [tree], References(extraRefs), opts);
 
@@ -35,7 +35,7 @@ internal static class CompileModule
 
         if (!result.Success)
         {
-            // **只要 Error**：Warning 不该拦住"编出来能用"这件事。
+
             var errs = result.Diagnostics
                 .Where(d => d.Severity == DiagnosticSeverity.Error)
                 .Select(d => "  " + d);
@@ -58,16 +58,13 @@ internal static class CompileModule
             list.Add(MetadataReference.CreateFromFile(loc));
         }
 
-        // 框架那一套。拿不到就退回"当前进程加载过的那些" —— 老 runtime 上没这个键。
         if (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is string tpa)
             foreach (var p in tpa.Split(Path.PathSeparator)) Add(p);
         else
             foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) Add(a.Location);
 
-        // 引擎自己（生成的代码要 `PluginKit` / `IntVal` / `RuntimeValue`）
         Add(typeof(RuntimeValue).Assembly.Location);
 
-        // 要适配的第三方库：调用方给
         foreach (var e in PluginKit.Elements(extraRefs, "Compile.Cs 的额外引用"))
             Add(PluginKit.PathOf(e, "Compile.Cs 的额外引用"));
 

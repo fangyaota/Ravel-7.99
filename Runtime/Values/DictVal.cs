@@ -4,7 +4,6 @@ public record DictVal : ObjectVal
 {
     public Dictionary<RuntimeValue, RuntimeValue> Entries { get; init; }
 
-    /// <summary>固化过(<c>!容器</c>)的副本:不能再改,见 <see cref="ContainerFreeze"/>。</summary>
     public bool Const { get; init; }
 
     internal override bool IsFrozen => Const;
@@ -21,7 +20,7 @@ public record DictVal : ObjectVal
 
     public override string ToString() => ShowDepth.Guard(() =>
     {
-        // 空的印 `{->}` —— 和源码里那个写法对齐:`{}` 现在是空集合,印成 `{}` 会骗人。
+
         var head = Const ? "!" : "";
         if (Entries.Count == 0) return head + "{->}";
         var pairs = new List<string>();

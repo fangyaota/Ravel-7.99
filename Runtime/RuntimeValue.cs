@@ -15,8 +15,6 @@ public abstract record RuntimeValue
 
     private static readonly ConditionalWeakTable<RuntimeValue, Scope> ValueTables = new();
 
-    // 值类型的成员表:懒建、跟着值走。`ConditionalWeakTable` 不拖住键,所以池子里
-    // 那几枚(Int / Char / Bool)被人读过成员之后也不会因此"活"过来。
     internal static Scope ValueMemberTable(RuntimeValue v)
         => ValueTables.GetValue(v, static x => new ValueTable(x));
 
@@ -54,7 +52,6 @@ public class RuntimeException(string message, ErrorKind kind = ErrorKind.Error) 
 }
 
 public sealed class TypeMismatchException(string message) : RuntimeException(message, ErrorKind.Type);
-
 
 public class ExitException(string message) : Exception(message);
 

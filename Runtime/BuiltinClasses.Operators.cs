@@ -28,18 +28,6 @@ internal static partial class BuiltinClasses
         };
     }
 
-    // ── 移位与循环移位(int 那四条在 `IntegerScope`，bigint 的在 `BigIntMembers`)──
-    //
-    // `<<` / `>>` 是**位型**操作,和 `&` `|` `^` 一伙:只看那 32 个格子,不检查数值溢出 ——
-    // 所以 `1 << 31` 是 -2147483648(位型就是 0x80000000),不报错。
-    //   · `<<`  左移:高位丢出去就没了
-    //   · `>>`  **算术**右移(保符号):`-8 >> 1` 是 -4 —— 对一个带符号的数来说,右移就是除以 2
-    //   · `<<<` / `>>>`  **循环移位**:移出去的位从另一头回来,在 32 位里转圈。
-    //     `>>>` 是**循环右移**,不是"无符号右移";要逻辑右移(补零)用 `lib/bits.rav` 的 `Shr`。
-    //
-    // 移位量收成一个**非负的 int**(bigint 能收下也收);`<<` / `>>` 超过 31 的按数学来
-    // (全移出去了:`x << 32` 是 0,`x >> 32` 是 0 或 -1),循环移位取 `k % 32`。
-    // 都**不**接受负数 —— 想往另一头移,换个方向的符号就行(`<<<` ↔ `>>>`)。
     private const int WordBits = 32;
 
     internal static int ShiftCount(RuntimeValue v, string op)
@@ -81,18 +69,7 @@ internal static partial class BuiltinClasses
 
     internal static void RegisterOperators()
     {
-        // 运算符都在这儿（按类型分文件，声明顺序就是 `Fields ()` 的顺序）：
-        //   `RealMembers`        `+ - * / % **` + 六条比较
-        //   `BigIntMembers`      `** + - * / %`、`<< >>` 与报错的 `<<< >>>` + 六条比较
-        //   `FractionMembers`    `** + - * / %` + 六条比较
-        //   `BigFractionMembers` `** + - * / %` + 六条比较
-        //   `BoolMembers`        `== != & | ^`
-        //   `StringOperatorMembers` `== != + *` 与四条序
-        //   `CharOperatorMembers`   `== != < > <= >= + *`
-        //   `ObjectOperatorMembers` `:`（不是符号，走 `[ClassMethod]`）`== != <: :>`
-        //   `FunctionOperatorMembers` `|` `>>`
-        // `int` 那一份不在成员类里：它归值类型自己那张表（`Runtime/Values/IntegerScope.cs`，
-        // 实现还是叫这里的模块函数 `IntegerOperator`）。
+
     }
 
     internal static int NonZero(int d, string op)
@@ -119,7 +96,7 @@ internal static partial class BuiltinClasses
 
     internal static int? CompareNumeric(RuntimeValue a, RuntimeValue b, string op)
     {
-        // `==` / `!=` 收任何右操作数:不是同一族(数值算一族)就是"不相等",不报类型错。
+
         if (op is "==" or "!=" && (!IsNumeric(a) || !IsNumeric(b))) return 1;
 
         if (a is IntVal or BigIntVal or FractionVal or BigFractionVal
@@ -150,35 +127,29 @@ internal static partial class BuiltinClasses
 
     internal static bool SameValue(RuntimeValue a, RuntimeValue b, string op)
     {
-        // 固化过的容器按内容比(见 FrozenCompare):两端都固化才算 —— 一端固化一端没固化
-        // 仍旧 false,没固化那份还会变,内容相等说明不了什么。
+
         if (a is ObjectVal fa && b is ObjectVal fb && fa.IsFrozen && fb.IsFrozen && a.GetType() == b.GetType())
             return fa.FrozenEquals(fb, 0);
 
         return (a, b) switch
         {
-        // 值语义的类对象(`Pair` 这种:`IsValueLike`)按内容比 —— 与 `StrictSame` 同一口径;
-        // 其余对象(类实例 / 模块 / 函数…)仍是"同一个才是相等"。
+
         (ObjectVal oa, ObjectVal ob) => oa.Type is ClassVal { IsValueLike: true } ota
                                          && ReferenceEquals(ota, ob.Type)
             ? oa.Equals(ob)
             : ReferenceEquals(oa, ob),
         (not ObjectVal, not ObjectVal) => a.Equals(b),
-            // 一边是对象、一边是值:类型就不一样了,不用再挑操作数
+
             _ => false,
         };
     }
 
-    // `===` —— **同一性**:运行期类型不同直接 false(`1` 与 `1.0` 不是同一枚,不做跨族归一),
-    // 值语义的类型(数值/布尔/字符串/字符…按 `IValue` 索引)比值,其余(列表/集合/字典/类实例/函数/类型)比引用。
-    // 与 `==` 的差别只有两处:`==` 数值跨族算相等(`1 == 1.0` 为 true),`==` 的"对象"只认 ObjectVal。
-    // `->` 与 `pair k v` 是同一件事,只留这一个入口 —— 两边各造一次迟早会漂。
     internal static PairVal MakePair(RuntimeValue key, RuntimeValue value) => new(key, value);
 
     internal static bool StrictSame(RuntimeValue a, RuntimeValue b)
     {
         if (a.GetType() != b.GetType()) return false;
-        // 固化的容器例外:内容不再变,"同一份内容"就是"同一枚",`===` 与 `==` 在这上面合一。
+
         if (a is ObjectVal oa && oa.Type is not ClassVal { IsValueLike: true })
             return oa.IsFrozen && b is ObjectVal ob && ob.IsFrozen
                 ? oa.FrozenEquals(ob, 0)
@@ -193,9 +164,7 @@ internal static partial class BuiltinClasses
         => v as ObjectVal is { IsClass: true } t
             ? t
             : throw new RuntimeException(v is ModuleVal m
-                // 模块单说:它的类对象统一是 `Ravel`,照"X 的实例"报就成了
-                // 「得到 Ravel 的实例」—— 而用户写的那个名字(比如 `Math`)是个**模块**,
-                // 报出来得让他认出是自己那一行。(普通值那句一个字没动。)
+
                 ? $"'{op}' 的{side}边得是个类型，得到模块 '{m.Label}'"
                 : $"'{op}' 的{side}边得是个类型，得到 {v.Type} 的实例", ErrorKind.Type);
 
@@ -238,8 +207,6 @@ internal static partial class BuiltinClasses
         FitsFraction(num < int.MinValue || num > int.MaxValue || den < int.MinValue || den > int.MaxValue);
         return new FractionVal((int)num, (int)den);
     }
-
-    // ── 乘方 `**` 的几条实现 ──
 
     internal static RuntimeValue IntPow(int x, RuntimeValue b)
     {
@@ -289,8 +256,7 @@ internal static partial class BuiltinClasses
             return new RealVal(Math.Pow((double)x.Num / x.Den, AsDouble(b, "**")));
         if (k < 0 && x.Num == 0)
             throw new RuntimeException(Messages.T("runtime.operator.pow_zero_negative_exponent"), ErrorKind.ZeroDivision);
-        // 装不下就报(和别的分数运算一个口径)。**先拦一道**:`|分子|` 或 `|分母|` 过了 2,
-        // 指数一过 31 必定超出 int32,直接报 —— 免得真去算那个天文数字。
+
         if ((k > 31 || k < -31) && (Math.Abs((long)x.Num) >= 2 || Math.Abs((long)x.Den) >= 2))
             throw new RuntimeException(
                 Messages.T("runtime.operator.fraction_result_out_of_int_range", "'**' 的"), ErrorKind.Value);
@@ -345,8 +311,7 @@ internal static partial class BuiltinClasses
         "&" => (a, b) => IntVal.Of(((IntVal)a).Value & Operand<IntVal>(b, "&").Value),
         "|" => (a, b) => IntVal.Of(((IntVal)a).Value | Operand<IntVal>(b, "|").Value),
         "^" => (a, b) => IntVal.Of(((IntVal)a).Value ^ Operand<IntVal>(b, "^").Value),
-        // 比较这六个不在这儿另写一份：口径和四种数值类完全一样（都是 `CompareNumeric` 对 0 比），
-        // 所以直接指到 `NumericOpsMembers` 那一份上去 —— 改口径只改那一处。
+
         "==" => NumericOpsMembers.Equal,
         "!=" => NumericOpsMembers.NotEqual,
         "<" => NumericOpsMembers.Less,
