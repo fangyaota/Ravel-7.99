@@ -32,9 +32,7 @@ internal static class CompileWarnings
 
             if (node is CallExpr { BareUnitArg: true, Argument: var raw }
                 && AsOperatorChain(raw) is { } arg && StartsAtVoid(arg))
-                hits.Add(("这一格的 `()` 被后面的运算符吃进**实参**里了"
-                        + "（`f () > 1` 读成的是 `f (() > 1)`）—— 要拿调用结果去算就给它加括号："
-                        + "`(f ()) > 1`", arg));
+                hits.Add((Messages.T("parse.warn.bare_unit_arg_swallowed"), arg));
         }
 
         foreach (var block in Blocks(p))
@@ -43,7 +41,7 @@ internal static class CompileWarnings
                 if (block[i] is not ExpressionStatement { Expr: { } e } st) continue;
 
                 if (e is BinaryExpr { Op: ":" })
-                    hits.Add(("这一句只是个类型判断，什么都没绑 —— 想定义是不是漏了 '='？", st));
+                    hits.Add((Messages.T("parse.warn.type_test_without_bind"), st));
 
             }
 

@@ -28,7 +28,7 @@ public partial class Parser
                 _pos++;
 
                 var pat = ParsePattern();
-                ConsumeWord("in", "循环变量后面要跟 `in`");
+                ConsumeWord("in", Messages.T("parse.parser.comprehension_needs_in"));
                 clauses.Add(new CompFor(pat, ParseCompPart())
                     { Line = pat.Line, Column = pat.Column });
                 continue;

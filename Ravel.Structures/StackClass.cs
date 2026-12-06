@@ -30,14 +30,14 @@ internal sealed class StackClass : StructureOps
         StructureFreeze.NeedMutable(self, "Stack.Pop");
         return Val(self).Items.Count > 0
             ? Val(self).Items.Pop()
-            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Stack.Pop", "栈"), ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Stack.Pop", Messages.T("structure.stack")), ErrorKind.Index);
     }
 
     [ClassMethod("Peek")]
     public static RuntimeValue Peek(RuntimeValue self)
         => Val(self).Items.Count > 0
             ? Val(self).Items.Peek()
-            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Stack.Peek", "栈"), ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Stack.Peek", Messages.T("structure.stack")), ErrorKind.Index);
 
     private static StackVal Val(RuntimeValue self) => StructureCast.Val<StackVal>(self);
 }

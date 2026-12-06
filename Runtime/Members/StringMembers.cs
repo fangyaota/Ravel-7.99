@@ -21,12 +21,12 @@ internal static class StringMembers
     {
         if (arg is RangeVal)
             throw new RuntimeException(
-                Messages.T("runtime.call.needs_argument_type", "At ", "下标实参", arg),
+                Messages.T("runtime.call.needs_argument_type", "At ", Messages.T("runtime.what.subscript"), arg),
                 ErrorKind.Argument);
         var v = ((StringVal)self).Value;
         var i = BuiltinClasses.IntArg(arg, "s.At");
         if (i < 0 || i >= v.Length)
-            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", "s.At", $"索引 {i}", v.Length), ErrorKind.Index);
+            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", "s.At", Messages.T("runtime.what.index", i), v.Length), ErrorKind.Index);
         return new CharVal(v[i]);
     }
 

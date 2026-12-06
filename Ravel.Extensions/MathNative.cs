@@ -69,10 +69,10 @@ internal static class MathNative
     [RavelFn("RoundTo")]
     public static RuntimeValue RoundTo(RuntimeValue v, RuntimeValue digits)
     {
-        var d = Int(digits, "RoundTo 的小数位数");
+        var d = Int(digits, Messages.T("ext.math.arg_digits", "RoundTo"));
 
         if (d is < 0 or > 15)
-            throw Fail($"RoundTo 的小数位数要在 0..15，得到 {d}");
+            throw Fail(Messages.T("ext.math.bad_digits", d));
         return new RealVal(Math.Round(Num(v, "roundTo"), d, MidpointRounding.AwayFromZero));
     }
 
@@ -99,10 +99,10 @@ internal static class MathNative
     public static RuntimeValue Clamp(RuntimeValue x, RuntimeValue lo)
     {
         if (lo is not RangeVal rng)
-            throw Fail($"Clamp 的第二个实参要是个区间（如 `Math.Clamp x [0..1]`），得到 {lo.Type}", ErrorKind.Argument);
+            throw Fail(Messages.T("ext.math.clamp_needs_range", lo.Type), ErrorKind.Argument);
 
         double v = Num(x, "clamp"), l = Num(rng.Start, "clamp"), h = Num(rng.End, "clamp");
-        if (l > h) throw Fail($"Clamp 的下界 {rng.Start} 不能大于上界 {rng.End}");
+        if (l > h) throw Fail(Messages.T("ext.math.clamp_bounds", rng.Start, rng.End));
         return v < l ? rng.Start : v > h ? rng.End : x;
     }
 
@@ -117,18 +117,18 @@ internal static class MathNative
         BigIntVal bi => new BigIntVal(System.Numerics.BigInteger.Abs(bi.Value)),
         FractionVal fr => new FractionVal(Math.Abs(fr.Num), fr.Den),
         BigFractionVal bf => new BigFractionVal(System.Numerics.BigInteger.Abs(bf.Num), bf.Den),
-        _ => throw Fail($"Abs 需要数值参数，得到 {v.Type}", ErrorKind.Type),
+        _ => throw Fail(Messages.T("ext.math.abs_needs_number", v.Type), ErrorKind.Type),
     };
 
     private static RuntimeValue Sign(RuntimeValue v) => v switch
     {
         IntVal i => IntVal.Of(Math.Sign(i.Value)),
         RealVal f => double.IsNaN(f.Value)
-            ? throw Fail("Sign 的 NaN 没有符号")
+            ? throw Fail(Messages.T("ext.math.nan_no_sign"))
             : IntVal.Of(Math.Sign(f.Value)),
         BigIntVal bi => IntVal.Of(bi.Value.Sign),
         FractionVal fr => IntVal.Of(Math.Sign(fr.Num)),
         BigFractionVal bf => IntVal.Of(bf.Num.Sign),
-        _ => throw Fail($"Sign 需要数值参数，得到 {v.Type}", ErrorKind.Type),
+        _ => throw Fail(Messages.T("ext.math.sign_needs_number", v.Type), ErrorKind.Type),
     };
 }

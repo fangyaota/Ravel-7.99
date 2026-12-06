@@ -8,33 +8,41 @@ using static Ravel.Runtime.PluginKit;
 [RavelModule("Native")]
 internal static class XmlNative
 {
-    [RavelFn("XmlParse")]
-    public static RuntimeValue XmlParse(RuntimeValue text) => Bad("解析 XML", () =>
-    {
-        var doc = XDocument.Parse(Text(text, "XmlParse 的文本").Value);
-        var root = doc.Root ?? throw Fail("这段 XML 没有根元素");
+    private const int MaxDepth = 512;
 
-        return Node(root) ?? throw Fail("这段 XML 的根不是元素");
+    [RavelFn("XmlParse")]
+    public static RuntimeValue XmlParse(RuntimeValue text) => Bad(Messages.T("ext.xml.op_parse"), () =>
+    {
+        var doc = XDocument.Parse(Text(text, Messages.T("ext.xml.arg_text", "XmlParse")).Value);
+        var root = doc.Root ?? throw Fail(Messages.T("ext.xml.no_root"));
+
+        return Node(root, 0) ?? throw Fail(Messages.T("ext.xml.root_not_element"));
     });
 
     [RavelFn("XmlRender")]
-    public static RuntimeValue XmlRender(RuntimeValue node) => Bad("渲染 XML", () =>
-        new StringVal(Build(Dict(node, "XmlRender 的节点")).ToString()));
+    public static RuntimeValue XmlRender(RuntimeValue node) => Bad(Messages.T("ext.xml.op_render"), () =>
+        new StringVal(Build(Dict(node, Messages.T("ext.xml.arg_node", "XmlRender")), 0).ToString()));
 
-    private static RuntimeValue? Node(XNode n) => n switch
+    private static RuntimeValue? Node(XNode n, int depth)
     {
-        XElement e => new DictVal(new Dictionary<RuntimeValue, RuntimeValue>
-        {
-            [new StringVal("kind")] = new StringVal("element"),
-            [new StringVal("name")] = new StringVal(e.Name.LocalName),
-            [new StringVal("attrs")] = Attrs(e),
-            [new StringVal("kids")] = new ListVal([.. e.Nodes().Select(Node).OfType<RuntimeValue>()]),
-        }),
+        if (depth > MaxDepth)
+            throw Fail(Messages.T("xml.too_deep", MaxDepth), ErrorKind.Value);
 
-        XCData c => TextNode("text", c.Value),
-        XText t => TextNode("text", t.Value),
-        _ => null,
-    };
+        return n switch
+        {
+            XElement e => new DictVal(new Dictionary<RuntimeValue, RuntimeValue>
+            {
+                [new StringVal("kind")] = new StringVal("element"),
+                [new StringVal("name")] = new StringVal(e.Name.LocalName),
+                [new StringVal("attrs")] = Attrs(e),
+                [new StringVal("kids")] = new ListVal([.. e.Nodes().Select(k => Node(k, depth + 1)).OfType<RuntimeValue>()]),
+            }),
+
+            XCData c => TextNode("text", c.Value),
+            XText t => TextNode("text", t.Value),
+            _ => null,
+        };
+    }
 
     private static RuntimeValue TextNode(string kind, string value)
         => new DictVal(new Dictionary<RuntimeValue, RuntimeValue>
@@ -48,21 +56,24 @@ internal static class XmlNative
             a => (RuntimeValue)new StringVal(a.Name.LocalName),
             a => (RuntimeValue)new StringVal(a.Value)));
 
-    private static XNode Build(DictVal d)
+    private static XNode Build(DictVal d, int depth)
     {
+        if (depth > MaxDepth)
+            throw Fail(Messages.T("xml.too_deep", MaxDepth), ErrorKind.Value);
+
         if (OptText(d, "kind", "element") == "text") return new XText(OptText(d, "text", ""));
 
         var name = OptText(d, "name", "");
-        if (name.Length == 0) throw Fail("XmlRender: 元素没有名字");
+        if (name.Length == 0) throw Fail(Messages.T("ext.xml.element_unnamed"));
 
         var e = new XElement(name);
         if (Opt(d, "attrs") is DictVal attrs)
             foreach (var (k, v) in attrs.Entries)
-                e.SetAttributeValue(Text(k, "属性名").Value, Show(v));
+                e.SetAttributeValue(Text(k, Messages.T("ext.xml.arg_attr_name")).Value, Show(v));
 
         if (Opt(d, "kids") is ListVal kids)
             foreach (var kid in kids.Elements)
-                e.Add(Build(Dict(kid, "XmlRender 的子节点")));
+                e.Add(Build(Dict(kid, Messages.T("ext.xml.arg_child_node", "XmlRender")), depth + 1));
 
         return e;
     }
@@ -77,7 +88,7 @@ internal static class XmlNative
                                    or InvalidOperationException)
         {
 
-            throw Fail($"{what}失败: {ex.Message}");
+            throw Fail(Messages.T("ext.xml.operation_failed", what, ex.Message));
         }
     }
 }

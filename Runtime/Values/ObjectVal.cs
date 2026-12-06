@@ -71,9 +71,12 @@ public record ObjectVal : RuntimeValue
 
         static bool ChainOrRequires(ObjectVal from, ObjectVal target, HashSet<ObjectVal>? seen)
         {
+            var chain = new HashSet<ObjectVal>(ReferenceEqualityComparer.Instance);
             for (var t = from; t != null; t = t.Parent)
             {
                 if (t == target) return true;
+                if (!chain.Add(t))
+                    throw new RuntimeException(Messages.T("runtime.class.parent_cycle", t.DisplayName), ErrorKind.Type);
                 if (t.Requires is { Count: > 0 } reqs)
                 {
                     seen ??= new HashSet<ObjectVal>(ReferenceEqualityComparer.Instance);

@@ -72,7 +72,7 @@ internal static partial class BuiltinClasses
         if (val is CharVal ch) return IntVal.Of(ch.Value);
         if (val is StringVal s)
         {
-            if (int.TryParse(s.Value, out var n)) return IntVal.Of(n);
+            if (int.TryParse(s.Value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n)) return IntVal.Of(n);
             throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", $"'{s.Value}'", "int"), ErrorKind.Value);
         }
 
@@ -93,7 +93,7 @@ internal static partial class BuiltinClasses
         if (val is BigIntVal bi) return new RealVal((double)bi.Value);
         if (val is StringVal s)
         {
-            if (double.TryParse(s.Value, out var n)) return new RealVal(n);
+            if (double.TryParse(s.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n)) return new RealVal(n);
             throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", $"'{s.Value}'", "real"), ErrorKind.Value);
         }
 
@@ -125,7 +125,7 @@ internal static partial class BuiltinClasses
         if (val is BigIntVal bi) return bi;
         if (val is StringVal s)
         {
-            if (System.Numerics.BigInteger.TryParse(s.Value, out var n)) return new BigIntVal(n);
+            if (System.Numerics.BigInteger.TryParse(s.Value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n)) return new BigIntVal(n);
             throw new RuntimeException(Messages.T("runtime.interop.conversion_failed", $"'{s.Value}'", "bigint"), ErrorKind.Value);
         }
 
@@ -149,7 +149,7 @@ internal static partial class BuiltinClasses
         if (val is StringVal s)
         {
             var p = s.Value.Split('/');
-            if (p.Length == 2 && int.TryParse(p[0], out var n) && int.TryParse(p[1], out var d) && d != 0)
+            if (p.Length == 2 && int.TryParse(p[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) && int.TryParse(p[1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var d) && d != 0)
                 return new FractionVal(n, d);
             throw new RuntimeException(Messages.T("runtime.class.fraction_string_invalid", s.Value), ErrorKind.Value);
         }

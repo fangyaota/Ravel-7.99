@@ -9,9 +9,13 @@ internal static class SortedDictClass
     {
         var d = Structure.NewSortedDict();
         if (arg is DictVal src)
-            foreach (var (k, v) in src.Entries) d[PluginKit.Key(k, "SortedDict 的键")] = v;
+            foreach (var (k, v) in src.Entries) d[PluginKit.Key(k, Messages.T("structure.key_of", "SortedDict"))] = v;
         else if (arg is SortedDictVal sorted)
             foreach (var (k, v) in sorted.Entries) d[k] = v;
+        else
+            foreach (var x in Structure.Seed(arg, "SortedDict"))
+                if (x is PairVal p) d[PluginKit.Key(p.Key, Messages.T("structure.key_of", "SortedDict"))] = p.Value;
+                else throw new RuntimeException(Messages.T("runtime.dict.not_a_pair", "SortedDict ", x.Type), ErrorKind.Argument);
 
         return new SortedDictVal(d);
     }
@@ -26,14 +30,14 @@ internal static class SortedDictClass
     public static RuntimeValue Set(RuntimeValue self, RuntimeValue k) => FunctionVal.From(v =>
     {
         StructureFreeze.NeedMutable(self, "SortedDict.Set");
-        Val(self).Entries[PluginKit.Key(k, "SortedDict.Set 的键")] = v;
+        Val(self).Entries[PluginKit.Key(k, Messages.T("structure.key_of", "SortedDict.Set"))] = v;
         return VoidVal.Instance;
     });
 
     [ClassMethod("Get")]
     public static RuntimeValue Get(RuntimeValue self, RuntimeValue k)
     {
-        var key = PluginKit.Key(k, "SortedDict.Get 的键");
+        var key = PluginKit.Key(k, Messages.T("structure.key_of", "SortedDict.Get"));
         return Val(self).Entries.TryGetValue(key, out var v)
             ? v
             : throw PluginKit.Fail(Messages.T("structures.sorted_dict.key_missing", key), ErrorKind.Key);
@@ -42,19 +46,19 @@ internal static class SortedDictClass
     [ClassMethod("GetOr")]
     public static RuntimeValue GetOr(RuntimeValue self, RuntimeValue k) => FunctionVal.From(dflt =>
     {
-        var key = PluginKit.Key(k, "SortedDict.GetOr 的键");
+        var key = PluginKit.Key(k, Messages.T("structure.key_of", "SortedDict.GetOr"));
         return Val(self).Entries.TryGetValue(key, out var v) ? v : dflt;
     });
 
     [ClassMethod("Has")]
     public static RuntimeValue Has(RuntimeValue self, RuntimeValue k)
-        => new BoolVal(Val(self).Entries.ContainsKey(PluginKit.Key(k, "SortedDict.Has 的键")));
+        => new BoolVal(Val(self).Entries.ContainsKey(PluginKit.Key(k, Messages.T("structure.key_of", "SortedDict.Has"))));
 
     [ClassMethod("Remove")]
     public static RuntimeValue Remove(RuntimeValue self, RuntimeValue k)
     {
         StructureFreeze.NeedMutable(self, "SortedDict.Remove");
-        return new BoolVal(Val(self).Entries.Remove(PluginKit.Key(k, "SortedDict.Remove 的键")));
+        return new BoolVal(Val(self).Entries.Remove(PluginKit.Key(k, Messages.T("structure.key_of", "SortedDict.Remove"))));
     }
 
     [ClassMethod("Keys")]

@@ -1,6 +1,7 @@
 namespace Ravel.Extensions;
 
 using System.Text;
+using Ravel.Runtime;
 
 internal static class HttpWire
 {
@@ -65,7 +66,7 @@ internal static class HttpWire
             }
         }
 
-        throw new HttpWireFault($"请求头太大（超过 {MaxHead} 字节）");
+        throw new HttpWireFault(Messages.T("ext.http.head_too_large", MaxHead));
     }
 
     internal static int EndOfHead(byte[] b, int len)
@@ -86,6 +87,11 @@ internal static class HttpWire
             if (n == 0) break;
             got += n;
         }
+
+        if (got != want)
+            throw PluginKit.Fail(Messages.T("http.body_truncated", want, got), ErrorKind.Io);
+        if (extra.Length > want)
+            throw PluginKit.Fail(Messages.T("http.body_extra", extra.Length - want), ErrorKind.Io);
 
         return body;
     }
@@ -122,6 +128,9 @@ internal static class HttpWire
         var hasType = false;
         foreach (var (name, value) in headers)
         {
+            if (name.Contains('\r') || name.Contains('\n') || value.Contains('\r') || value.Contains('\n'))
+                throw PluginKit.Fail(Messages.T("http.bad_header", name, value), ErrorKind.Io);
+
             var low = name.ToLowerInvariant();
             if (low is "content-length") hasLength = true;
             if (low is "content-type") hasType = true;

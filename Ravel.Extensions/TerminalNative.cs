@@ -8,20 +8,20 @@ using static Ravel.Runtime.PluginKit;
 internal static class TerminalNative
 {
     [RavelFn("TerminalRender")]
-    public static RuntimeValue TerminalRender(RuntimeValue markup, RuntimeValue ansi) => Bad("渲染标记", () =>
+    public static RuntimeValue TerminalRender(RuntimeValue markup, RuntimeValue ansi) => Bad(Messages.T("ext.terminal.op_render"), () =>
     {
         var w = new StringWriter();
-        Screen(w, ansi is BoolVal { Value: true }).Markup(Text(markup, "TerminalRender 的标记文本").Value);
+        Screen(w, ansi is BoolVal { Value: true }).Markup(Text(markup, Messages.T("ext.terminal.arg_markup", "TerminalRender")).Value);
         return new StringVal(w.ToString());
     });
 
     [RavelFn("TerminalStrip")]
-    public static RuntimeValue TerminalStrip(RuntimeValue markup) => Bad("剥标记", () =>
-        new StringVal(Markup.Remove(Text(markup, "TerminalStrip 的标记文本").Value)));
+    public static RuntimeValue TerminalStrip(RuntimeValue markup) => Bad(Messages.T("ext.terminal.op_strip"), () =>
+        new StringVal(Markup.Remove(Text(markup, Messages.T("ext.terminal.arg_markup", "TerminalStrip")).Value)));
 
     [RavelFn("TerminalEscape")]
-    public static RuntimeValue TerminalEscape(RuntimeValue text) => Bad("转义标记", () =>
-        new StringVal(Markup.Escape(Text(text, "TerminalEscape 的文本").Value)));
+    public static RuntimeValue TerminalEscape(RuntimeValue text) => Bad(Messages.T("ext.terminal.op_escape"), () =>
+        new StringVal(Markup.Escape(Text(text, Messages.T("ext.terminal.arg_text", "TerminalEscape")).Value)));
 
     [RavelFn("TerminalTty")]
     public static RuntimeValue TerminalTty(RuntimeValue _) => new BoolVal(!Console.IsOutputRedirected);
@@ -30,10 +30,10 @@ internal static class TerminalNative
     public static RuntimeValue TerminalWidth(RuntimeValue _) => IntVal.Of(Width());
 
     [RavelFn("TerminalPanel")]
-    public static RuntimeValue TerminalPanel(RuntimeValue lines, RuntimeValue ansi) => Bad("画方框", () =>
+    public static RuntimeValue TerminalPanel(RuntimeValue lines, RuntimeValue ansi) => Bad(Messages.T("ext.terminal.op_panel"), () =>
     {
-        var text = string.Join("\n", Elements(lines, "TerminalPanel 的几行")
-            .Select(l => Text(l, "TerminalPanel 的一行").Value));
+        var text = string.Join("\n", Elements(lines, Messages.T("ext.terminal.arg_lines", "TerminalPanel"))
+            .Select(l => Text(l, Messages.T("ext.terminal.arg_line", "TerminalPanel")).Value));
 
         var w = new StringWriter();
         var console = Screen(w, ansi is BoolVal { Value: true });
@@ -43,44 +43,44 @@ internal static class TerminalNative
     });
 
     [RavelFn("TerminalAsk")]
-    public static RuntimeValue TerminalAsk(RuntimeValue prompt) => Bad("问一句", () =>
-        new StringVal(Live().Prompt(new TextPrompt<string>(Text(prompt, "TerminalAsk 的提示").Value).AllowEmpty())));
+    public static RuntimeValue TerminalAsk(RuntimeValue prompt) => Bad(Messages.T("ext.terminal.op_ask"), () =>
+        new StringVal(Live().Prompt(new TextPrompt<string>(Text(prompt, Messages.T("ext.terminal.arg_prompt", "TerminalAsk")).Value).AllowEmpty())));
 
     [RavelFn("TerminalConfirm")]
-    public static RuntimeValue TerminalConfirm(RuntimeValue prompt) => Bad("问一句", () =>
-        new BoolVal(Live().Confirm(Text(prompt, "TerminalConfirm 的提示").Value, defaultValue: true)));
+    public static RuntimeValue TerminalConfirm(RuntimeValue prompt) => Bad(Messages.T("ext.terminal.op_ask"), () =>
+        new BoolVal(Live().Confirm(Text(prompt, Messages.T("ext.terminal.arg_prompt", "TerminalConfirm")).Value, defaultValue: true)));
 
     [RavelFn("TerminalChoose")]
-    public static RuntimeValue TerminalChoose(RuntimeValue question, RuntimeValue choices) => Bad("选一个", () =>
+    public static RuntimeValue TerminalChoose(RuntimeValue question, RuntimeValue choices) => Bad(Messages.T("ext.terminal.op_choose"), () =>
     {
-        var options = Elements(choices, "TerminalChoose 的选项").Select(c => Text(c, "TerminalChoose 的选项").Value);
+        var options = Elements(choices, Messages.T("ext.terminal.arg_options", "TerminalChoose")).Select(c => Text(c, Messages.T("ext.terminal.arg_options", "TerminalChoose")).Value);
         return new StringVal(Live().Prompt(
-            new SelectionPrompt<string>().Title(Text(question, "TerminalChoose 的问题").Value).AddChoices(options)));
+            new SelectionPrompt<string>().Title(Text(question, Messages.T("ext.terminal.arg_question", "TerminalChoose")).Value).AddChoices(options)));
     });
 
     [RavelFn("TerminalAskDefault")]
-    public static RuntimeValue TerminalAskDefault(RuntimeValue prompt, RuntimeValue dflt) => Bad("问一句", () =>
-        new StringVal(Live().Prompt(new TextPrompt<string>(Text(prompt, "TerminalAskDefault 的提示").Value)
-            .DefaultValue(Text(dflt, "TerminalAskDefault 的默认值").Value))));
+    public static RuntimeValue TerminalAskDefault(RuntimeValue prompt, RuntimeValue dflt) => Bad(Messages.T("ext.terminal.op_ask"), () =>
+        new StringVal(Live().Prompt(new TextPrompt<string>(Text(prompt, Messages.T("ext.terminal.arg_prompt", "TerminalAskDefault")).Value)
+            .DefaultValue(Text(dflt, Messages.T("ext.terminal.arg_default_value", "TerminalAskDefault")).Value))));
 
     [RavelFn("TerminalConfirmDefault")]
-    public static RuntimeValue TerminalConfirmDefault(RuntimeValue prompt, RuntimeValue dflt) => Bad("问一句", () =>
-        new BoolVal(Live().Confirm(Text(prompt, "TerminalConfirmDefault 的提示").Value,
+    public static RuntimeValue TerminalConfirmDefault(RuntimeValue prompt, RuntimeValue dflt) => Bad(Messages.T("ext.terminal.op_ask"), () =>
+        new BoolVal(Live().Confirm(Text(prompt, Messages.T("ext.terminal.arg_prompt", "TerminalConfirmDefault")).Value,
                                    defaultValue: dflt is BoolVal { Value: true })));
 
     [RavelFn("TerminalMenu")]
-    public static RuntimeValue TerminalMenu(RuntimeValue title, RuntimeValue items) => Bad("菜单", () =>
+    public static RuntimeValue TerminalMenu(RuntimeValue title, RuntimeValue items) => Bad(Messages.T("ext.terminal.op_menu"), () =>
     {
-        var options = Elements(items, "TerminalMenu 的选项")
-            .Select(c => Text(c, "TerminalMenu 的选项").Value)
+        var options = Elements(items, Messages.T("ext.terminal.arg_options", "TerminalMenu"))
+            .Select(c => Text(c, Messages.T("ext.terminal.arg_options", "TerminalMenu")).Value)
             .ToList();
 
         var prompt = new SelectionPrompt<int>()
-            .Title(Text(title, "TerminalMenu 的标题").Value)
+            .Title(Text(title, Messages.T("ext.terminal.arg_title", "TerminalMenu")).Value)
             .EnableSearch()
             .PageSize(6)
-            .MoreChoicesText("[grey]（往下滑获取更多选项）[/]")
-            .SearchPlaceholderText("[grey]（输入序号快速跳转：）[/]")
+            .MoreChoicesText(Messages.T("ext.terminal.more_choices"))
+            .SearchPlaceholderText(Messages.T("ext.terminal.search_placeholder"))
             .UseConverter(i => $"{i}: {options[i]}")
             .AddChoices(Enumerable.Range(0, options.Count));
 
@@ -123,7 +123,7 @@ internal static class TerminalNative
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException
                                    or IOException or NotSupportedException)
         {
-            throw Fail($"{what}失败: {ex.Message}");
+            throw Fail(Messages.T("ext.terminal.operation_failed", what, ex.Message));
         }
     }
 }

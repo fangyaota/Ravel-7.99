@@ -9,7 +9,7 @@ internal static class Strip
     {
         if (paths.Count == 0)
         {
-            Console.WriteLine("用法: ravel strip <文件或目录>…");
+            Console.WriteLine(Messages.T("cli.strip.usage"));
             return false;
         }
 
@@ -31,7 +31,7 @@ internal static class Strip
             catch (Exception ex) when (ex is InvalidOperationException or SyntaxException)
             {
 
-                Console.WriteLine($"剥不了 {file}: {ex.Message}");
+                Console.WriteLine(Messages.T("cli.strip.unparsable", file, ex.Message));
                 return false;
             }
 
@@ -40,7 +40,7 @@ internal static class Strip
             removed += source.Length - stripped.Length;
         }
 
-        Console.WriteLine($"剥过 {files.Count} 个文件,去掉 {removed} 个字符的注释");
+        Console.WriteLine(Messages.T("cli.strip.summary", files.Count, removed));
         return true;
     }
 }

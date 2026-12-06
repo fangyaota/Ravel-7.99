@@ -36,13 +36,13 @@ internal static class Program
                     ?.InformationalVersion?.Split('+')[0] ?? "?");
             config.SetApplicationCulture(new CultureInfo("zh-CN"));
             config.Settings.StrictParsing = true;
-            config.AddCommand<TestCommand>("test").WithDescription("跑 golden 用例(必须挑词,一次最多 20 个文件、每时段最多 20 条,时段随用量变长,全量已取消)")
+            config.AddCommand<TestCommand>("test").WithDescription(Messages.T("cli.test_description"))
                 .WithExample("test", "class")
                 .WithExample("test", "pattern")
                 .WithExample("test", "net", "--fast");
-            config.AddCommand<StripCommand>("strip").WithDescription("剥掉 .rav 里的注释(就地)")
+            config.AddCommand<StripCommand>("strip").WithDescription(Messages.T("cli.strip_description"))
                 .WithExample("strip", "out/lib");
-            config.AddCommand<AstCommand>("ast").WithDescription("把 AST 转储成文本(结构,给 diff 用)")
+            config.AddCommand<AstCommand>("ast").WithDescription(Messages.T("cli.ast_description"))
                 .WithExample("ast", "lib tests examples")
                 .WithExample("ast", "--source lib/predefined.rav")
                 .WithExample("ast", "--out out/ast lib tests examples");
@@ -67,12 +67,12 @@ internal static class Program
         for (var i = 0; i < args.Length && args[i].StartsWith('-'); i++)
         {
             if (Array.IndexOf(HeadSwitches, args[i]) >= 0) continue;
-            Console.WriteLine($"不认识的开关 '{args[i]}'。");
-            Console.WriteLine("用法: ravel [--warn] [--more-control-flow] [--lang <代号>] [脚本.rav [参数…]]");
-            Console.WriteLine("      ravel test <词…> [--fast]   (一次最多 20 个文件,每时段最多 20 条,时段随用量变长)");
-            Console.WriteLine("      ravel strip <文件或目录…>");
-            Console.WriteLine("      ravel ast <文件或目录…>");
-            Console.WriteLine("      ravel --help");
+            Console.WriteLine(Messages.T("cli.unknown_switch", args[i]));
+            Console.WriteLine(Messages.T("cli.usage_head"));
+            Console.WriteLine(Messages.T("cli.usage_test"));
+            Console.WriteLine(Messages.T("cli.usage_strip"));
+            Console.WriteLine(Messages.T("cli.usage_ast"));
+            Console.WriteLine(Messages.T("cli.usage_help"));
             return 1;
         }
         return 0;
@@ -105,7 +105,7 @@ internal static class Program
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
 
-            Console.WriteLine($"读不到文件 '{path}': {ex.Message}");
+            Console.WriteLine(Messages.T("cli.read_failed", path, ex.Message));
             return 1;
         }
         var code = RunSource(source, path, _scriptArgs, s);
@@ -139,7 +139,7 @@ internal static class Program
         catch (Exception ex)
         {
 
-            Console.WriteLine($"!! 解释器内部错误 {ex.GetType().Name}: {ex.Message}{Inner(ex)}");
+            Console.WriteLine(Messages.T("cli.internal_error", ex.GetType().Name, ex.Message, Inner(ex)));
 
             if (Environment.GetEnvironmentVariable("RAVEL_TRACE") == "1") Console.WriteLine(ex.StackTrace);
             return 1;

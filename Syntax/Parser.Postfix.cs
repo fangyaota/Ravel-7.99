@@ -189,7 +189,7 @@ public partial class Parser
                 var arg = unit
                     ? new VoidLiteral { Line = q.Line, Column = q.Column }
                     : ParseAssignment(Postfix.Full);
-                Consume(TokenType.RightParen, "括号实参没有收尾的 ')'");
+                Consume(TokenType.RightParen, Messages.T("parse.parser.paren_arg_needs_close"));
                 expr = new CallExpr(expr, arg)
                 {
                     Line = expr.Line,
@@ -262,7 +262,7 @@ public partial class Parser
     {
         var index = ParseExpression();
         SkipNewlines();
-        Consume(TokenType.RightBracket, "索引要一个 ']' 收尾（`xs[0]`）");
+        Consume(TokenType.RightBracket, Messages.T("parse.parser.index_needs_close_bracket"));
         return index;
     }
 

@@ -16,7 +16,7 @@ internal sealed class ListMembers : ContainerMembers
         var lst = (ListVal)s;
         var n = lst.Elements.Count;
         if (i.Value < 0 || i.Value > (allowEnd ? n : n - 1))
-            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", what, $"索引 {i.Value}", n), ErrorKind.Index);
+            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", what, Messages.T("runtime.what.index", i.Value), n), ErrorKind.Index);
         return lst;
     }
 
@@ -35,7 +35,7 @@ internal sealed class ListMembers : ContainerMembers
     {
         if (arg is RangeVal)
             throw new RuntimeException(
-                Messages.T("runtime.call.needs_argument_type", "At ", "下标实参", arg),
+                Messages.T("runtime.call.needs_argument_type", "At ", Messages.T("runtime.what.subscript"), arg),
                 ErrorKind.Argument);
 
         var lst = Indexed(self, arg, "list.At");
@@ -124,12 +124,12 @@ internal sealed class ListMembers : ContainerMembers
 
     [ClassOp("+")]
     private static RuntimeValue ConcatOp(RuntimeValue a, RuntimeValue b)
-        => new ListVal([.. ((ListVal)a).Elements, .. BuiltinClasses.ElementsOf(b, "list 的 '+'")]);
+        => new ListVal([.. ((ListVal)a).Elements, .. BuiltinClasses.ElementsOf(b, Messages.T("runtime.what.op_label", "list", "'+'"))]);
 
     [ClassOp("-")]
     private static RuntimeValue ExceptOp(RuntimeValue a, RuntimeValue b)
     {
-        var drop = BuiltinClasses.ElementsOf(b, "list 的 '-'").ToHashSet(SameComparer.Instance);
+        var drop = BuiltinClasses.ElementsOf(b, Messages.T("runtime.what.op_label", "list", "'-'")).ToHashSet(SameComparer.Instance);
         return new ListVal([.. ((ListVal)a).Elements.Where(x => !drop.Contains(x))]);
     }
 }

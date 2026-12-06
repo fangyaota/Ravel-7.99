@@ -24,23 +24,37 @@ internal static class CompileModule
         PluginKit.NeedParentDir(outp, "Compile.Cs 的输出路径");
 
         EmitResult result;
-        using (var fs = File.Create(outp))
+        var tmp = outp + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            try { result = comp.Emit(fs); }
-            catch (Exception ex)
+            using (var fs = File.Create(tmp))
             {
-                throw PluginKit.Fail(Messages.T("runtime.compile.crashed", name, ex.GetType().Name, ex.Message));
+                try { result = comp.Emit(fs); }
+                catch (Exception ex)
+                {
+                    throw PluginKit.Fail(Messages.T("runtime.compile.crashed", name, ex.GetType().Name, ex.Message));
+                }
             }
+
+            if (!result.Success)
+            {
+
+                var errs = result.Diagnostics
+                    .Where(d => d.Severity == DiagnosticSeverity.Error)
+                    .Select(d => "  " + d);
+                throw PluginKit.Fail(Messages.T("runtime.compile.failed", name, string.Join("\n", errs)),
+                                     ErrorKind.Value);
+            }
+
+            File.Move(tmp, outp, overwrite: true);
         }
-
-        if (!result.Success)
+        finally
         {
-
-            var errs = result.Diagnostics
-                .Where(d => d.Severity == DiagnosticSeverity.Error)
-                .Select(d => "  " + d);
-            throw PluginKit.Fail(Messages.T("runtime.compile.failed", name, string.Join("\n", errs)),
-                                 ErrorKind.Value);
+            if (File.Exists(tmp))
+            {
+                try { File.Delete(tmp); }
+                catch (IOException) { }
+            }
         }
 
         return PluginKit.Void;

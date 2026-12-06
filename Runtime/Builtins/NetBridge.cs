@@ -34,7 +34,7 @@ internal static class NetBridge
         string s => new StringVal(s),
         char c => new CharVal(c),
         byte or sbyte or short or ushort or int => IntVal.Of(Convert.ToInt32(o)),
-        uint u => IntVal.Of((int)u),
+        uint u => u <= int.MaxValue ? IntVal.Of((int)u) : new BigIntVal(u),
         long l => l is >= int.MinValue and <= int.MaxValue ? IntVal.Of((int)l) : new BigIntVal(l),
         float f => new RealVal(f),
         double d => new RealVal(d),

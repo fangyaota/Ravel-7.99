@@ -29,7 +29,7 @@ internal static class JsonMembers
     [ClassMethod("Get")]
     private static RuntimeValue Get(RuntimeValue self, RuntimeValue arg)
     {
-        var key = BuiltinClasses.TextOf(arg, "Json.Get 的键");
+        var key = BuiltinClasses.TextOf(arg, Messages.T("runtime.what.key_of", "Json.Get"));
         return ((JsonVal)self).Token is JObject o && o.TryGetValue(key, out var child)
             ? new JsonVal(child)
             : throw new RuntimeException(Messages.T("runtime.json.get_key_missing", key, BuiltinClasses.KeysOf((JsonVal)self).Count), ErrorKind.Key);
@@ -38,7 +38,7 @@ internal static class JsonMembers
     [ClassMethod("GetOr")]
     private static RuntimeValue GetOr(RuntimeValue self, RuntimeValue arg)
     {
-        var key = BuiltinClasses.TextOf(arg, "Json.GetOr 的键");
+        var key = BuiltinClasses.TextOf(arg, Messages.T("runtime.what.key_of", "Json.GetOr"));
         return FunctionVal.From(dflt =>
             ((JsonVal)self).Token is JObject o && o.TryGetValue(key, out var child)
                 ? new JsonVal(child)
@@ -52,7 +52,7 @@ internal static class JsonMembers
             throw new RuntimeException(Messages.T("runtime.shared.slice_needs_range", arg.Type), ErrorKind.Argument);
 
         var arr = ((JsonVal)self).Token as JArray
-            ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", "Json.Slice", "数组", ((JsonVal)self).Token.Type), ErrorKind.Type);
+            ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", "Json.Slice", Messages.T("runtime.what.array"), ((JsonVal)self).Token.Type), ErrorKind.Type);
         var (from, to, reverse) = StringMembers.SliceBounds(rng, arr.Count, "Json.Slice");
         IEnumerable<JToken> items = arr.Skip(from).Take(to - from);
         if (reverse) items = items.Reverse();
@@ -64,14 +64,14 @@ internal static class JsonMembers
     {
         if (arg is RangeVal)
             throw new RuntimeException(
-                Messages.T("runtime.call.needs_argument_type", "At ", "下标实参", arg),
+                Messages.T("runtime.call.needs_argument_type", "At ", Messages.T("runtime.what.subscript"), arg),
                 ErrorKind.Argument);
 
         var i = BuiltinClasses.IntArg(arg, "Json.At");
         var arr = ((JsonVal)self).Token as JArray
-            ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", "Json.At", "数组", ((JsonVal)self).Token.Type), ErrorKind.Type);
+            ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", "Json.At", Messages.T("runtime.what.array"), ((JsonVal)self).Token.Type), ErrorKind.Type);
         if (i < 0 || i >= arr.Count)
-            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", "Json.At", $"索引 {i}", arr.Count), ErrorKind.Index);
+            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", "Json.At", Messages.T("runtime.what.index", i), arr.Count), ErrorKind.Index);
         return new JsonVal(arr[i]);
     }
 
@@ -98,7 +98,7 @@ internal static class JsonMembers
     [ClassMethod("Set")]
     private static RuntimeValue Assign(RuntimeValue self, RuntimeValue arg)
     {
-        var key = BuiltinClasses.TextOf(arg, "Json.Set 的键");
+        var key = BuiltinClasses.TextOf(arg, Messages.T("runtime.what.key_of", "Json.Set"));
         return FunctionVal.From(v =>
         {
             BuiltinClasses.ObjOf(self, "Set")[key] = BuiltinClasses.ToToken(v);
@@ -126,7 +126,7 @@ internal static class JsonMembers
 
     [ClassMethod("Remove")]
     private static RuntimeValue Remove(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(BuiltinClasses.ObjOf(self, "Remove").Remove(BuiltinClasses.TextOf(arg, "Json.Remove 的键")));
+        => new BoolVal(BuiltinClasses.ObjOf(self, "Remove").Remove(BuiltinClasses.TextOf(arg, Messages.T("runtime.what.key_of", "Json.Remove"))));
 
     [ClassMethod("RemoveAt")]
     private static RuntimeValue RemoveAt(RuntimeValue self, RuntimeValue arg)

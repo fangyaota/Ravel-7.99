@@ -156,7 +156,10 @@ internal sealed class MemberSet : IMemberSet
 
             var put = _setters.TryGetValue(name, out var setterMethod)
                 ? ClassRegistry.Bind(owner, setterMethod, name)
-                : acc;
+                : spec.ReadOnly
+                    ? FunctionVal.From(_ => throw new RuntimeException(
+                        Messages.T("runtime.builtin.property_requires_setter"), ErrorKind.Argument))
+                    : acc;
             var slot = new Variable(name, new PropertyVal(acc, put));
             slot.SetAttr(Attr.By);
             if (spec.ReadOnly) slot.SetAttr(Attr.Readonly);

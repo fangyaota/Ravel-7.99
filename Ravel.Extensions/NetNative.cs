@@ -14,33 +14,33 @@ internal static class NetNative
 
     [RavelFn("HttpReq")]
     public static RuntimeValue HttpReq(RuntimeValue a)
-        => Http("发请求", () => Send(Dict(a, "HttpReq 的请求"), null).GetAwaiter().GetResult());
+        => Http(Messages.T("ext.net.op_request"), () => Send(Dict(a, Messages.T("ext.net.arg_request", "HttpReq")), null).GetAwaiter().GetResult());
 
     [RavelFn("HttpReqTask")]
     public static RuntimeValue HttpReqTask(RuntimeValue a)
-        => new WaitableVal(HttpAsync("发请求", () => Send(Dict(a, "HttpReq 的请求"), null)));
+        => new WaitableVal(HttpAsync(Messages.T("ext.net.op_request"), () => Send(Dict(a, Messages.T("ext.net.arg_request", "HttpReq")), null)));
 
     [RavelFn("HttpDownload")]
     public static RuntimeValue HttpDownload(RuntimeValue a)
-        => Http("下载", () => Download(a).GetAwaiter().GetResult());
+        => Http(Messages.T("ext.net.op_download"), () => Download(a).GetAwaiter().GetResult());
 
     [RavelFn("HttpDownloadTask")]
     public static RuntimeValue HttpDownloadTask(RuntimeValue a)
-        => new WaitableVal(HttpAsync("下载", () => Download(a)));
+        => new WaitableVal(HttpAsync(Messages.T("ext.net.op_download"), () => Download(a)));
 
     [RavelFn("HttpUpload")]
     public static RuntimeValue HttpUpload(RuntimeValue a)
-        => Http("上传", () => Upload(a).GetAwaiter().GetResult());
+        => Http(Messages.T("ext.net.op_upload"), () => Upload(a).GetAwaiter().GetResult());
 
     [RavelFn("HttpUploadTask")]
     public static RuntimeValue HttpUploadTask(RuntimeValue a)
-        => new WaitableVal(HttpAsync("上传", () => Upload(a)));
+        => new WaitableVal(HttpAsync(Messages.T("ext.net.op_upload"), () => Upload(a)));
 
     private static async Task<RuntimeValue> Download(RuntimeValue a)
     {
-        var req = Dict(a, "HttpDownload 的请求");
+        var req = Dict(a, Messages.T("ext.net.arg_request", "HttpDownload"));
         var path = OptText(req, "path", "");
-        NeedParentDir(path, "下载");
+        NeedParentDir(path, Messages.T("ext.net.op_download"));
         await using var file = new FileStream(path, FileMode.Create, FileAccess.Write,
                                               FileShare.Read, bufferSize: 81920, useAsync: true);
         return await Send(req, file);
@@ -48,15 +48,15 @@ internal static class NetNative
 
     private static Task<RuntimeValue> Upload(RuntimeValue a)
     {
-        var req = Dict(a, "HttpUpload 的请求");
+        var req = Dict(a, Messages.T("ext.net.arg_request", "HttpUpload"));
         var path = OptText(req, "path", "");
-        NeedFile(path, "上传的文件");
+        NeedFile(path, Messages.T("ext.net.arg_upload_file"));
         return Send(req, null, path, OptText(req, "field", "file"));
     }
 
     [RavelFn("DecodeText")]
-    public static RuntimeValue DecodeText(RuntimeValue a, RuntimeValue b) => Guarded("解码文本", () =>
-        new StringVal(Decode(Bytes(a, "DecodeText 的字节"), Text(b, "DecodeText 的字符集").Value)));
+    public static RuntimeValue DecodeText(RuntimeValue a, RuntimeValue b) => Guarded(Messages.T("ext.net.op_decode_text"), () =>
+        new StringVal(Decode(Bytes(a, Messages.T("ext.net.arg_bytes", "DecodeText")), Text(b, Messages.T("ext.net.arg_charset", "DecodeText")).Value)));
 
     public static readonly HttpClient Web = MakeWeb(true, false);
     public static readonly HttpClient WebNoRedirect = MakeWeb(false, false);
@@ -80,11 +80,11 @@ internal static class NetNative
     public static async Task<RuntimeValue> Send(DictVal req, Stream? bodyOut, string? uploadPath = null, string field = "file")
     {
         var url = OptText(req, "url", "");
-        if (url.Length == 0) throw Fail("请求 dict 里没有 url", ErrorKind.Argument);
+        if (url.Length == 0) throw Fail(Messages.T("ext.net.missing_url"), ErrorKind.Argument);
 
         if (!Uri.TryCreate(url, UriKind.Absolute, out var target) ||
             (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps))
-            throw Fail($"不是个能发的网址（要 http:// 或 https:// 开头）：{url}", ErrorKind.Value);
+            throw Fail(Messages.T("ext.net.bad_url", url), ErrorKind.Value);
 
         var what = OptText(req, "method", uploadPath is null ? "GET" : "POST");
         var timeout = OptInt(req, "timeout", DefaultTimeoutMs);
@@ -100,12 +100,12 @@ internal static class NetNative
         }
         else if (Opt(req, "bodyFile") is StringVal bf)
         {
-            NeedFile(bf.Value, "上传的文件");
+            NeedFile(bf.Value, Messages.T("ext.net.arg_upload_file"));
             msg.Content = new StreamContent(File.OpenRead(bf.Value));
         }
         else if (Opt(req, "body") is { } body)
         {
-            msg.Content = new ByteArrayContent(Bytes(body, "请求正文"));
+            msg.Content = new ByteArrayContent(Bytes(body, Messages.T("ext.net.arg_request_body")));
         }
 
         using var cts = new CancellationTokenSource(timeout <= 0 ? Timeout.Infinite : timeout);
@@ -145,23 +145,23 @@ internal static class NetNative
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
-            throw Fail($"{what} {url} 超时（{timeout} 毫秒没回来）", ErrorKind.Io);
+            throw Fail(Messages.T("ext.net.timeout", what, url, timeout), ErrorKind.Io);
         }
         catch (HttpRequestException ex)
         {
 
-            throw Fail($"{what} {url} 失败: {Why(ex)}", ErrorKind.Io);
+            throw Fail(Messages.T("ext.net.request_failed", what, url, Why(ex)), ErrorKind.Io);
         }
     }
 
     public static string Why(HttpRequestException ex) => ex.HttpRequestError switch
     {
-        HttpRequestError.NameResolutionError => "域名解析不了",
+        HttpRequestError.NameResolutionError => Messages.T("ext.net.err_name_resolution"),
         HttpRequestError.ConnectionError when ex.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionRefused }
-            => "连接被拒绝（对面那个端口没人听）",
-        HttpRequestError.ConnectionError => "连不上（网络不通，或者地址/端口不对）",
-        HttpRequestError.SecureConnectionError => "TLS 握手没过（证书不对？）",
-        HttpRequestError.InvalidResponse => "对面回的响应读不动",
+            => Messages.T("ext.net.err_connection_refused"),
+        HttpRequestError.ConnectionError => Messages.T("ext.net.err_connection"),
+        HttpRequestError.SecureConnectionError => Messages.T("ext.net.err_tls_handshake"),
+        HttpRequestError.InvalidResponse => Messages.T("ext.net.err_bad_response"),
         _ => ex.Message,
     };
 
@@ -169,8 +169,11 @@ internal static class NetNative
     {
         foreach (var (k, v) in headers.Entries)
         {
-            var name = k as StringVal ?? throw Fail($"请求头的名字要是字符串，得到 {k.Type}", ErrorKind.Type);
+            var name = k as StringVal ?? throw Fail(Messages.T("ext.net.header_name_not_string", k.Type), ErrorKind.Type);
             var values = (v is ListVal l ? l.Elements : [v]).Select(x => Show(x)).ToArray();
+            if (name.Value.Contains('\r') || name.Value.Contains('\n')
+                || values.Any(x => x.Contains('\r') || x.Contains('\n')))
+                throw Fail(Messages.T("http.bad_header", name.Value, string.Join(", ", values)), ErrorKind.Io);
             if (!msg.Headers.TryAddWithoutValidation(name.Value, values))
             {
                 msg.Content ??= new ByteArrayContent([]);
@@ -209,7 +212,7 @@ internal static class NetNative
         {
             if (ms.Length + n > cap)
                 throw Fail(
-                    $"响应太大（超过 {Human(cap)}）：{url} —— 大文件用 `Http.Download` 直接落盘", ErrorKind.Io);
+                    Messages.T("ext.net.response_too_large", Human(cap), url), ErrorKind.Io);
             ms.Write(buffer, 0, n);
         }
 
@@ -219,7 +222,7 @@ internal static class NetNative
     public static string Human(long n)
         => n >= 1024 * 1024 ? $"{n / (1024 * 1024)} MB"
          : n >= 1024 ? $"{n / 1024} KB"
-         : $"{n} 字节";
+         : Messages.T("ext.net.bytes_unit", n);
 
     public static async Task<long> CopyTo(Stream from, Stream to, CancellationToken ct)
     {
@@ -261,7 +264,7 @@ internal static class NetNative
         }
         catch (Exception ex) when (IsNetFault(ex))
         {
-            throw Fail($"{what}失败: {ex.Message}", ErrorKind.Io);
+            throw Fail(Messages.T("ext.net.operation_failed", what, ex.Message), ErrorKind.Io);
         }
     }
 
@@ -273,7 +276,7 @@ internal static class NetNative
         }
         catch (Exception ex) when (IsNetFault(ex))
         {
-            throw Fail($"{what}失败: {ex.Message}", ErrorKind.Io);
+            throw Fail(Messages.T("ext.net.operation_failed", what, ex.Message), ErrorKind.Io);
         }
     }
 

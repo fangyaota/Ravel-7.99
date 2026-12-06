@@ -12,10 +12,10 @@ internal static class SqliteNative
     private static int _next;
 
     [RavelFn("SqliteOpen")]
-    public static RuntimeValue Open(RuntimeValue path) => Io("开数据库", () =>
+    public static RuntimeValue Open(RuntimeValue path) => Io(Messages.T("ext.sqlite.op_open"), () =>
     {
         var p = PathOf(path, "SqliteOpen");
-        var conn = new SqliteConnection($"Data Source={p}");
+        var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = p }.ToString());
         conn.Open();
         var id = ++_next;
         Opened[id] = conn;
@@ -23,9 +23,9 @@ internal static class SqliteNative
     });
 
     [RavelFn("SqliteClose")]
-    public static RuntimeValue Close(RuntimeValue handle) => Io("关数据库", () =>
+    public static RuntimeValue Close(RuntimeValue handle) => Io(Messages.T("ext.sqlite.op_close"), () =>
     {
-        var id = Int(handle, "SqliteClose 的句柄");
+        var id = Int(handle, Messages.T("ext.sqlite.arg_handle", "SqliteClose"));
         if (Opened.Remove(id, out var conn))
         {
 
@@ -36,14 +36,14 @@ internal static class SqliteNative
     });
 
     [RavelFn("SqliteExec")]
-    public static RuntimeValue Exec(RuntimeValue handle, RuntimeValue sql, RuntimeValue args) => Sql("执行", () =>
+    public static RuntimeValue Exec(RuntimeValue handle, RuntimeValue sql, RuntimeValue args) => Sql(Messages.T("ext.sqlite.op_exec"), () =>
     {
         using var cmd = Command(handle, sql, args);
         return IntVal.Of(cmd.ExecuteNonQuery());
     });
 
     [RavelFn("SqliteQuery")]
-    public static RuntimeValue Query(RuntimeValue handle, RuntimeValue sql, RuntimeValue args) => Sql("查询", () =>
+    public static RuntimeValue Query(RuntimeValue handle, RuntimeValue sql, RuntimeValue args) => Sql(Messages.T("ext.sqlite.op_query"), () =>
     {
         using var cmd = Command(handle, sql, args);
         using var reader = cmd.ExecuteReader();
@@ -67,7 +67,7 @@ internal static class SqliteNative
     });
 
     [RavelFn("SqliteLastId")]
-    public static RuntimeValue LastId(RuntimeValue handle) => Sql("取 last_insert_rowid", () =>
+    public static RuntimeValue LastId(RuntimeValue handle) => Sql(Messages.T("ext.sqlite.op_last_rowid"), () =>
     {
         using var cmd = Connection(handle, "SqliteLastId").CreateCommand();
         cmd.CommandText = "select last_insert_rowid()";
@@ -76,21 +76,21 @@ internal static class SqliteNative
 
     private static SqliteConnection Connection(RuntimeValue h, string what)
     {
-        var id = Int(h, $"{what} 的句柄");
+        var id = Int(h, Messages.T("ext.sqlite.arg_handle", what));
         return Opened.TryGetValue(id, out var c)
             ? c
-            : throw Fail($"这个数据库已经关了（Close () 过,或者压根没开成）：句柄 {id}", ErrorKind.Value);
+            : throw Fail(Messages.T("ext.sqlite.closed", id), ErrorKind.Value);
     }
 
     private static SqliteCommand Command(RuntimeValue handle, RuntimeValue sql, RuntimeValue args)
     {
-        var cmd = Connection(handle, "执行").CreateCommand();
+        var cmd = Connection(handle, Messages.T("ext.sqlite.op_exec")).CreateCommand();
         cmd.CommandText = Text(sql, "SQL").Value;
 
         if (args is DictVal d)
             foreach (var (k, v) in d.Entries)
             {
-                var name = Text(k, "参数名").Value;
+                var name = Text(k, Messages.T("ext.sqlite.arg_param_name")).Value;
                 cmd.Parameters.AddWithValue(name.StartsWith('@') ? name : "@" + name, ToSql(v) ?? DBNull.Value);
             }
 
@@ -106,9 +106,9 @@ internal static class SqliteNative
         CharVal c => c.Value.ToString(),
         BoolVal b => b.Value ? 1 : 0,
         BigIntVal g => (long)g.Value,
-        ListVal l => Bytes(l, "SQL 参数"),
+        ListVal l => Bytes(l, Messages.T("ext.sqlite.arg_sql_param")),
         _ => throw Fail(
-            $"SQL 参数存不进 SQLite: {v.Type}（先转成 数 / 字符串 / 布尔 / ()，二进制用字节表）", ErrorKind.Type),
+            Messages.T("ext.sqlite.param_unstorable", v.Type), ErrorKind.Type),
     };
 
     private static RuntimeValue FromSql(object? o) => o switch
@@ -129,11 +129,11 @@ internal static class SqliteNative
         }
         catch (SqliteException ex)
         {
-            throw Fail($"{what}失败: {ex.Message}", ErrorKind.Value);
+            throw Fail(Messages.T("ext.sqlite.operation_failed", what, ex.Message), ErrorKind.Value);
         }
         catch (InvalidOperationException ex)
         {
-            throw Fail($"{what}失败: {ex.Message}", ErrorKind.Value);
+            throw Fail(Messages.T("ext.sqlite.operation_failed", what, ex.Message), ErrorKind.Value);
         }
     }
 
@@ -146,7 +146,7 @@ internal static class SqliteNative
         catch (Exception ex) when (ex is SqliteException or IOException or InvalidOperationException
                                    or ArgumentException or UnauthorizedAccessException)
         {
-            throw Fail($"{what}失败: {ex.Message}", ErrorKind.Io);
+            throw Fail(Messages.T("ext.sqlite.operation_failed", what, ex.Message), ErrorKind.Io);
         }
     }
 }

@@ -262,7 +262,7 @@ readonly Server ::= class {
     Answer := (g: Tasks.TaskGroup req: Request) => {
         me := this
         try { me.Dispatch g req; } (e: Exception) => {
-            Text 500 ("500 handler 出错了:" + e.Message);
+            Text 500 "500 服务器内部错误";
         }
     }
 

@@ -8,6 +8,7 @@ Elapsed := (f: function) => {
 }
 
 Bench := (n: int f: function) => {
+    assert (n >= 1) ("Bench: 轮数至少是 1，得到 " + (string n))
     f ()
     total := 0
     best := 0

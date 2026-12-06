@@ -17,7 +17,7 @@ internal static class FunctionMembers
     {
         if (arg is not StringVal sv)
             throw new RuntimeException(
-                Messages.T("runtime.call.needs_argument_type", "Name ", "字符串名称", arg.Type),
+                Messages.T("runtime.call.needs_argument_type", "Name ", Messages.T("runtime.what.string_name"), arg.Type),
                 ErrorKind.Argument);
         ((ObjectVal)self).Name = sv.Value;
         return VoidVal.Instance;
@@ -47,14 +47,14 @@ internal static class FunctionMembers
     [ClassMethod("Prepend")]
     private static RuntimeValue Prepend(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not FunctionVal p) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "prepend ", "函数实参", arg.Type), ErrorKind.Argument);
+        if (arg is not FunctionVal p) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "prepend ", Messages.T("runtime.what.function_argument"), arg.Type), ErrorKind.Argument);
         return AsFunction(self, "Prepend").Prepend(p);
     }
 
     [ClassMethod("Append")]
     private static RuntimeValue Append(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not FunctionVal p) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "append ", "函数实参", arg.Type), ErrorKind.Argument);
+        if (arg is not FunctionVal p) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "append ", Messages.T("runtime.what.function_argument"), arg.Type), ErrorKind.Argument);
         return AsFunction(self, "Append").Append(p);
     }
 }

@@ -1,5 +1,7 @@
 namespace Ravel.Cli;
 
+using Ravel.Runtime;
+
 internal static class PathSet
 {
 
@@ -12,7 +14,7 @@ internal static class PathSet
             else if (File.Exists(path)) files.Add(path);
             else
             {
-                Console.WriteLine($"找不到: {path}");
+                Console.WriteLine(Messages.T("cli.file_not_found", path));
                 return false;
             }
         }

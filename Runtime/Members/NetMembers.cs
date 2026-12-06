@@ -20,7 +20,7 @@ internal static class DotNetObjectMembers
     [ClassMethod("ToObject")]
     private static RuntimeValue ToObject(RuntimeValue self, RuntimeValue arg)
     {
-        var t = BuiltinClasses.AsType(arg, "DotNetObject.ToObject 的类型");
+        var t = BuiltinClasses.AsType(arg, Messages.T("runtime.what.type_of", "DotNetObject.ToObject"));
         return NetBridge.FromNet(BuiltinClasses.V(self).ToObject(t, "DotNetObject.ToObject"));
     }
 }

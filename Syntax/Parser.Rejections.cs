@@ -18,16 +18,15 @@ public partial class Parser
     {
         if (!Check(TokenType.PlusPlus) && !Check(TokenType.MinusMinus)) return;
         var inc = Peek();
-        throw ParseError($"'{inc.Lexeme}' 只能跟在变量或字段后面、自己单独成句（`x{inc.Lexeme}`）——"
-                       + "它是 `x += 1` 的简写，不交回值，所以写不进表达式里（前缀 `"
-                       + inc.Lexeme + "x` 也不认）");
+        throw ParseError(Messages.T("parse.parser.bare_inc_dec", inc.Lexeme));
     }
 
     private void RejectRetiredOperatorSyntax()
     {
         if (!Check(TokenType.Identifier) || Peek().Lexeme != "operator") return;
         if (_pos + 1 >= tokens.Count || !IsOperatorToken(tokens[_pos + 1].Type)) return;
-        throw ParseError(Messages.T("parse.parser.retired_modifier", "运算符定义"));
+        throw ParseError(Messages.T("parse.parser.retired_modifier",
+            Messages.T("parse.parser.term_operator_definition")));
     }
 
     private void RejectRetiredInitSyntax()
@@ -55,8 +54,7 @@ public partial class Parser
     {
         if (expr is BinaryExpr { Op: "=" or ":=" or "+=" or "-=" or "*=" or "**=" or "/=" or "%=" } bad
             && bad.Left is not (IdentifierExpr or MemberAccess or IndexExpr))
-            throw new SyntaxException(
-                Messages.T("parse.parser.need_lvalue"),
+            throw FailAt("parse.parser.need_lvalue",
                 new SourceSpot(source, bad.Line, bad.Column));
     }
 

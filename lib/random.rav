@@ -12,7 +12,14 @@ readonly IRandom ::= interface {
 
     internal Below := (n: int) => {
         assert (n >= 1) ("Random.Below 的上界至少是 1，得到 " + (string n))
-        (instance.Next ()) % n
+        limit := 1073741824 - (1073741824 % n)
+        (limit > 0) {
+            v := instance.Next ()
+            while { v >= limit; } { v = instance.Next (); }
+            v % n
+        } {
+            int (((bigint (instance.Next ()) * 1073741824n) + (bigint (instance.Next ()))) % (bigint n));
+        }
     }
 
     internal Real := (p) => {

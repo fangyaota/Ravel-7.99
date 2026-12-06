@@ -11,27 +11,27 @@ internal static class ZipNative
     private static int _next;
 
     [RavelFn("ZipOpen")]
-    public static RuntimeValue ZipOpen(RuntimeValue path) => Io("开归档", () =>
+    public static RuntimeValue ZipOpen(RuntimeValue path) => Io(Messages.T("ext.zip.op_open"), () =>
     {
         var p = PathOf(path, "ZipOpen");
-        NeedFile(p, "开归档");
+        NeedFile(p, Messages.T("ext.zip.op_open"));
         var id = ++_next;
         Opened[id] = ZipFile.Open(p, ZipArchiveMode.Read);
         return IntVal.Of(id);
     });
 
     [RavelFn("ZipCreate")]
-    public static RuntimeValue ZipCreate(RuntimeValue path) => Io("建归档", () =>
+    public static RuntimeValue ZipCreate(RuntimeValue path) => Io(Messages.T("ext.zip.op_create"), () =>
     {
         var p = PathOf(path, "ZipCreate");
-        NeedParentDir(p, "建归档");
+        NeedParentDir(p, Messages.T("ext.zip.op_create"));
         var id = ++_next;
         Opened[id] = new ZipArchive(File.Create(p), ZipArchiveMode.Create);
         return IntVal.Of(id);
     });
 
     [RavelFn("ZipList")]
-    public static RuntimeValue ZipList(RuntimeValue handle) => Io("列归档", () =>
+    public static RuntimeValue ZipList(RuntimeValue handle) => Io(Messages.T("ext.zip.op_list"), () =>
     {
         var names = new List<RuntimeValue>();
         foreach (var e in Connection(handle, "ZipList").Entries)
@@ -48,7 +48,7 @@ internal static class ZipNative
     });
 
     [RavelFn("ZipRead")]
-    public static RuntimeValue ZipRead(RuntimeValue handle, RuntimeValue name) => Io("读成员", () =>
+    public static RuntimeValue ZipRead(RuntimeValue handle, RuntimeValue name) => Io(Messages.T("ext.zip.op_read"), () =>
     {
         using var stream = Entry(handle, name, "ZipRead").Open();
         var ms = new MemoryStream();
@@ -57,20 +57,20 @@ internal static class ZipNative
     });
 
     [RavelFn("ZipWrite")]
-    public static RuntimeValue ZipWrite(RuntimeValue handle, RuntimeValue name, RuntimeValue data) => Io("写成员", () =>
+    public static RuntimeValue ZipWrite(RuntimeValue handle, RuntimeValue name, RuntimeValue data) => Io(Messages.T("ext.zip.op_write"), () =>
     {
-        var e = Connection(handle, "ZipWrite").CreateEntry(Text(name, "ZipWrite 的名字").Value);
+        var e = Connection(handle, "ZipWrite").CreateEntry(Text(name, Messages.T("ext.zip.arg_name", "ZipWrite")).Value);
         using var stream = e.Open();
-        stream.Write(Bytes(data, "ZipWrite 的内容"));
+        stream.Write(Bytes(data, Messages.T("ext.zip.arg_content", "ZipWrite")));
         return Void;
     });
 
     [RavelFn("ZipAddFile")]
-    public static RuntimeValue ZipAddFile(RuntimeValue handle, RuntimeValue name, RuntimeValue path) => Io("加文件", () =>
+    public static RuntimeValue ZipAddFile(RuntimeValue handle, RuntimeValue name, RuntimeValue path) => Io(Messages.T("ext.zip.op_add_file"), () =>
     {
         var p = PathOf(path, "ZipAddFile");
-        NeedFile(p, "加文件");
-        var e = Connection(handle, "ZipAddFile").CreateEntry(Text(name, "ZipAddFile 的名字").Value);
+        NeedFile(p, Messages.T("ext.zip.op_add_file"));
+        var e = Connection(handle, "ZipAddFile").CreateEntry(Text(name, Messages.T("ext.zip.arg_name", "ZipAddFile")).Value);
         using var stream = e.Open();
         using var src = File.OpenRead(p);
         src.CopyTo(stream);
@@ -78,10 +78,10 @@ internal static class ZipNative
     });
 
     [RavelFn("ZipExtract")]
-    public static RuntimeValue ZipExtract(RuntimeValue handle, RuntimeValue name, RuntimeValue path) => Io("解成员", () =>
+    public static RuntimeValue ZipExtract(RuntimeValue handle, RuntimeValue name, RuntimeValue path) => Io(Messages.T("ext.zip.op_extract"), () =>
     {
         var p = PathOf(path, "ZipExtract");
-        NeedParentDir(p, "解成员");
+        NeedParentDir(p, Messages.T("ext.zip.op_extract"));
         using var stream = Entry(handle, name, "ZipExtract").Open();
         using var dst = File.Create(p);
         stream.CopyTo(dst);
@@ -89,29 +89,29 @@ internal static class ZipNative
     });
 
     [RavelFn("ZipClose")]
-    public static RuntimeValue ZipClose(RuntimeValue handle) => Io("关归档", () =>
+    public static RuntimeValue ZipClose(RuntimeValue handle) => Io(Messages.T("ext.zip.op_close"), () =>
     {
-        if (Opened.Remove(Int(handle, "ZipClose 的句柄"), out var archive)) archive.Dispose();
+        if (Opened.Remove(Int(handle, Messages.T("ext.zip.arg_handle", "ZipClose")), out var archive)) archive.Dispose();
         return Void;
     });
 
     private static ZipArchive Connection(RuntimeValue h, string what)
     {
-        var id = Int(h, $"{what} 的句柄");
+        var id = Int(h, Messages.T("ext.zip.arg_handle", what));
         return Opened.TryGetValue(id, out var a)
             ? a
-            : throw Fail($"这个归档已经关了（Close () 过,或者压根没开成）：句柄 {id}");
+            : throw Fail(Messages.T("ext.zip.closed", id));
     }
 
     private static ZipArchiveEntry Entry(RuntimeValue h, RuntimeValue name, string what)
     {
         var archive = Connection(h, $"{what}");
-        var n = Text(name, $"{what} 的名字").Value;
+        var n = Text(name, Messages.T("ext.zip.arg_name", what)).Value;
         if (archive.Mode == ZipArchiveMode.Create)
-            throw Fail($"{what}: 这个归档是新建的（写的）,还没落盘 —— 读不了", ErrorKind.Io);
+            throw Fail(Messages.T("ext.zip.created_not_flushed", what), ErrorKind.Io);
 
         return archive.GetEntry(n)
-               ?? throw Fail($"{what}: 归档里没有 '{n}' 这个成员", ErrorKind.Key);
+               ?? throw Fail(Messages.T("ext.zip.member_missing", what, n), ErrorKind.Key);
     }
 
     private static bool IsDir(ZipArchiveEntry e) => e.FullName.EndsWith('/');
@@ -129,7 +129,7 @@ internal static class ZipNative
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
                                    or NotSupportedException or ArgumentException)
         {
-            throw Fail($"{what}失败: {ex.Message}", ErrorKind.Io);
+            throw Fail(Messages.T("ext.zip.operation_failed", what, ex.Message), ErrorKind.Io);
         }
     }
 }

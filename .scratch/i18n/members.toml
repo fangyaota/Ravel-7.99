@@ -1,0 +1,37 @@
+
+# Ravel i18n 增量键:Generated 适配层 / Members 层 what 碎片 / 小工具层
+# 待并入 i18n/zh.toml(本文件不进构建,i18n/ 之外的 .toml 不参与嵌入资源)
+[gen]
+arg = "{0} 的第 {1} 个实参"
+date_ctor_arg = "DateTime 的构造器参数"
+sb_ctor_no_args = "System.Text.StringBuilder 的 .NET 构造器是 0 个参数的 —— 像 `类 ()` 那样调，别给实参"
+span_ctor_arg = "TimeSpan 的构造器参数"
+
+[runtime.builtin]
+assertion_failed = "断言失败：{0}"
+
+[runtime.class]
+what_type = "类型"
+
+[runtime.scope]
+verb_define = "定义"
+verb_replace = "改写"
+
+[runtime.what]
+array = "数组"
+function_argument = "函数实参"
+index = "索引 {0}"
+int_argument = "int 实参"
+key_of = "{0} 的键"
+op_label = "{0} 的 {1}"
+sequence = "序列"
+string_name = "字符串名称"
+string_separator = "字符串分隔符"
+subscript = "下标实参"
+type_of = "{0} 的类型"
+
+[structures.graph]
+what_from = "{0} 的起点"
+what_to = "{0} 的终点"
+what_vertex = "{0} 的顶点"
+what_weight = "{0} 的权重"

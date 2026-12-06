@@ -10,7 +10,7 @@ internal static class TimeSpanAdaptor
 
     [ClassCtor]
     public static RuntimeValue New (RuntimeValue arg)
-        => new DotNetVal (new System.TimeSpan (PluginKit.Long (arg, "TimeSpan 的构造器参数")), PluginKit.ClassOf ("TimeSpan"));
+        => new DotNetVal (new System.TimeSpan (PluginKit.Long (arg, Messages.T ("gen.span_ctor_arg"))), PluginKit.ClassOf ("TimeSpan"));
 
     [ClassProperty("Days", ReadOnly = true)]
     public static RuntimeValue Days (RuntimeValue self, RuntimeValue arg)
@@ -74,21 +74,21 @@ internal static class TimeSpanAdaptor
 
     [ClassMethod("Add")]
     public static RuntimeValue Add (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NSpan.Add", () => new DotNetVal (Me (self).Add ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), "NSpan.Add 的第 1 个实参")), PluginKit.ClassOf ("TimeSpan")));
+        => PluginKit.Guarded ("NSpan.Add", () => new DotNetVal (Me (self).Add ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), Messages.T ("gen.arg", "NSpan.Add", 1))), PluginKit.ClassOf ("TimeSpan")));
 
     [ClassMethod("CompareTo")]
     public static RuntimeValue CompareTo (RuntimeValue self, RuntimeValue x0)
         => PluginKit.Guarded ("NSpan.CompareTo", () => IntVal.Of (Me (self).CompareTo (PluginKit.ToNet (x0))));
     [ClassMethod("CompareTo_2")]
     public static RuntimeValue CompareTo_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NSpan.CompareTo", () => IntVal.Of (Me (self).CompareTo ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), "NSpan.CompareTo 的第 1 个实参"))));
+        => PluginKit.Guarded ("NSpan.CompareTo", () => IntVal.Of (Me (self).CompareTo ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), Messages.T ("gen.arg", "NSpan.CompareTo", 1)))));
 
     [ClassMethod("Divide")]
     public static RuntimeValue Divide (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NSpan.Divide", () => new DotNetVal (Me (self).Divide (PluginKit.Num (x0, "NSpan.Divide 的第 1 个实参")), PluginKit.ClassOf ("TimeSpan")));
+        => PluginKit.Guarded ("NSpan.Divide", () => new DotNetVal (Me (self).Divide (PluginKit.Num (x0, Messages.T ("gen.arg", "NSpan.Divide", 1))), PluginKit.ClassOf ("TimeSpan")));
     [ClassMethod("Divide_2")]
     public static RuntimeValue Divide_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NSpan.Divide", () => new RealVal (Me (self).Divide ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), "NSpan.Divide 的第 1 个实参"))));
+        => PluginKit.Guarded ("NSpan.Divide", () => new RealVal (Me (self).Divide ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), Messages.T ("gen.arg", "NSpan.Divide", 1)))));
 
     [ClassMethod("Duration")]
     public static RuntimeValue Duration (RuntimeValue self)
@@ -99,7 +99,7 @@ internal static class TimeSpanAdaptor
         => PluginKit.Guarded ("NSpan.Equals", () => new BoolVal (Me (self).Equals (PluginKit.ToNet (x0))));
     [ClassMethod("Equals_2")]
     public static RuntimeValue Equals_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NSpan.Equals", () => new BoolVal (Me (self).Equals ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), "NSpan.Equals 的第 1 个实参"))));
+        => PluginKit.Guarded ("NSpan.Equals", () => new BoolVal (Me (self).Equals ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), Messages.T ("gen.arg", "NSpan.Equals", 1)))));
 
     [ClassMethod("GetHashCode")]
     public static RuntimeValue GetHashCode (RuntimeValue self)
@@ -111,7 +111,7 @@ internal static class TimeSpanAdaptor
 
     [ClassMethod("Multiply")]
     public static RuntimeValue Multiply (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NSpan.Multiply", () => new DotNetVal (Me (self).Multiply (PluginKit.Num (x0, "NSpan.Multiply 的第 1 个实参")), PluginKit.ClassOf ("TimeSpan")));
+        => PluginKit.Guarded ("NSpan.Multiply", () => new DotNetVal (Me (self).Multiply (PluginKit.Num (x0, Messages.T ("gen.arg", "NSpan.Multiply", 1))), PluginKit.ClassOf ("TimeSpan")));
 
     [ClassMethod("Negate")]
     public static RuntimeValue Negate (RuntimeValue self)
@@ -119,16 +119,16 @@ internal static class TimeSpanAdaptor
 
     [ClassMethod("Subtract")]
     public static RuntimeValue Subtract (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NSpan.Subtract", () => new DotNetVal (Me (self).Subtract ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), "NSpan.Subtract 的第 1 个实参")), PluginKit.ClassOf ("TimeSpan")));
+        => PluginKit.Guarded ("NSpan.Subtract", () => new DotNetVal (Me (self).Subtract ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), Messages.T ("gen.arg", "NSpan.Subtract", 1))), PluginKit.ClassOf ("TimeSpan")));
 
     [ClassMethod("ToString")]
     public static RuntimeValue ToString (RuntimeValue self)
         => PluginKit.Guarded ("NSpan.ToString", () => new StringVal (Me (self).ToString ()));
     [ClassMethod("ToString_2")]
     public static RuntimeValue ToString_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NSpan.ToString", () => new StringVal (Me (self).ToString (PluginKit.Text (x0, "NSpan.ToString 的第 1 个实参").Value)));
+        => PluginKit.Guarded ("NSpan.ToString", () => new StringVal (Me (self).ToString (PluginKit.Text (x0, Messages.T ("gen.arg", "NSpan.ToString", 1)).Value)));
     [ClassMethod("ToString_3")]
     public static RuntimeValue ToString_3 (RuntimeValue self, RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NSpan.ToString", () => new StringVal (Me (self).ToString (PluginKit.Text (x0, "NSpan.ToString 的第 1 个实参").Value, (System.IFormatProvider) PluginKit.ToObject (x1, typeof (System.IFormatProvider), "NSpan.ToString 的第 2 个实参"))));
+        => PluginKit.Guarded ("NSpan.ToString", () => new StringVal (Me (self).ToString (PluginKit.Text (x0, Messages.T ("gen.arg", "NSpan.ToString", 1)).Value, (System.IFormatProvider) PluginKit.ToObject (x1, typeof (System.IFormatProvider), Messages.T ("gen.arg", "NSpan.ToString", 2)))));
 
 }

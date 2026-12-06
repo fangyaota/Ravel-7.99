@@ -74,7 +74,11 @@ impl (IEntry JsonNode {;})
 impl (IFile JsonNode {;})
 impl (IDir JsonNode {;})
 
-readonly JsonFile := (p: object) => { JsonNode (Path.BaseName (Io.PathOf p)) (Json.FromString ((Io.File (Io.PathOf p)).Read ())) (); }
+readonly private PathOf := (p: object) => {
+    (typeof (p)) == string { p; } { p.Path; }
+}
+
+readonly JsonFile := (p: object) => { JsonNode (Path.BaseName (PathOf p)) (Json.FromString (System.ReadText (System.PathClean (PathOf p)))) (); }
 readonly JsonOf := (v: Json) => { JsonNode "json" v (); }
 
 ravel ""

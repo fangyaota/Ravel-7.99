@@ -152,7 +152,7 @@ internal static class SysFiles
     {
         var p = PathOf(a, "PathSize");
         NeedFile(p, "看文件大小");
-        return IntVal.Of((int)new FileInfo(p).Length);
+        return PluginKit.Narrow(new FileInfo(p).Length);
     });
 
     [Sys("PathTime")]

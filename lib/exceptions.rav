@@ -31,6 +31,11 @@ readonly Try := (body: function) => {
     }
 }
 
+readonly Install := () => {
+    System.SetErrorHook onError
+    ()
+}
+
 ravel ""
 
 readonly onError := (e: Exception) => {
@@ -42,4 +47,4 @@ readonly onError := (e: Exception) => {
         System.Unhandled e
     }
 }
-System.SetErrorHook onError
+Ex.Install ()

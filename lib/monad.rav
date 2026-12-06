@@ -12,7 +12,7 @@ readonly IMonad ::= interface {
         }
     }
 
-    internal SelfOr : function = _
+    internal SelfOr := (fallback: function) => { instance; }
 }
 
 readonly Option ::= class {

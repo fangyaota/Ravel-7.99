@@ -101,6 +101,8 @@ public partial class Interpreter
 
     public RuntimeValue Interpret(Program p)
     {
+        SawScopedUse = false;
+
         if (WarnForgotCall || DeclaresWarnIn(p.Source)) ReportCompileWarnings(p.Statements, p.Source);
 
         var prev = _current;

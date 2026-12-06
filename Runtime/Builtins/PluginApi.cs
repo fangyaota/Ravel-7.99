@@ -81,7 +81,7 @@ public static class PluginKit
     public static double Num(RuntimeValue v, string what)
         => BuiltinClasses.TryAsDouble(v, out var d)
             ? d
-            : throw Fail(Messages.T("runtime.call.needs_argument", what, "数值实参"), ErrorKind.Type);
+            : throw Fail(Messages.T("runtime.call.needs_argument", what, Messages.T("runtime.what.numeric")), ErrorKind.Type);
 
     public static byte[] Bytes(RuntimeValue v, string what) => SysKit.BytesOf(v, what);
 
@@ -94,7 +94,7 @@ public static class PluginKit
     {
         IntVal i => i.Value,
         BigIntVal b when b.Value >= long.MinValue && b.Value <= long.MaxValue => (long)b.Value,
-        _ => throw Fail(Messages.T("runtime.call.needs_argument", what, "整数实参"), ErrorKind.Type),
+        _ => throw Fail(Messages.T("runtime.call.needs_argument", what, Messages.T("runtime.what.integer")), ErrorKind.Type),
     };
 
     public static T[] ArrOf<T>(RuntimeValue v, string what, Func<RuntimeValue, string, T> one)
@@ -102,7 +102,7 @@ public static class PluginKit
         var elems = List(v, what).Elements;
         var outp = new T[elems.Count];
         for (var i = 0; i < outp.Length; i++)
-            outp[i] = one(elems[i], $"{what} 的第 {i + 1} 个元素");
+            outp[i] = one(elems[i], Messages.T("runtime.what.element_of", what, i + 1));
         return outp;
     }
 
@@ -201,7 +201,7 @@ internal static class PluginLoader
     private static RuntimeValue ReadField(FieldInfo f)
         => f.GetValue(null) as RuntimeValue
            ?? throw new InvalidOperationException(
-               $"常量 {f.DeclaringType?.Name}.{f.Name} 要是 static readonly RuntimeValue（现在 {f.FieldType.Name}）");
+               Messages.T("runtime.what.const_needs_static_readonly", f.DeclaringType?.Name, f.Name, f.FieldType.Name));
 
     private static void InstallClass(Interpreter self, Type type, RavelClassAttribute cls, string? module,
                                      Scope global, Dictionary<string, ModuleVal> modules)
@@ -210,7 +210,7 @@ internal static class PluginLoader
         if (!Known(cls.Name))
         {
             var klass = BuiltinClasses.New(cls.Name);
-            var parent = BuiltinClasses.ClassOf(cls.Parent, $"类 {cls.Name} 的父类");
+            var parent = BuiltinClasses.ClassOf(cls.Parent, Messages.T("runtime.what.parent_of", cls.Name));
             BuiltinClasses.Link(klass, parent, BuiltinClasses.Type);
             BuiltinClasses.AddType(klass);
 

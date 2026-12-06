@@ -67,12 +67,12 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
     public override Variable Define(string name, RuntimeValue initialValue, Statement? site = null)
         => Writable
             ? base.Define(name, initialValue, site)
-            : throw new RuntimeException(Messages.T("runtime.scope.value_members_write", "定义", name), ErrorKind.Access);
+            : throw new RuntimeException(Messages.T("runtime.scope.value_members_write", Messages.T("runtime.scope.verb_define"), name), ErrorKind.Access);
 
     public override Variable DefineOrReplace(string name, RuntimeValue initialValue)
         => Writable
             ? base.DefineOrReplace(name, initialValue)
-            : throw new RuntimeException(Messages.T("runtime.scope.value_members_write", "改写", name), ErrorKind.Access);
+            : throw new RuntimeException(Messages.T("runtime.scope.value_members_write", Messages.T("runtime.scope.verb_replace"), name), ErrorKind.Access);
 
     public override void Assign(string name, RuntimeValue value)
     {

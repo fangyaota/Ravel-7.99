@@ -8,23 +8,23 @@ using static Ravel.Runtime.PluginKit;
 internal static class HashNative
 {
     [RavelFn("HashBytes")]
-    public static RuntimeValue HashBytes(RuntimeValue algo, RuntimeValue data) => Guarded("算摘要", () =>
-        BytesList(Algorithm(algo).ComputeHash(Bytes(data, "HashBytes 的数据"))));
+    public static RuntimeValue HashBytes(RuntimeValue algo, RuntimeValue data) => Guarded(Messages.T("ext.hash.op_bytes"), () =>
+        BytesList(Algorithm(algo).ComputeHash(Bytes(data, Messages.T("ext.hash.arg_data", "HashBytes")))));
 
     [RavelFn("HashFile")]
-    public static RuntimeValue HashFile(RuntimeValue algo, RuntimeValue path) => Guarded("算文件摘要", () =>
+    public static RuntimeValue HashFile(RuntimeValue algo, RuntimeValue path) => Guarded(Messages.T("ext.hash.op_file"), () =>
     {
         var p = PathOf(path, "HashFile");
-        NeedFile(p, "算文件摘要");
+        NeedFile(p, Messages.T("ext.hash.op_file"));
         using var file = File.OpenRead(p);
         return BytesList(Algorithm(algo).ComputeHash(file));
     });
 
     [RavelFn("HmacBytes")]
-    public static RuntimeValue HmacBytes(RuntimeValue algo, RuntimeValue key, RuntimeValue data) => Guarded("算 HMAC", () =>
+    public static RuntimeValue HmacBytes(RuntimeValue algo, RuntimeValue key, RuntimeValue data) => Guarded(Messages.T("ext.hash.op_hmac"), () =>
     {
-        using var mac = Hmac(algo, Bytes(key, "HmacBytes 的密钥"));
-        return BytesList(mac.ComputeHash(Bytes(data, "HmacBytes 的数据")));
+        using var mac = Hmac(algo, Bytes(key, Messages.T("ext.hash.arg_key", "HmacBytes")));
+        return BytesList(mac.ComputeHash(Bytes(data, Messages.T("ext.hash.arg_data", "HmacBytes"))));
     });
 
     private static readonly Dictionary<string, (Func<HashAlgorithm> Plain, Func<byte[], HMAC> Mac)> Algos = new()
@@ -35,15 +35,15 @@ internal static class HashNative
         ["md5"] = (() => MD5.Create(), key => new HMACMD5(key)),
     };
 
-    private static HashAlgorithm Algorithm(RuntimeValue v) => Lookup(Text(v, "算法名").Value).Plain();
+    private static HashAlgorithm Algorithm(RuntimeValue v) => Lookup(Text(v, Messages.T("ext.hash.arg_algorithm")).Value).Plain();
 
-    private static HMAC Hmac(RuntimeValue v, byte[] key) => Lookup(Text(v, "算法名").Value).Mac(key);
+    private static HMAC Hmac(RuntimeValue v, byte[] key) => Lookup(Text(v, Messages.T("ext.hash.arg_algorithm")).Value).Mac(key);
 
     private static (Func<HashAlgorithm> Plain, Func<byte[], HMAC> Mac) Lookup(string name)
         => Algos.TryGetValue(Normalize(name), out var algo) ? algo : throw Unknown(name);
 
     private static RuntimeException Unknown(string name)
-        => Fail($"不认识的算法 '{name}'（有 sha256 / sha512 / sha1 / md5）");
+        => Fail(Messages.T("ext.hash.unknown_algorithm", name));
 
     private static string Normalize(string name) => name.Replace("-", "").Replace("_", "").ToLowerInvariant();
 }

@@ -5,13 +5,7 @@ ravel "Log"
 
 readonly private Levels := ["debug" "info" "warn" "error"]
 
-readonly private Known := (name: string) => {
-    ok := false
-    Levels.Foreach (l: string) => {
-        l == name { ok = true; } { 0; }
-    }
-    ok
-}
+readonly private Known := (name: string) => { Levels.Contains (name); }
 
 readonly private Rank := (name: string) => {
     r := 1

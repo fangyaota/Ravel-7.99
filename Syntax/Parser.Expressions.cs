@@ -68,8 +68,7 @@ public partial class Parser
         BumpExprDepth();
         _pos++;
         var cond = ParseTernary(Postfix.CompHead);
-        ConsumeWord("else", "`if` 后面要跟 `else` —— 三元写成 `a if 条件 else b`;"
-                          + "只想挑一支跑,就写 `cond { } { }`");
+        ConsumeWord("else", Messages.T("parse.parser.ternary_needs_else"));
         BumpExprDepth();
         var otherwise = ParseTernary(Postfix.CompHead);
         return new ConditionalExpr(cond, value, otherwise) { Line = value.Line, Column = value.Column };

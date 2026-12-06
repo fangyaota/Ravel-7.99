@@ -43,7 +43,8 @@ internal static class ReflectModule
         if (obj is DotNetTypeVal tv) return CallStatic(tv.DotNetType, n, argv);
 
         var target = PluginKit.ToNet(obj);
-        return CallInstance(target!.GetType(), target, n, argv);
+        if (target is null) throw PluginKit.Fail(Messages.T("reflect.call_needs_target", n));
+        return CallInstance(target.GetType(), target, n, argv);
     }
 
     [RavelFn("Text")]

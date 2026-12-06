@@ -22,8 +22,9 @@ readonly Check := (name: string body: function) => {
 readonly Equal := (name: string actual: object expected: object) => {
     a := "${actual}"
     b := "${expected}"
-    msg := a == b { ""; } { "期望 ${b}，得到 ${a}"; }
-    Record name (a == b) msg
+    same := (actual == expected) || (((typeof actual) == (typeof expected)) && (a == b))
+    msg := same { ""; } { "期望 ${b}，得到 ${a}"; }
+    Record name same msg
 }
 
 readonly Fails := (name: string body: function) => {

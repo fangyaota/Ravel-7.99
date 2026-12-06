@@ -416,7 +416,7 @@ public class Lexer(string source, string? file = null)
             {
 
                 _pos++;
-                _col++;
+                _col += 2;
                 var esc = source[_pos];
                 sb.Append(esc switch
                 {
@@ -556,6 +556,19 @@ public class Lexer(string source, string? file = null)
 
                 _pos++; _col++;
                 while (_pos < source.Length && source[_pos] != '"')
+                {
+                    if (source[_pos] == '\\') { _pos++; _col++; }
+                    _pos++; _col++;
+                }
+                if (_pos >= source.Length) break;
+                _pos++; _col++;
+                continue;
+            }
+
+            if (c == '\'')
+            {
+                _pos++; _col++;
+                while (_pos < source.Length && source[_pos] != '\'')
                 {
                     if (source[_pos] == '\\') { _pos++; _col++; }
                     _pos++; _col++;

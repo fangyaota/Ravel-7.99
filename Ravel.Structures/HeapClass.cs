@@ -9,7 +9,7 @@ internal sealed class HeapClass : StructureOps
     {
         var h = new HeapVal(arg is BoolVal b && b.Value);
         if (arg is BoolVal or VoidVal) return h;
-        foreach (var x in PluginKit.Elements(arg, "Heap 的构造参数")) h.Push(x);
+        foreach (var x in PluginKit.Elements(arg, Messages.T("structure.ctor_arg", "Heap"))) h.Push(x);
         return h;
     }
 

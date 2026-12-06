@@ -374,10 +374,10 @@ internal static partial class BuiltinClasses
         if (AllTypes.Count > _builtinCount) _builtinCount = AllTypes.Count;
     }
 
-    internal static ClassVal ClassOf(string name, string what = "类型")
+    internal static ClassVal ClassOf(string name, string? what = null)
         => ByName.TryGetValue(name, out var t)
             ? t
-            : throw new RuntimeException(Messages.T("runtime.class.no_such_builtin_class", what, name), ErrorKind.Name);
+            : throw new RuntimeException(Messages.T("runtime.class.no_such_builtin_class", what ?? Messages.T("runtime.class.what_type"), name), ErrorKind.Name);
 
     internal static ClassVal? ClassOrNull(string name)
         => ByName.TryGetValue(name, out var t) ? t : null;
@@ -389,7 +389,10 @@ internal static partial class BuiltinClasses
     }
 
     internal static void ResetUserTypes()
-        => AllTypes.RemoveRange(_builtinCount, AllTypes.Count - _builtinCount);
+    {
+        AllTypes.RemoveRange(_builtinCount, AllTypes.Count - _builtinCount);
+        BumpRegistry();
+    }
 
     internal static List<BodyStep> CollectBodies(ObjectVal type)
     {

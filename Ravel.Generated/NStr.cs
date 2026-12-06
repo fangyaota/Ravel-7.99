@@ -6,26 +6,26 @@ internal static class NStrAdaptor
 {
     [RavelFn("IsNullOrEmpty")]
     public static RuntimeValue IsNullOrEmpty (RuntimeValue x0)
-        => PluginKit.Guarded ("NStr.IsNullOrEmpty", () => new BoolVal (System.String.IsNullOrEmpty (PluginKit.Text (x0, "NStr.IsNullOrEmpty 的第 1 个实参").Value)));
+        => PluginKit.Guarded ("NStr.IsNullOrEmpty", () => new BoolVal (System.String.IsNullOrEmpty (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.IsNullOrEmpty", 1)).Value)));
 
     [RavelFn("Concat")]
     public static RuntimeValue Concat (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat (PluginKit.Text (x0, "NStr.Concat 的第 1 个实参").Value, PluginKit.Text (x1, "NStr.Concat 的第 2 个实参").Value)));
+        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Concat", 1)).Value, PluginKit.Text (x1, Messages.T ("gen.arg", "NStr.Concat", 2)).Value)));
     [RavelFn("Concat_2")]
     public static RuntimeValue Concat_2 (RuntimeValue x0, RuntimeValue x1, RuntimeValue x2)
-        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat (PluginKit.Text (x0, "NStr.Concat 的第 1 个实参").Value, PluginKit.Text (x1, "NStr.Concat 的第 2 个实参").Value, PluginKit.Text (x2, "NStr.Concat 的第 3 个实参").Value)));
+        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Concat", 1)).Value, PluginKit.Text (x1, Messages.T ("gen.arg", "NStr.Concat", 2)).Value, PluginKit.Text (x2, Messages.T ("gen.arg", "NStr.Concat", 3)).Value)));
     [RavelFn("Concat_3")]
     public static RuntimeValue Concat_3 (RuntimeValue x0)
-        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat (PluginKit.Strs (x0, "NStr.Concat 的第 1 个实参"))));
+        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat (PluginKit.Strs (x0, Messages.T ("gen.arg", "NStr.Concat", 1)))));
     [RavelFn("Concat_4")]
     public static RuntimeValue Concat_4 (RuntimeValue x0)
         => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat (PluginKit.ToNet (x0))));
     [RavelFn("Concat_5")]
     public static RuntimeValue Concat_5 (RuntimeValue x0)
-        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat ((System.Collections.Generic.IEnumerable<System.String>) PluginKit.ToObject (x0, typeof (System.Collections.Generic.IEnumerable<System.String>), "NStr.Concat 的第 1 个实参"))));
+        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat ((System.Collections.Generic.IEnumerable<System.String>) PluginKit.ToObject (x0, typeof (System.Collections.Generic.IEnumerable<System.String>), Messages.T ("gen.arg", "NStr.Concat", 1)))));
     [RavelFn("Concat_6")]
     public static RuntimeValue Concat_6 (RuntimeValue x0)
-        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat ((System.Object[]) PluginKit.ToObject (x0, typeof (System.Object[]), "NStr.Concat 的第 1 个实参"))));
+        => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat ((System.Object[]) PluginKit.ToObject (x0, typeof (System.Object[]), Messages.T ("gen.arg", "NStr.Concat", 1)))));
     [RavelFn("Concat_7")]
     public static RuntimeValue Concat_7 (RuntimeValue x0, RuntimeValue x1)
         => PluginKit.Guarded ("NStr.Concat", () => new StringVal (System.String.Concat (PluginKit.ToNet (x0), PluginKit.ToNet (x1))));
@@ -35,56 +35,56 @@ internal static class NStrAdaptor
 
     [RavelFn("Compare")]
     public static RuntimeValue Compare (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Compare", () => IntVal.Of (System.String.Compare (PluginKit.Text (x0, "NStr.Compare 的第 1 个实参").Value, PluginKit.Text (x1, "NStr.Compare 的第 2 个实参").Value)));
+        => PluginKit.Guarded ("NStr.Compare", () => IntVal.Of (System.String.Compare (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Compare", 1)).Value, PluginKit.Text (x1, Messages.T ("gen.arg", "NStr.Compare", 2)).Value)));
     [RavelFn("Compare_2")]
     public static RuntimeValue Compare_2 (RuntimeValue x0, RuntimeValue x1, RuntimeValue x2)
-        => PluginKit.Guarded ("NStr.Compare", () => IntVal.Of (System.String.Compare (PluginKit.Text (x0, "NStr.Compare 的第 1 个实参").Value, PluginKit.Text (x1, "NStr.Compare 的第 2 个实参").Value, PluginKit.Bool (x2, "NStr.Compare 的第 3 个实参"))));
+        => PluginKit.Guarded ("NStr.Compare", () => IntVal.Of (System.String.Compare (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Compare", 1)).Value, PluginKit.Text (x1, Messages.T ("gen.arg", "NStr.Compare", 2)).Value, PluginKit.Bool (x2, Messages.T ("gen.arg", "NStr.Compare", 3)))));
     [RavelFn("Compare_3")]
     public static RuntimeValue Compare_3 (RuntimeValue x0, RuntimeValue x1, RuntimeValue x2)
-        => PluginKit.Guarded ("NStr.Compare", () => IntVal.Of (System.String.Compare (PluginKit.Text (x0, "NStr.Compare 的第 1 个实参").Value, PluginKit.Text (x1, "NStr.Compare 的第 2 个实参").Value, (System.StringComparison) PluginKit.ToObject (x2, typeof (System.StringComparison), "NStr.Compare 的第 3 个实参"))));
+        => PluginKit.Guarded ("NStr.Compare", () => IntVal.Of (System.String.Compare (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Compare", 1)).Value, PluginKit.Text (x1, Messages.T ("gen.arg", "NStr.Compare", 2)).Value, (System.StringComparison) PluginKit.ToObject (x2, typeof (System.StringComparison), Messages.T ("gen.arg", "NStr.Compare", 3)))));
 
     [RavelFn("Join")]
     public static RuntimeValue Join (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Text (x0, "NStr.Join 的第 1 个实参").Value, PluginKit.Strs (x1, "NStr.Join 的第 2 个实参"))));
+        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Join", 1)).Value, PluginKit.Strs (x1, Messages.T ("gen.arg", "NStr.Join", 2)))));
     [RavelFn("Join_2")]
     public static RuntimeValue Join_2 (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Text (x0, "NStr.Join 的第 1 个实参").Value, (System.Collections.Generic.IEnumerable<System.String>) PluginKit.ToObject (x1, typeof (System.Collections.Generic.IEnumerable<System.String>), "NStr.Join 的第 2 个实参"))));
+        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Join", 1)).Value, (System.Collections.Generic.IEnumerable<System.String>) PluginKit.ToObject (x1, typeof (System.Collections.Generic.IEnumerable<System.String>), Messages.T ("gen.arg", "NStr.Join", 2)))));
     [RavelFn("Join_3")]
     public static RuntimeValue Join_3 (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Text (x0, "NStr.Join 的第 1 个实参").Value, (System.Object[]) PluginKit.ToObject (x1, typeof (System.Object[]), "NStr.Join 的第 2 个实参"))));
+        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Join", 1)).Value, (System.Object[]) PluginKit.ToObject (x1, typeof (System.Object[]), Messages.T ("gen.arg", "NStr.Join", 2)))));
     [RavelFn("Join_4")]
     public static RuntimeValue Join_4 (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Char (x0, "NStr.Join 的第 1 个实参"), PluginKit.Strs (x1, "NStr.Join 的第 2 个实参"))));
+        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Char (x0, Messages.T ("gen.arg", "NStr.Join", 1)), PluginKit.Strs (x1, Messages.T ("gen.arg", "NStr.Join", 2)))));
     [RavelFn("Join_5")]
     public static RuntimeValue Join_5 (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Char (x0, "NStr.Join 的第 1 个实参"), (System.Object[]) PluginKit.ToObject (x1, typeof (System.Object[]), "NStr.Join 的第 2 个实参"))));
+        => PluginKit.Guarded ("NStr.Join", () => new StringVal (System.String.Join (PluginKit.Char (x0, Messages.T ("gen.arg", "NStr.Join", 1)), (System.Object[]) PluginKit.ToObject (x1, typeof (System.Object[]), Messages.T ("gen.arg", "NStr.Join", 2)))));
 
     [RavelFn("Format")]
     public static RuntimeValue Format (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format (PluginKit.Text (x0, "NStr.Format 的第 1 个实参").Value, PluginKit.ToNet (x1))));
+        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Format", 1)).Value, PluginKit.ToNet (x1))));
     [RavelFn("Format_2")]
     public static RuntimeValue Format_2 (RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format (PluginKit.Text (x0, "NStr.Format 的第 1 个实参").Value, (System.Object[]) PluginKit.ToObject (x1, typeof (System.Object[]), "NStr.Format 的第 2 个实参"))));
+        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Format", 1)).Value, (System.Object[]) PluginKit.ToObject (x1, typeof (System.Object[]), Messages.T ("gen.arg", "NStr.Format", 2)))));
     [RavelFn("Format_3")]
     public static RuntimeValue Format_3 (RuntimeValue x0, RuntimeValue x1, RuntimeValue x2)
-        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format (PluginKit.Text (x0, "NStr.Format 的第 1 个实参").Value, PluginKit.ToNet (x1), PluginKit.ToNet (x2))));
+        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Format", 1)).Value, PluginKit.ToNet (x1), PluginKit.ToNet (x2))));
     [RavelFn("Format_4")]
     public static RuntimeValue Format_4 (RuntimeValue x0, RuntimeValue x1, RuntimeValue x2)
-        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), "NStr.Format 的第 1 个实参"), PluginKit.Text (x1, "NStr.Format 的第 2 个实参").Value, PluginKit.ToNet (x2))));
+        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), Messages.T ("gen.arg", "NStr.Format", 1)), PluginKit.Text (x1, Messages.T ("gen.arg", "NStr.Format", 2)).Value, PluginKit.ToNet (x2))));
     [RavelFn("Format_5")]
     public static RuntimeValue Format_5 (RuntimeValue x0, RuntimeValue x1, RuntimeValue x2)
-        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), "NStr.Format 的第 1 个实参"), PluginKit.Text (x1, "NStr.Format 的第 2 个实参").Value, (System.Object[]) PluginKit.ToObject (x2, typeof (System.Object[]), "NStr.Format 的第 3 个实参"))));
+        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), Messages.T ("gen.arg", "NStr.Format", 1)), PluginKit.Text (x1, Messages.T ("gen.arg", "NStr.Format", 2)).Value, (System.Object[]) PluginKit.ToObject (x2, typeof (System.Object[]), Messages.T ("gen.arg", "NStr.Format", 3)))));
     [RavelFn("Format_6")]
     public static RuntimeValue Format_6 (RuntimeValue x0, RuntimeValue x1, RuntimeValue x2)
-        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), "NStr.Format 的第 1 个实参"), (System.Text.CompositeFormat) PluginKit.ToObject (x1, typeof (System.Text.CompositeFormat), "NStr.Format 的第 2 个实参"), (System.Object[]) PluginKit.ToObject (x2, typeof (System.Object[]), "NStr.Format 的第 3 个实参"))));
+        => PluginKit.Guarded ("NStr.Format", () => new StringVal (System.String.Format ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), Messages.T ("gen.arg", "NStr.Format", 1)), (System.Text.CompositeFormat) PluginKit.ToObject (x1, typeof (System.Text.CompositeFormat), Messages.T ("gen.arg", "NStr.Format", 2)), (System.Object[]) PluginKit.ToObject (x2, typeof (System.Object[]), Messages.T ("gen.arg", "NStr.Format", 3)))));
 
     [RavelFn("Intern")]
     public static RuntimeValue Intern (RuntimeValue x0)
-        => PluginKit.Guarded ("NStr.Intern", () => new StringVal (System.String.Intern (PluginKit.Text (x0, "NStr.Intern 的第 1 个实参").Value)));
+        => PluginKit.Guarded ("NStr.Intern", () => new StringVal (System.String.Intern (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.Intern", 1)).Value)));
 
     [RavelFn("IsNullOrWhiteSpace")]
     public static RuntimeValue IsNullOrWhiteSpace (RuntimeValue x0)
-        => PluginKit.Guarded ("NStr.IsNullOrWhiteSpace", () => new BoolVal (System.String.IsNullOrWhiteSpace (PluginKit.Text (x0, "NStr.IsNullOrWhiteSpace 的第 1 个实参").Value)));
+        => PluginKit.Guarded ("NStr.IsNullOrWhiteSpace", () => new BoolVal (System.String.IsNullOrWhiteSpace (PluginKit.Text (x0, Messages.T ("gen.arg", "NStr.IsNullOrWhiteSpace", 1)).Value)));
 
     [RavelProperty("Empty", ReadOnly = true)]
     public static RuntimeValue Empty (RuntimeValue arg)

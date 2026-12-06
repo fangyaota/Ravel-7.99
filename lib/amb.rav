@@ -27,13 +27,18 @@ Require := (ok: bool) => {
 
 All := (f: function) => {
     outer := AmbNext
-    result := callcc ((done: object) => {
-        out := []
-        AmbNext = () => { done out; }
-        out.Add (f ());
-        Fail ()
-        ()
-    })
+    result := try {
+        callcc ((done: object) => {
+            out := []
+            AmbNext = () => { AmbNext = outer; done out; }
+            out.Add (f ());
+            Fail ()
+            ()
+        })
+    } (e: Exception) => {
+        AmbNext = outer
+        throw e
+    }
     AmbNext = outer
     result
 }

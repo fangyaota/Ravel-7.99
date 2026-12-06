@@ -9,9 +9,9 @@ using static Ravel.Runtime.PluginKit;
 internal static class RandomNative
 {
     [RavelFn("NewRandom")]
-    public static RuntimeValue NewRandom(RuntimeValue a) => Guarded("造随机源", () =>
+    public static RuntimeValue NewRandom(RuntimeValue a) => Guarded(Messages.T("ext.random.op_new_source"), () =>
     {
-        var seed = Int(a, "NewRandom 的种子");
+        var seed = Int(a, Messages.T("ext.random.arg_seed", "NewRandom"));
         var rng = new Random(seed);
         return NumberSource(() => rng.Next(1 << 30));
     });
@@ -21,18 +21,18 @@ internal static class RandomNative
         => NumberSource(() => Random.Shared.Next(1 << 30));
 
     [RavelFn("XoshiroRandom")]
-    public static RuntimeValue XoshiroRandom(RuntimeValue a) => Guarded("造随机源", () =>
+    public static RuntimeValue XoshiroRandom(RuntimeValue a) => Guarded(Messages.T("ext.random.op_new_source"), () =>
     {
-        var seed = Int(a, "XoshiroRandom 的种子");
+        var seed = Int(a, Messages.T("ext.random.arg_seed", "XoshiroRandom"));
         var rng = new Xoshiro256(seed);
         return NumberSource(rng.Next30);
     });
 
     [RavelFn("RandomBytes")]
-    public static RuntimeValue RandomBytes(RuntimeValue a) => Guarded("取随机字节", () =>
+    public static RuntimeValue RandomBytes(RuntimeValue a) => Guarded(Messages.T("ext.random.op_bytes"), () =>
     {
-        var n = Int(a, "RandomBytes 的个数");
-        if (n < 0) throw Fail($"RandomBytes 的个数不能是负的，得到 {n}", ErrorKind.Value);
+        var n = Int(a, Messages.T("ext.random.arg_count", "RandomBytes"));
+        if (n < 0) throw Fail(Messages.T("ext.random.negative_count", n), ErrorKind.Value);
         var buf = new byte[n];
         RandomNumberGenerator.Fill(buf);
         return BytesList(buf);

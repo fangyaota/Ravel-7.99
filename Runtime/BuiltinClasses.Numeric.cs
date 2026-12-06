@@ -11,7 +11,9 @@ internal static partial class BuiltinClasses
         IntVal i => Narrow(-(long)i.Value, $"-({i.Value})"),
         RealVal f => new RealVal(-f.Value),
         BigIntVal b => new BigIntVal(-b.Value),
-        FractionVal fr => new FractionVal(-fr.Num, fr.Den),
+        FractionVal fr => fr.Num == int.MinValue
+            ? new BigFractionVal(-(System.Numerics.BigInteger)fr.Num, fr.Den)
+            : new FractionVal(-fr.Num, fr.Den),
         BigFractionVal bf => new BigFractionVal(-bf.Num, bf.Den),
         _ => throw new RuntimeException(Messages.T("runtime.operator.unary_minus_unsupported", v.Type), ErrorKind.Type),
     };

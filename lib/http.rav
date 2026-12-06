@@ -66,7 +66,7 @@ readonly private Spec := (url: string method: string opts: dict) => {
         b := BodyOf (s.Get "body")
         s.Set "body" (b.Get "bytes")
         ((b.Get "contentType") != "") {
-            h := (s.ContainsKey "headers") { s.Get "headers"; } { {->}; }
+            h := (s.ContainsKey "headers") { (s.Get "headers").Copy (); } { {->}; }
             (h.ContainsKey "content-type") { 0; } { h.Set "content-type" (b.Get "contentType"); }
             s.Set "headers" h
         } { 0; }
@@ -197,7 +197,7 @@ readonly Url ::= class {
 
     Exists := () => {
         r := Probe ()
-        ((r.status >= 400) && (r.status < 500)) { false; } { true; }
+        (r.status >= 200) && (r.status < 300)
     }
 
     Size := () => {

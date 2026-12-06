@@ -32,12 +32,6 @@ internal static class SysEnv
         var name = EnvName(a, "SetEnv");
         var value = As<StringVal>(b, "SetEnv 的值").Value;
 
-        if (value.Length == 0)
-        {
-            Environment.SetEnvironmentVariable(name, null, EnvironmentVariableTarget.Process);
-            return VoidVal.Instance;
-        }
-
         Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.Process);
         return VoidVal.Instance;
     });

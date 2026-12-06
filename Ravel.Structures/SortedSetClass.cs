@@ -34,13 +34,13 @@ internal sealed class SortedSetClass : StructureOps
     public static RuntimeValue Min(RuntimeValue self)
         => Val(self).Elements.Count > 0
             ? Val(self).Elements.Min!
-            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "SortedSet.Min", "集合"), ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "SortedSet.Min", Messages.T("structure.set")), ErrorKind.Index);
 
     [ClassMethod("Max")]
     public static RuntimeValue Max(RuntimeValue self)
         => Val(self).Elements.Count > 0
             ? Val(self).Elements.Max!
-            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "SortedSet.Max", "集合"), ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "SortedSet.Max", Messages.T("structure.set")), ErrorKind.Index);
 
     private static SortedSetVal Val(RuntimeValue self) => StructureCast.Val<SortedSetVal>(self);
 }

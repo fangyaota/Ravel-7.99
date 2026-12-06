@@ -93,7 +93,7 @@ internal abstract class SequenceMembers
     [ClassMethod("Join")]
     private static RuntimeValue Join(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not StringVal sep) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Join ", "字符串分隔符", arg.Type), ErrorKind.Argument);
+        if (arg is not StringVal sep) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Join ", Messages.T("runtime.what.string_separator"), arg.Type), ErrorKind.Argument);
         return new StringVal(string.Join(sep.Value, Items(self).Select(x => x.ToString())));
     }
 
@@ -101,7 +101,12 @@ internal abstract class SequenceMembers
     private static RuntimeValue Sum(RuntimeValue self)
     {
         RuntimeValue acc = IntVal.Of(0);
-        foreach (var x in Items(self)) acc = ApplyOp("+", acc, x);
+        var first = true;
+        foreach (var x in Items(self))
+        {
+            acc = first ? x : ApplyOp("+", acc, x);
+            first = false;
+        }
         return acc;
     }
 
@@ -114,21 +119,21 @@ internal abstract class SequenceMembers
     private static RuntimeValue FirstOf(IEnumerable<RuntimeValue> xs, string what)
     {
         foreach (var x in xs) return x;
-        throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, "序列"), ErrorKind.Index);
+        throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, Messages.T("runtime.what.sequence")), ErrorKind.Index);
     }
 
     private static RuntimeValue LastOf(IEnumerable<RuntimeValue> xs, string what)
     {
         if (xs is IReadOnlyList<RuntimeValue> list)
         {
-            if (list.Count == 0) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, "序列"), ErrorKind.Index);
+            if (list.Count == 0) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, Messages.T("runtime.what.sequence")), ErrorKind.Index);
             return list[^1];
         }
 
         var found = false;
         RuntimeValue last = VoidVal.Instance;
         foreach (var x in xs) { last = x; found = true; }
-        if (!found) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, "序列"), ErrorKind.Index);
+        if (!found) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", what, Messages.T("runtime.what.sequence")), ErrorKind.Index);
         return last;
     }
 

@@ -7,7 +7,7 @@ readonly WriteAction := (f: IFile text: string) => { IoMonad.Action (() => { f.W
 readonly AppendAction := (f: IFile text: string) => { IoMonad.Action (() => { f.Append text; (); }); }
 
 readonly EachLineAction := (f: IFile g: function) => {
-    IoMonad.Action (() => { (Io.Lines f).Foreach (l: string) => { g l; }; (); });
+    IoMonad.Action (() => { (System.SplitLines (f.Read ())).Foreach (l: string) => { g l; }; (); });
 }
 
 readonly MemFile ::= class {

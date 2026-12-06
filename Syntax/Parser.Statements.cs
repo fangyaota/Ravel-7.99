@@ -74,11 +74,10 @@ public partial class Parser
             : _loops.FindLast(c => c.Label == label);
 
         if (ctx is null)
-            throw new SyntaxException(
-                label is null
-                    ? "'break' / 'continue' 得写在循环里（`while` / `.Foreach`，或者带标签的语句）"
-                    : $"找不到标签 '{label}' 标的那个循环",
-                new SourceSpot(source, kw.Line, kw.Column));
+        {
+            if (label is null) throw FailAt("parse.parser.break_continue_outside_loop", kw);
+            throw FailAt("parse.parser.label_not_found", kw, label);
+        }
 
         var isBreak = kw.Lexeme == "break";
         var name = isBreak ? ctx.Brk : ctx.Cont;
@@ -156,8 +155,8 @@ public partial class Parser
         if (!IsBindStart()) return null;
         if (_doDepth == 0) throw ParseError(Messages.T("parse.parser.return_bind_outside_do"));
 
-        var name = Consume(TokenType.Identifier, "需要变量名");
-        Consume(TokenType.BindArrow, "需要 ':<'");
+        var name = Consume(TokenType.Identifier, Messages.T("parse.parser.needs_variable_name"));
+        Consume(TokenType.BindArrow, Messages.T("parse.parser.needs_bind_arrow"));
         _holeCount = 0;
         var monad = ParseExpression();
         SkipNewlines();
@@ -251,7 +250,7 @@ public partial class Parser
     private Statement ParseLabeledStatement()
     {
         _pos++;
-        var lbl = Consume(TokenType.Identifier, "'@' 后面需要标签名");
+        var lbl = Consume(TokenType.Identifier, Messages.T("parse.parser.needs_label_name"));
         var outerLabel = _pendingLabel;
         var outerLabelName = _pendingLabelName;
         var outerBrk = _pendingBrk;
@@ -267,9 +266,7 @@ public partial class Parser
         _pendingBrk = outerBrk;
         _pendingBrkUsed = outerUsed;
         if (!used)
-            throw new SyntaxException(
-                Messages.T("parse.parser.unused_label",lbl.Lexeme),
-                new SourceSpot(source, lbl.Line, lbl.Column));
+            throw FailAt("parse.parser.unused_label", lbl, lbl.Lexeme);
         return WrapLabelStmt(inner, "__brk_" + lbl.Lexeme, lbl);
     }
 
@@ -328,19 +325,13 @@ public partial class Parser
         _pos++;
 
         if (target is not (IdentifierExpr or MemberAccess))
-            throw new SyntaxException(
-                Messages.T("parse.parser.invalid_inc_dec_target",op.Lexeme),
-                new SourceSpot(source, op.Line, op.Column));
+            throw FailAt("parse.parser.invalid_inc_dec_target", op, op.Lexeme);
 
         var inc = new UnaryExpr(op.Lexeme, target) { Line = target.Line, Column = target.Column };
 
         if (!Check(TokenType.Newline) && !Check(TokenType.RightBrace) && !IsAtEnd())
-            throw new SyntaxException(
-                $"'{op.Lexeme}' 后面得收尾 —— `a{op.Lexeme}b` 会被读成 `a{op.Lexeme}` 和 `b` 两条语句"
-                + (op.Type == TokenType.MinusMinus
-                    ? "（连着写两个负号的话，中间那个空格不能省：`a - -b`）"
-                    : ""),
-                new SourceSpot(source, Peek().Line, Peek().Column));
+            throw FailAt("parse.parser.inc_dec_needs_terminator", Peek(), op.Lexeme,
+                op.Type == TokenType.MinusMinus ? Messages.T("parse.parser.inc_dec_minus_minus_hint") : "");
 
         SkipNewlines();
         return new ExpressionStatement(inc) { Line = inc.Line, Column = inc.Column };
@@ -374,8 +365,7 @@ public partial class Parser
         if (HasHoles(value)) value = DesugarHoles(value);
 
         if (assign && attrs.Count > 0)
-            throw new SyntaxException(Messages.T("parse.pattern.modifier_in_destructuring"),
-                new SourceSpot(source, at.Line, at.Column));
+            throw FailAt("parse.pattern.modifier_in_destructuring", at);
 
         return new Destructure(attrs, pattern, value) { Line = at.Line, Column = at.Column, Assign = assign };
     }

@@ -44,7 +44,7 @@ internal static class RegexNative
                 'm' => RegexOptions.Multiline,
                 's' => RegexOptions.Singleline,
                 'x' => RegexOptions.IgnorePatternWhitespace,
-                _ => throw Fail($"不认识的选项 '{c}'（有 i / m / s / x）", ErrorKind.Regex),
+                _ => throw Fail(Messages.T("ext.regex.unknown_flag", c), ErrorKind.Regex),
             };
         return opts;
     }
@@ -58,11 +58,11 @@ internal static class RegexNative
         catch (RegexMatchTimeoutException)
         {
             throw Fail(
-                $"匹配超时（{RegexTimeout.TotalSeconds:0} 秒）—— 这个模式可能有灾难性回溯：{pattern}", ErrorKind.Regex);
+                Messages.T("ext.regex.timeout", RegexTimeout.TotalSeconds.ToString("0"), pattern), ErrorKind.Regex);
         }
         catch (ArgumentException ex)
         {
-            throw Fail($"正则式写错了 —— {ex.Message}", ErrorKind.Regex);
+            throw Fail(Messages.T("ext.regex.bad_pattern", ex.Message), ErrorKind.Regex);
         }
     }
 
@@ -70,25 +70,25 @@ internal static class RegexNative
 
     [RavelFn("RegexEscape")]
     public static RuntimeValue RegexEscape(RuntimeValue a)
-        => new StringVal(Regex.Escape(Str(a, "RegexEscape 的文本")));
+        => new StringVal(Regex.Escape(Str(a, Messages.T("ext.regex.arg_text", "RegexEscape"))));
 
     [RavelFn("RegexIsMatch")]
     public static RuntimeValue RegexIsMatch(RuntimeValue p, RuntimeValue t, RuntimeValue f)
     {
-        var pattern = Str(p, "RegexIsMatch 的模式");
+        var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexIsMatch"));
         return Guarded(pattern, () =>
-            new BoolVal(Regex.IsMatch(Str(t, "RegexIsMatch 的文本"), pattern,
-                Flags(Str(f, "RegexIsMatch 的选项")), RegexTimeout)));
+            new BoolVal(Regex.IsMatch(Str(t, Messages.T("ext.regex.arg_text", "RegexIsMatch")), pattern,
+                Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexIsMatch"))), RegexTimeout)));
     }
 
     [RavelFn("RegexMatch")]
     public static RuntimeValue RegexMatch(RuntimeValue p, RuntimeValue t, RuntimeValue f)
     {
-        var pattern = Str(p, "RegexMatch 的模式");
+        var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexMatch"));
         return Guarded(pattern, () =>
         {
-            var m = Regex.Match(Str(t, "RegexMatch 的文本"), pattern,
-                Flags(Str(f, "RegexMatch 的选项")), RegexTimeout);
+            var m = Regex.Match(Str(t, Messages.T("ext.regex.arg_text", "RegexMatch")), pattern,
+                Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexMatch"))), RegexTimeout);
             return m.Success ? Shape(m) : Void;
         });
     }
@@ -96,12 +96,12 @@ internal static class RegexNative
     [RavelFn("RegexFindAll")]
     public static RuntimeValue RegexFindAll(RuntimeValue p, RuntimeValue t, RuntimeValue f)
     {
-        var pattern = Str(p, "RegexFindAll 的模式");
+        var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexFindAll"));
         return Guarded(pattern, () =>
         {
             var found = new List<RuntimeValue>();
-            foreach (Match m in Regex.Matches(Str(t, "RegexFindAll 的文本"), pattern,
-                         Flags(Str(f, "RegexFindAll 的选项")), RegexTimeout))
+            foreach (Match m in Regex.Matches(Str(t, Messages.T("ext.regex.arg_text", "RegexFindAll")), pattern,
+                         Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexFindAll"))), RegexTimeout))
                 found.Add(Shape(m));
             return new ListVal(found);
         });
@@ -111,20 +111,20 @@ internal static class RegexNative
     public static RuntimeValue RegexReplace(RuntimeValue p, RuntimeValue t, RuntimeValue f)
         => FunctionVal.From(r =>
         {
-            var pattern = Str(p, "RegexReplace 的模式");
+            var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexReplace"));
             return Guarded(pattern, () =>
-                new StringVal(Regex.Replace(Str(t, "RegexReplace 的文本"), pattern,
-                    Str(r, "RegexReplace 的替换串"),
-                    Flags(Str(f, "RegexReplace 的选项")), RegexTimeout)));
+                new StringVal(Regex.Replace(Str(t, Messages.T("ext.regex.arg_text", "RegexReplace")), pattern,
+                    Str(r, Messages.T("ext.regex.arg_replacement", "RegexReplace")),
+                    Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexReplace"))), RegexTimeout)));
         });
 
     [RavelFn("RegexSplit")]
     public static RuntimeValue RegexSplit(RuntimeValue p, RuntimeValue t, RuntimeValue f)
     {
-        var pattern = Str(p, "RegexSplit 的模式");
+        var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexSplit"));
         return Guarded(pattern, () =>
-            new ListVal([.. Regex.Split(Str(t, "RegexSplit 的文本"), pattern,
-                Flags(Str(f, "RegexSplit 的选项")), RegexTimeout)
+            new ListVal([.. Regex.Split(Str(t, Messages.T("ext.regex.arg_text", "RegexSplit")), pattern,
+                Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexSplit"))), RegexTimeout)
                 .Select(part => (RuntimeValue)new StringVal(part))]));
     }
 }

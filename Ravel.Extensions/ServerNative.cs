@@ -36,13 +36,13 @@ internal static class ServerNative
     private static DictVal Gone => new([]);
 
     [RavelFn("HttpListen")]
-    public static RuntimeValue HttpListen(RuntimeValue a) => Guarded("监听", () =>
+    public static RuntimeValue HttpListen(RuntimeValue a) => Guarded(Messages.T("ext.http.op_listen"), () =>
     {
-        var cfg = Dict(a, "HttpListen 的配置");
+        var cfg = Dict(a, Messages.T("ext.http.arg_listen_config", "HttpListen"));
         var port = OptInt(cfg, "port", 8080);
         var host = OptText(cfg, "host", "127.0.0.1");
         var backlog = OptInt(cfg, "backlog", 128);
-        if (port is < 0 or > 65535) throw Fail($"端口要在 0..65535 之间，得到 {port}", ErrorKind.Value);
+        if (port is < 0 or > 65535) throw Fail(Messages.T("ext.http.port_range", port), ErrorKind.Value);
 
         var cert = OptText(cfg, "cert", "");
         var key = OptText(cfg, "key", "");
@@ -73,7 +73,7 @@ internal static class ServerNative
 
     [RavelFn("HttpAccept")]
     public static RuntimeValue HttpAccept(RuntimeValue handle)
-        => new WaitableVal(Accept(Int(handle, "HttpAccept 的句柄")));
+        => new WaitableVal(Accept(Int(handle, Messages.T("ext.http.arg_handle", "HttpAccept"))));
 
     private static async Task<RuntimeValue> Accept(int id)
     {
@@ -129,7 +129,7 @@ internal static class ServerNative
 
     [RavelFn("HttpRead")]
     public static RuntimeValue HttpRead(RuntimeValue conn, RuntimeValue idle)
-        => new WaitableVal(Read(Int(conn, "HttpRead 的句柄"), Int(idle, "HttpRead 的空闲超时")));
+        => new WaitableVal(Read(Int(conn, Messages.T("ext.http.arg_handle", "HttpRead")), Int(idle, Messages.T("ext.http.arg_idle_timeout", "HttpRead"))));
 
     private static async Task<RuntimeValue> Read(int id, int idleMs)
     {
@@ -146,9 +146,8 @@ internal static class ServerNative
             var (headText, extra) = head.Value;
             return await Parse(c, headText, extra, cts.Token);
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is SocketException or IOException or ObjectDisposedException)
         {
-
             return Gone;
         }
     }
@@ -156,17 +155,30 @@ internal static class ServerNative
     private static async Task<RuntimeValue> Parse(Conn c, string headText, byte[] extra, CancellationToken ct)
     {
         if (!HttpWire.TryParseHead(headText, out var head, out var badLine))
-            throw Fail($"请求行读不动：{badLine}", ErrorKind.Io);
+            throw Fail(Messages.T("ext.http.bad_request_line", badLine), ErrorKind.Io);
 
         var headDict = new Dictionary<RuntimeValue, RuntimeValue>();
         foreach (var (k, v) in head.Headers) headDict[new StringVal(k)] = new StringVal(string.Join(", ", v));
 
         if (head.Headers.ContainsKey("transfer-encoding"))
-            throw Fail("请求正文用了 Transfer-Encoding（chunked）—— 这儿只认 Content-Length，不猜",
+            throw Fail(Messages.T("ext.http.transfer_encoding"),
                        ErrorKind.Io);
 
         var want = 0;
-        if (head.Headers.TryGetValue("content-length", out var cl) && int.TryParse(cl[0], out var size)) want = size;
+        if (head.Headers.TryGetValue("content-length", out var cl))
+        {
+            if (!int.TryParse(cl[0], out var size) || size < 0)
+            {
+                var bad = System.Text.Encoding.UTF8.GetBytes(Messages.T("http.bad_content_length", cl[0]));
+                var (badHead, _, _) = HttpWire.BuildHead(400, [], bad.Length, close: true);
+                await c.Stream.WriteAsync(badHead, ct);
+                await c.Stream.WriteAsync(bad, ct);
+                await c.Stream.FlushAsync(ct);
+                return Gone;
+            }
+
+            want = size;
+        }
 
         if (want > c.MaxBody)
         {
@@ -184,7 +196,7 @@ internal static class ServerNative
                 [new StringVal("oversize")] = new BoolVal(true),
 
                 [new StringVal("why")] = new StringVal(
-                    $"请求正文太大（超过 {NetNative.Human(c.MaxBody)}，它说 {NetNative.Human(want)}）"),
+                    Messages.T("ext.http.body_too_large", NetNative.Human(c.MaxBody), NetNative.Human(want))),
             });
         }
 
@@ -213,17 +225,17 @@ internal static class ServerNative
 
     [RavelFn("HttpAnswer")]
     public static RuntimeValue HttpAnswer(RuntimeValue a)
-        => new WaitableVal(Answer(Dict(a, "HttpAnswer 的响应")));
+        => new WaitableVal(Answer(Dict(a, Messages.T("ext.http.arg_answer_response", "HttpAnswer"))));
 
     private static async Task<RuntimeValue> Answer(DictVal resp)
     {
-        var connArg = Opt(resp, "conn") ?? throw Fail("HttpAnswer 要一个 conn 号", ErrorKind.Argument);
-        var id = Int(connArg, "HttpAnswer 的 conn");
+        var connArg = Opt(resp, "conn") ?? throw Fail(Messages.T("ext.http.conn_required"), ErrorKind.Argument);
+        var id = Int(connArg, Messages.T("ext.http.arg_conn", "HttpAnswer"));
         if (!Conns.TryGetValue(id, out var c) || c.Closed)
-            throw Fail("这条连接已经没了", ErrorKind.Io);
+            throw Fail(Messages.T("ext.http.conn_gone"), ErrorKind.Io);
 
         var status = OptInt(resp, "status", 200);
-        var body = Opt(resp, "body") is { } b ? Bytes(b, "HttpAnswer 的正文") : Array.Empty<byte>();
+        var body = Opt(resp, "body") is { } b ? Bytes(b, Messages.T("ext.http.arg_body", "HttpAnswer")) : Array.Empty<byte>();
         var close = OptBool(resp, "close", true);
 
         var headers = new List<(string Name, string Value)>();
@@ -231,7 +243,7 @@ internal static class ServerNative
         {
             foreach (var (k, v) in hs.Entries)
             {
-                var name = k as StringVal ?? throw Fail($"响应头的名字要是字符串，得到 {k.Type}", ErrorKind.Type);
+                var name = k as StringVal ?? throw Fail(Messages.T("ext.http.response_header_name_not_string", k.Type), ErrorKind.Type);
                 headers.Add((name.Value, Show(v)));
             }
         }
@@ -262,7 +274,7 @@ internal static class ServerNative
     [RavelFn("HttpClose")]
     public static RuntimeValue HttpClose(RuntimeValue handle)
     {
-        var id = Int(handle, "HttpClose 的句柄");
+        var id = Int(handle, Messages.T("ext.http.arg_handle", "HttpClose"));
         Close(id);
         return Void;
     }
@@ -294,7 +306,7 @@ internal static class ServerNative
         "::1" => IPAddress.IPv6Loopback,
         _ => IPAddress.TryParse(host, out var ip)
             ? ip
-            : throw Fail($"host 得是个 IP 地址（或者 localhost / 0.0.0.0），得到：{host}", ErrorKind.Value),
+            : throw Fail(Messages.T("ext.http.bad_host", host), ErrorKind.Value),
     };
 
     private static string Show2Host(string host) => host is "0.0.0.0" or "*" ? "127.0.0.1" : host;

@@ -9,7 +9,7 @@ public record CasExprVal : RuntimeValue
 
     public CasExprVal(Entity e) => E = e;
 
-    public override ObjectVal Type => PluginKit.ClassOf("Expr", "符号表达式");
+    public override ObjectVal Type => PluginKit.ClassOf("Expr", Messages.T("ext.cas.arg_symbolic_expr"));
 
     public override string ToString() => E.ToString();
 }
@@ -43,40 +43,37 @@ internal static class CasExprClass
         => CasNative.Guard(() => new BoolVal(!CasNative.Get(a, "!=").Equals(CasNative.Get(b, "!="))));
 
     [ClassMethod("Simplify")] public static RuntimeValue Simplify(RuntimeValue self)
-        => CasNative.Guard(() => CasNative.Wrap(CasNative.Get(self, "Simplify").Simplify()));
+        => CasNative.Simplify(self);
 
     [ClassMethod("Expand")] public static RuntimeValue Expand(RuntimeValue self)
-        => CasNative.Guard(() => CasNative.Wrap(CasNative.Get(self, "Expand").Expand()));
+        => CasNative.Expand(self);
 
     [ClassMethod("Factor")] public static RuntimeValue Factor(RuntimeValue self)
-        => CasNative.Guard(() => CasNative.Wrap(CasNative.Get(self, "Factor").Factorize()));
+        => CasNative.Factor(self);
 
     [ClassMethod("Diff")] public static RuntimeValue Diff(RuntimeValue self, RuntimeValue v)
-        => CasNative.Guard(() => CasNative.Wrap(CasNative.Get(self, "Diff").Differentiate(CasNative.Var(v, "Diff"))));
+        => CasNative.Diff(self, v);
 
     [ClassMethod("DiffN")] public static RuntimeValue DiffN(RuntimeValue self, RuntimeValue v, RuntimeValue n)
-        => CasNative.Guard(() => CasNative.Wrap(
-            CasNative.Get(self, "DiffN").Differentiate(CasNative.Var(v, "DiffN"), PluginKit.Int(n, "DiffN"))));
+        => CasNative.DiffN(self, v, n);
 
     [ClassMethod("Integrate")] public static RuntimeValue Integrate(RuntimeValue self, RuntimeValue v)
-        => CasNative.Guard(() => CasNative.Wrap(CasNative.Get(self, "Integrate").Integrate(CasNative.Var(v, "Integrate"))));
+        => CasNative.Integrate(self, v);
 
     [ClassMethod("Limit")] public static RuntimeValue Limit(RuntimeValue self, RuntimeValue v, RuntimeValue at)
-        => CasNative.Guard(() => CasNative.Wrap(
-            CasNative.Get(self, "Limit").Limit(CasNative.Var(v, "Limit"), CasNative.Parse(at, "Limit"))));
+        => CasNative.Limit(self, v, at);
 
     [ClassMethod("Solve")] public static RuntimeValue Solve(RuntimeValue self, RuntimeValue v)
-        => CasNative.Guard(() => CasNative.Wrap(CasNative.Get(self, "Solve").Solve(CasNative.Var(v, "Solve"))));
+        => CasNative.Solve(self, v);
 
     [ClassMethod("Subst")] public static RuntimeValue Subst(RuntimeValue self, RuntimeValue v, RuntimeValue val)
-        => CasNative.Guard(() => CasNative.Wrap(
-            CasNative.Get(self, "Subst").Substitute(CasNative.Var(v, "Subst"), CasNative.Parse(val, "Subst"))));
+        => CasNative.Subst(self, v, val);
 
     [ClassMethod("Eval")] public static RuntimeValue Eval(RuntimeValue self)
-        => CasNative.Guard(() => new RealVal(CasNative.Get(self, "Eval").EvalNumerical().RealPart.AsDouble()));
+        => CasNative.Eval(self);
 
     [ClassMethod("Latex")] public static RuntimeValue Latex(RuntimeValue self)
-        => CasNative.Guard(() => new StringVal(CasNative.Get(self, "Latex").Latexize()));
+        => CasNative.Latex(self);
 
     [ClassMethod("Text")] public static RuntimeValue Text(RuntimeValue self)
         => CasNative.Guard(() => new StringVal(CasNative.Get(self, "Text").ToString()));

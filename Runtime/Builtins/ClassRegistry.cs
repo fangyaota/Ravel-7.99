@@ -87,6 +87,8 @@ internal static class ClassRegistry
     internal static PropertyVal PropertyOf(Interpreter? self, MethodInfo m)
     {
         var acc = Fn(self, m);
+        if (m.GetCustomAttribute<RavelPropertyAttribute>() is { ReadOnly: true })
+            return new PropertyVal(acc, FunctionVal.From(_ => throw new RuntimeException(Messages.T("runtime.builtin.property_requires_setter"), ErrorKind.Argument)));
         return new PropertyVal(acc, acc);
     }
 

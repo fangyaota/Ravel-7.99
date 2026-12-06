@@ -97,7 +97,7 @@ public partial class Parser
                 if (ForAhead())
                 {
                     var comp = ParseComprehension(ParseCompHead(), null, CompKind.List);
-                    Consume(TokenType.RightBracket, "推导式后需要 ']'");
+                    Consume(TokenType.RightBracket, Messages.T("parse.parser.expected_comprehension_terminator", "]"));
                     return comp with { Line = line, Column = col };
                 }
 
@@ -116,7 +116,7 @@ public partial class Parser
     {
         var at = Peek();
         _pos++;
-        Consume(TokenType.LeftBrace, "do 后面需要 '{'");
+        Consume(TokenType.LeftBrace, Messages.T("parse.parser.do_needs_brace"));
         SkipNewlines();
 
         var stmts = new List<Statement>();
@@ -134,7 +134,7 @@ public partial class Parser
             _doDepth--;
         }
 
-        Consume(TokenType.RightBrace, "do 块末尾需要 '}'");
+        Consume(TokenType.RightBrace, Messages.T("parse.parser.do_end_needs_brace"));
         if (stmts.Count == 0) throw ParseError(Messages.T("parse.parser.empty_do_block"));
         if (stmts[^1] is BindStatement) throw ParseError(Messages.T("parse.parser.do_block_last_not_value"));
 
@@ -206,7 +206,7 @@ public partial class Parser
         if (!Match(TokenType.Arrow))
             return new VoidLiteral { Line = line, Column = col };
 
-        var body = ParseUserLambdaBody("lambda 体", Previous());
+        var body = ParseUserLambdaBody(Messages.T("parse.parser.lambda_body"), Previous());
         var unit = new LiteralPattern(
             new VoidLiteral { Line = line, Column = col },
             new IdentifierExpr("void") { Line = line, Column = col },
@@ -224,12 +224,12 @@ public partial class Parser
         var @params = new List<Parameter>();
         var guard = ParseParamList(@params);
 
-        Consume(TokenType.RightParen, "lambda 参数后需要 ')'");
+        Consume(TokenType.RightParen, Messages.T("parse.parser.lambda_param_needs", ")"));
 
         if (_ignoreTypes) @params = @params.Select(q => q with { IgnoreType = true }).ToList();
-        Consume(TokenType.Arrow, "lambda 参数后需要 '=>'");
+        Consume(TokenType.Arrow, Messages.T("parse.parser.lambda_param_needs", "=>"));
         var arrow = Previous();
-        var body = ParseUserLambdaBody("lambda 体", arrow);
+        var body = ParseUserLambdaBody(Messages.T("parse.parser.lambda_body"), arrow);
         if (guard is not null) body = PrependGuard(body, guard, @params[^1].Name, arrow);
 
         return BuildLambda(@params, body, line, col);
@@ -259,7 +259,7 @@ public partial class Parser
             return !StartsParam();
         }
 
-        var pName = Consume(TokenType.Identifier, "lambda 参数需要一个名字（`(x: int) => …`）");
+        var pName = Consume(TokenType.Identifier, Messages.T("parse.parser.lambda_param_needs_name"));
 
         if (Match(TokenType.Colon))
             ParseTypedParam(@params, pName, attrs);
@@ -348,7 +348,7 @@ public partial class Parser
     {
 
         var inner = ParseExpression();
-        Consume(TokenType.RightParen, "表达式后需要 ')'");
+        Consume(TokenType.RightParen, Messages.T("parse.parser.expression_needs_close_paren"));
 
         return HasHoles(inner) ? DesugarHoles(inner) : inner;
     }
@@ -387,7 +387,7 @@ public partial class Parser
         if (ForAhead())
         {
             var comp = ParseComprehension(ParseCompHead(), null, CompKind.Set);
-            Consume(TokenType.RightBrace, "推导式后需要 '}'");
+            Consume(TokenType.RightBrace, Messages.T("parse.parser.expected_comprehension_terminator", "}"));
             return comp with { Line = line, Column = col };
         }
 
@@ -397,7 +397,7 @@ public partial class Parser
             elements.Add(ParseExpression(Postfix.Bare));
         }
 
-        Consume(TokenType.RightBrace, "集合元素后需要 '}'");
+        Consume(TokenType.RightBrace, Messages.T("parse.parser.set_element_needs_close_brace"));
         return new SetLiteral(elements) { Line = line, Column = col };
     }
 
@@ -411,18 +411,18 @@ public partial class Parser
 
             if (entries.Count == 0 && Check(TokenType.DictArrow))
             {
-                Consume(TokenType.DictArrow, "字典键后需要 '->'");
+                Consume(TokenType.DictArrow, Messages.T("parse.parser.dict_key_needs_arrow"));
                 SkipNewlines();
                 break;
             }
 
             var key = ParseExpression(Postfix.DictKey);
-            Consume(TokenType.DictArrow, "字典键后需要 '->'");
+            Consume(TokenType.DictArrow, Messages.T("parse.parser.dict_key_needs_arrow"));
 
             if (ForAhead())
             {
                 var comp = ParseComprehension(key, ParseCompHead(), CompKind.Dict);
-                Consume(TokenType.RightBrace, "推导式后需要 '}'");
+                Consume(TokenType.RightBrace, Messages.T("parse.parser.expected_comprehension_terminator", "}"));
                 return comp with { Line = line, Column = col };
             }
 
@@ -430,7 +430,7 @@ public partial class Parser
             entries.Add(new DictEntry(key, value));
         }
 
-        Consume(TokenType.RightBrace, "字典条目后需要 '}'");
+        Consume(TokenType.RightBrace, Messages.T("parse.parser.dict_entry_needs_close_brace"));
         return new DictLiteral(entries) { Line = line, Column = col };
     }
 
@@ -438,9 +438,9 @@ public partial class Parser
     {
         var at = Peek();
         var pattern = ParsePattern();
-        Consume(TokenType.Arrow, "模式后需要 '=>'");
+        Consume(TokenType.Arrow, Messages.T("parse.parser.pattern_needs_arrow"));
         var arrow = Previous();
-        var body = ParseUserLambdaBody("lambda 体", arrow);
+        var body = ParseUserLambdaBody(Messages.T("parse.parser.lambda_body"), arrow);
         return new LambdaExpr(new Parameter(FreshParam(), ObjectType(at), pattern), body)
             { Line = at.Line, Column = at.Column };
     }
@@ -452,8 +452,8 @@ public partial class Parser
         if (_pos > 0 && tokens[_pos - 1].Type == TokenType.Colon)
             throw ParseError(Messages.T("parse.parser.bare_lambda_annotation"));
         _pos++;
-        Consume(TokenType.Arrow, "lambda 参数后需要 '=>'");
-        var body = ParseUserLambdaBody("lambda 体", Previous());
+        Consume(TokenType.Arrow, Messages.T("parse.parser.lambda_param_needs", "=>"));
+        var body = ParseUserLambdaBody(Messages.T("parse.parser.lambda_body"), Previous());
         return new LambdaExpr(new Parameter(name.Lexeme, ObjectType(name)), body)
             { Line = name.Line, Column = name.Column };
     }
@@ -474,7 +474,7 @@ public partial class Parser
 
         var rejected = Call(Ident("reject", at),
                             Call(Ident("TypeError", at),
-                                 new StringLiteral($"实参不满足 '{param}' 的守卫") { Line = at.Line, Column = at.Column },
+                                 new StringLiteral(Messages.T("parse.parser.arg_guard_rejected", param)) { Line = at.Line, Column = at.Column },
                                  at), at);
         var gated = Call(Call(checkedOk, AsBlock(new NumberLiteral("0") { Line = at.Line, Column = at.Column }, at), at),
                          AsBlock(rejected, at), at);
@@ -495,7 +495,7 @@ public partial class Parser
     private BlockExpr ParseMandatoryBlock(string context)
     {
         int line = Previous().Line, col = Previous().Column;
-        Consume(TokenType.LeftBrace, $"{context}需要 '{{' 开头");
+        Consume(TokenType.LeftBrace, Messages.T("parse.parser.context_needs_open_brace", context));
 
         if (!AnyNewlineBeforeClose(TokenType.RightBrace))
             throw ParseError(Messages.T("parse.parser.expected_block", context));
@@ -509,6 +509,7 @@ public partial class Parser
         if (!HasDotDotAhead()) return null;
 
         var save = _pos;
+        int loopDepth = _loops.Count;
         try
         {
 
@@ -517,6 +518,7 @@ public partial class Parser
             if (!Match(TokenType.DotDot))
             {
                 _pos = save;
+                if (_loops.Count > loopDepth) _loops.RemoveRange(loopDepth, _loops.Count - loopDepth);
                 return null;
             }
 
@@ -530,6 +532,7 @@ public partial class Parser
             else
             {
                 _pos = save;
+                if (_loops.Count > loopDepth) _loops.RemoveRange(loopDepth, _loops.Count - loopDepth);
                 return null;
             }
 
@@ -542,6 +545,7 @@ public partial class Parser
         catch (SyntaxException)
         {
             _pos = save;
+            if (_loops.Count > loopDepth) _loops.RemoveRange(loopDepth, _loops.Count - loopDepth);
             return null;
         }
     }
@@ -592,7 +596,7 @@ public partial class Parser
             _doDepth = outerDo;
         }
 
-        Consume(TokenType.RightBrace, "代码块末尾需要 '}'");
+        Consume(TokenType.RightBrace, Messages.T("parse.parser.block_needs_close_brace"));
 
         if (list.Count == 0)
 

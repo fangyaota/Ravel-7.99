@@ -10,7 +10,7 @@ internal static class DateTimeAdaptor
 
     [ClassCtor]
     public static RuntimeValue New (RuntimeValue arg)
-        => new DotNetVal (new System.DateTime (PluginKit.Long (arg, "DateTime 的构造器参数")), PluginKit.ClassOf ("DateTime"));
+        => new DotNetVal (new System.DateTime (PluginKit.Long (arg, Messages.T ("gen.date_ctor_arg"))), PluginKit.ClassOf ("DateTime"));
 
     [ClassProperty("Date", ReadOnly = true)]
     public static RuntimeValue Date (RuntimeValue self, RuntimeValue arg)
@@ -74,70 +74,70 @@ internal static class DateTimeAdaptor
 
     [ClassMethod("Add")]
     public static RuntimeValue Add (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.Add", () => new DotNetVal (Me (self).Add ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), "NDate.Add 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.Add", () => new DotNetVal (Me (self).Add ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), Messages.T ("gen.arg", "NDate.Add", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddDays")]
     public static RuntimeValue AddDays (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddDays", () => new DotNetVal (Me (self).AddDays (PluginKit.Num (x0, "NDate.AddDays 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddDays", () => new DotNetVal (Me (self).AddDays (PluginKit.Num (x0, Messages.T ("gen.arg", "NDate.AddDays", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddHours")]
     public static RuntimeValue AddHours (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddHours", () => new DotNetVal (Me (self).AddHours (PluginKit.Num (x0, "NDate.AddHours 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddHours", () => new DotNetVal (Me (self).AddHours (PluginKit.Num (x0, Messages.T ("gen.arg", "NDate.AddHours", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddMicroseconds")]
     public static RuntimeValue AddMicroseconds (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddMicroseconds", () => new DotNetVal (Me (self).AddMicroseconds (PluginKit.Num (x0, "NDate.AddMicroseconds 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddMicroseconds", () => new DotNetVal (Me (self).AddMicroseconds (PluginKit.Num (x0, Messages.T ("gen.arg", "NDate.AddMicroseconds", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddMilliseconds")]
     public static RuntimeValue AddMilliseconds (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddMilliseconds", () => new DotNetVal (Me (self).AddMilliseconds (PluginKit.Num (x0, "NDate.AddMilliseconds 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddMilliseconds", () => new DotNetVal (Me (self).AddMilliseconds (PluginKit.Num (x0, Messages.T ("gen.arg", "NDate.AddMilliseconds", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddMinutes")]
     public static RuntimeValue AddMinutes (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddMinutes", () => new DotNetVal (Me (self).AddMinutes (PluginKit.Num (x0, "NDate.AddMinutes 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddMinutes", () => new DotNetVal (Me (self).AddMinutes (PluginKit.Num (x0, Messages.T ("gen.arg", "NDate.AddMinutes", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddMonths")]
     public static RuntimeValue AddMonths (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddMonths", () => new DotNetVal (Me (self).AddMonths (PluginKit.Int (x0, "NDate.AddMonths 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddMonths", () => new DotNetVal (Me (self).AddMonths (PluginKit.Int (x0, Messages.T ("gen.arg", "NDate.AddMonths", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddSeconds")]
     public static RuntimeValue AddSeconds (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddSeconds", () => new DotNetVal (Me (self).AddSeconds (PluginKit.Num (x0, "NDate.AddSeconds 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddSeconds", () => new DotNetVal (Me (self).AddSeconds (PluginKit.Num (x0, Messages.T ("gen.arg", "NDate.AddSeconds", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddTicks")]
     public static RuntimeValue AddTicks (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddTicks", () => new DotNetVal (Me (self).AddTicks (PluginKit.Long (x0, "NDate.AddTicks 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddTicks", () => new DotNetVal (Me (self).AddTicks (PluginKit.Long (x0, Messages.T ("gen.arg", "NDate.AddTicks", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("AddYears")]
     public static RuntimeValue AddYears (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.AddYears", () => new DotNetVal (Me (self).AddYears (PluginKit.Int (x0, "NDate.AddYears 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.AddYears", () => new DotNetVal (Me (self).AddYears (PluginKit.Int (x0, Messages.T ("gen.arg", "NDate.AddYears", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("CompareTo")]
     public static RuntimeValue CompareTo (RuntimeValue self, RuntimeValue x0)
         => PluginKit.Guarded ("NDate.CompareTo", () => IntVal.Of (Me (self).CompareTo (PluginKit.ToNet (x0))));
     [ClassMethod("CompareTo_2")]
     public static RuntimeValue CompareTo_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.CompareTo", () => IntVal.Of (Me (self).CompareTo ((System.DateTime) PluginKit.ToObject (x0, typeof (System.DateTime), "NDate.CompareTo 的第 1 个实参"))));
+        => PluginKit.Guarded ("NDate.CompareTo", () => IntVal.Of (Me (self).CompareTo ((System.DateTime) PluginKit.ToObject (x0, typeof (System.DateTime), Messages.T ("gen.arg", "NDate.CompareTo", 1)))));
 
     [ClassMethod("Equals")]
     public static RuntimeValue Equals (RuntimeValue self, RuntimeValue x0)
         => PluginKit.Guarded ("NDate.Equals", () => new BoolVal (Me (self).Equals (PluginKit.ToNet (x0))));
     [ClassMethod("Equals_2")]
     public static RuntimeValue Equals_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.Equals", () => new BoolVal (Me (self).Equals ((System.DateTime) PluginKit.ToObject (x0, typeof (System.DateTime), "NDate.Equals 的第 1 个实参"))));
+        => PluginKit.Guarded ("NDate.Equals", () => new BoolVal (Me (self).Equals ((System.DateTime) PluginKit.ToObject (x0, typeof (System.DateTime), Messages.T ("gen.arg", "NDate.Equals", 1)))));
 
     [ClassMethod("GetDateTimeFormats")]
     public static RuntimeValue GetDateTimeFormats (RuntimeValue self)
         => PluginKit.Guarded ("NDate.GetDateTimeFormats", () => PluginKit.ToRavel (Me (self).GetDateTimeFormats ()));
     [ClassMethod("GetDateTimeFormats_2")]
     public static RuntimeValue GetDateTimeFormats_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.GetDateTimeFormats", () => PluginKit.ToRavel (Me (self).GetDateTimeFormats (PluginKit.Char (x0, "NDate.GetDateTimeFormats 的第 1 个实参"))));
+        => PluginKit.Guarded ("NDate.GetDateTimeFormats", () => PluginKit.ToRavel (Me (self).GetDateTimeFormats (PluginKit.Char (x0, Messages.T ("gen.arg", "NDate.GetDateTimeFormats", 1)))));
     [ClassMethod("GetDateTimeFormats_3")]
     public static RuntimeValue GetDateTimeFormats_3 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.GetDateTimeFormats", () => PluginKit.ToRavel (Me (self).GetDateTimeFormats ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), "NDate.GetDateTimeFormats 的第 1 个实参"))));
+        => PluginKit.Guarded ("NDate.GetDateTimeFormats", () => PluginKit.ToRavel (Me (self).GetDateTimeFormats ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), Messages.T ("gen.arg", "NDate.GetDateTimeFormats", 1)))));
     [ClassMethod("GetDateTimeFormats_4")]
     public static RuntimeValue GetDateTimeFormats_4 (RuntimeValue self, RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NDate.GetDateTimeFormats", () => PluginKit.ToRavel (Me (self).GetDateTimeFormats (PluginKit.Char (x0, "NDate.GetDateTimeFormats 的第 1 个实参"), (System.IFormatProvider) PluginKit.ToObject (x1, typeof (System.IFormatProvider), "NDate.GetDateTimeFormats 的第 2 个实参"))));
+        => PluginKit.Guarded ("NDate.GetDateTimeFormats", () => PluginKit.ToRavel (Me (self).GetDateTimeFormats (PluginKit.Char (x0, Messages.T ("gen.arg", "NDate.GetDateTimeFormats", 1)), (System.IFormatProvider) PluginKit.ToObject (x1, typeof (System.IFormatProvider), Messages.T ("gen.arg", "NDate.GetDateTimeFormats", 2)))));
 
     [ClassMethod("GetHashCode")]
     public static RuntimeValue GetHashCode (RuntimeValue self)
@@ -157,10 +157,10 @@ internal static class DateTimeAdaptor
 
     [ClassMethod("Subtract")]
     public static RuntimeValue Subtract (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.Subtract", () => PluginKit.Wrap (Me (self).Subtract ((System.DateTime) PluginKit.ToObject (x0, typeof (System.DateTime), "NDate.Subtract 的第 1 个实参")), "TimeSpan"));
+        => PluginKit.Guarded ("NDate.Subtract", () => PluginKit.Wrap (Me (self).Subtract ((System.DateTime) PluginKit.ToObject (x0, typeof (System.DateTime), Messages.T ("gen.arg", "NDate.Subtract", 1))), "TimeSpan"));
     [ClassMethod("Subtract_2")]
     public static RuntimeValue Subtract_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.Subtract", () => new DotNetVal (Me (self).Subtract ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), "NDate.Subtract 的第 1 个实参")), PluginKit.ClassOf ("DateTime")));
+        => PluginKit.Guarded ("NDate.Subtract", () => new DotNetVal (Me (self).Subtract ((System.TimeSpan) PluginKit.ToObject (x0, typeof (System.TimeSpan), Messages.T ("gen.arg", "NDate.Subtract", 1))), PluginKit.ClassOf ("DateTime")));
 
     [ClassMethod("ToBinary")]
     public static RuntimeValue ToBinary (RuntimeValue self)
@@ -203,13 +203,13 @@ internal static class DateTimeAdaptor
         => PluginKit.Guarded ("NDate.ToString", () => new StringVal (Me (self).ToString ()));
     [ClassMethod("ToString_2")]
     public static RuntimeValue ToString_2 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.ToString", () => new StringVal (Me (self).ToString (PluginKit.Text (x0, "NDate.ToString 的第 1 个实参").Value)));
+        => PluginKit.Guarded ("NDate.ToString", () => new StringVal (Me (self).ToString (PluginKit.Text (x0, Messages.T ("gen.arg", "NDate.ToString", 1)).Value)));
     [ClassMethod("ToString_3")]
     public static RuntimeValue ToString_3 (RuntimeValue self, RuntimeValue x0)
-        => PluginKit.Guarded ("NDate.ToString", () => new StringVal (Me (self).ToString ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), "NDate.ToString 的第 1 个实参"))));
+        => PluginKit.Guarded ("NDate.ToString", () => new StringVal (Me (self).ToString ((System.IFormatProvider) PluginKit.ToObject (x0, typeof (System.IFormatProvider), Messages.T ("gen.arg", "NDate.ToString", 1)))));
     [ClassMethod("ToString_4")]
     public static RuntimeValue ToString_4 (RuntimeValue self, RuntimeValue x0, RuntimeValue x1)
-        => PluginKit.Guarded ("NDate.ToString", () => new StringVal (Me (self).ToString (PluginKit.Text (x0, "NDate.ToString 的第 1 个实参").Value, (System.IFormatProvider) PluginKit.ToObject (x1, typeof (System.IFormatProvider), "NDate.ToString 的第 2 个实参"))));
+        => PluginKit.Guarded ("NDate.ToString", () => new StringVal (Me (self).ToString (PluginKit.Text (x0, Messages.T ("gen.arg", "NDate.ToString", 1)).Value, (System.IFormatProvider) PluginKit.ToObject (x1, typeof (System.IFormatProvider), Messages.T ("gen.arg", "NDate.ToString", 2)))));
 
     [ClassMethod("ToUniversalTime")]
     public static RuntimeValue ToUniversalTime (RuntimeValue self)

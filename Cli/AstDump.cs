@@ -11,7 +11,7 @@ internal static class AstDump
     {
         if (paths.Count == 0)
         {
-            Console.WriteLine("用法: ravel ast [--source | --out <目录>] <文件或目录>…");
+            Console.WriteLine(Messages.T("cli.ast.usage"));
             return false;
         }
 
@@ -63,14 +63,14 @@ internal static class AstDump
                             var now = Canonical(back);
                             if (was != now)
                             {
-                                Console.Error.WriteLine($"{file}: 印出来再解析,树对不上 —— {FirstDifference(was, now)}");
+                                Console.Error.WriteLine(Messages.T("cli.ast.roundtrip_mismatch", file, FirstDifference(was, now)));
                                 broken++;
                             }
                         }
                     }
                     catch (Exception ex) when (ex is SyntaxException or RuntimeException)
                     {
-                        Console.Error.WriteLine($"{file}: 印出来解析不了 —— {FirstLine(ex)}");
+                        Console.Error.WriteLine(Messages.T("cli.ast.roundtrip_unparsable", file, FirstLine(ex)));
                         broken++;
                     }
                 }
@@ -96,12 +96,12 @@ internal static class AstDump
             if (text is not null) WriteFile(stem + ".src.rav", text);
         }
 
-        var tail = failed > 0 ? $",其中 {failed} 个报错" : "";
-        if (broken > 0) tail += $",{broken} 个往返后树对不上";
-        if (skipped > 0) tail += $",{skipped} 个含内置占位符跳过自验";
+        var tail = failed > 0 ? Messages.T("cli.ast.tail_failed", failed) : "";
+        if (broken > 0) tail += Messages.T("cli.ast.tail_broken", broken);
+        if (skipped > 0) tail += Messages.T("cli.ast.tail_skipped", skipped);
         Console.Error.WriteLine(outDir is null
-            ? $"\n{(source ? "印出" : "转储")} {files.Count} 个文件{tail}"
-            : $"\n{files.Count} 个文件,每个两份 → {outDir.Replace('\\', '/')}{tail}");
+            ? Messages.T(source ? "cli.ast.summary_printed" : "cli.ast.summary_dumped", files.Count, tail)
+            : Messages.T("cli.ast.summary_two_copies", files.Count, outDir.Replace('\\', '/'), tail));
         stdout.Flush();
         return failed == 0 && broken == 0;
     }
@@ -121,12 +121,12 @@ internal static class AstDump
         var b = now.Split('\n');
         for (var i = 0; i < Math.Max(a.Length, b.Length); i++)
         {
-            var x = i < a.Length ? a[i].Trim() : "（没了）";
-            var y = i < b.Length ? b[i].Trim() : "（没了）";
+            var x = i < a.Length ? a[i].Trim() : Messages.T("cli.ast.missing");
+            var y = i < b.Length ? b[i].Trim() : Messages.T("cli.ast.missing");
             if (x == y) continue;
-            return $"第 {i + 1} 行起：原 {Clip(x)} / 新 {Clip(y)}";
+            return Messages.T("cli.ast.line_diff", i + 1, Clip(x), Clip(y));
         }
-        return "（逐行相同？）";
+        return Messages.T("cli.ast.all_same");
     }
 
     private static string Clip(string s) => s.Length <= 60 ? s : s[..60] + "…";

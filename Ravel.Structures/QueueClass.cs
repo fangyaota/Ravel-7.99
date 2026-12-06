@@ -30,14 +30,14 @@ internal sealed class QueueClass : StructureOps
         StructureFreeze.NeedMutable(self, "Queue.Dequeue");
         return Val(self).Items.Count > 0
             ? Val(self).Items.Dequeue()
-            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Queue.Dequeue", "队列"), ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Queue.Dequeue", Messages.T("structure.queue")), ErrorKind.Index);
     }
 
     [ClassMethod("Peek")]
     public static RuntimeValue Peek(RuntimeValue self)
         => Val(self).Items.Count > 0
             ? Val(self).Items.Peek()
-            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Queue.Peek", "队列"), ErrorKind.Index);
+            : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Queue.Peek", Messages.T("structure.queue")), ErrorKind.Index);
 
     private static QueueVal Val(RuntimeValue self) => StructureCast.Val<QueueVal>(self);
 }

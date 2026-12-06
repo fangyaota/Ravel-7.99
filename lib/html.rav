@@ -9,9 +9,7 @@ readonly private Voids := ["area" "base" "br" "col" "embed" "hr" "img" "input"
 
 readonly private IsVoid := (name: string) => { Voids.Contains (name.ToLower ()); }
 
-readonly private TextEscape := (s: string) => {
-    ((s.Replace "&" "&amp;").Replace "<" "&lt;").Replace ">" "&gt;";
-}
+readonly private TextEscape := (s: string) => { Encoding.HtmlEscape s; }
 
 readonly private TextNode := (s: object) => { {"kind"-> "text" "text"-> (string s)}; }
 readonly private RawNode := (s: string) => { {"kind"-> "raw" "text"-> s}; }

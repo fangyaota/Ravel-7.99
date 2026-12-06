@@ -4,24 +4,15 @@ using "hash.rav"
 
 ravel "Crypto"
 
-readonly BytesOf := (v: object) => { ((typeof v) == string) { Encoding.Utf8 v; } { v; } }
-
 readonly private NonceLen := 12
-
-readonly private Together := (a: list b: list) => {
-    out := []
-    a.Foreach (x: object) => { out.Add x; }
-    b.Foreach (x: object) => { out.Add x; }
-    out
-}
 
 readonly SealBytes := (key: object data: object) => {
     nonce := Native.RandomBytes NonceLen
-    Together nonce (Native.AesSeal key nonce (BytesOf data))
+    ((Hash.BytesOf nonce).Concat (Native.AesSeal key nonce (Hash.BytesOf data)))
 }
 
 readonly OpenBytes := (key: object blob: object) => {
-    all := BytesOf blob
+    all := Hash.BytesOf blob
     assert ((all.Count ()) > NonceLen) "Crypto.Open: 这串太短了（不是 Seal 出来的？）"
     Native.AesOpen key (all.Take NonceLen) (all.Skip NonceLen)
 }
@@ -35,7 +26,7 @@ readonly Salt := () => { Native.RandomBytes SaltLen; }
 readonly private Rounds := 600000
 
 readonly DeriveKey := (password: object salt: object rounds: int) => {
-    Native.Pbkdf2 (BytesOf password) (BytesOf salt) rounds;
+    Native.Pbkdf2 (Hash.BytesOf password) (Hash.BytesOf salt) rounds;
 }
 
 readonly private Derive := (password: object salt: object) => { DeriveKey password salt Rounds; }
@@ -43,7 +34,7 @@ readonly private Derive := (password: object salt: object) => { DeriveKey passwo
 readonly Prefix := "pbkdf2$sha256$"
 
 readonly private HashWith := (password: object salt: object rounds: int) => {
-    (((((Prefix + (string rounds)) + "$") + (Encoding.Base64 (BytesOf salt))) + "$") + (Encoding.Base64 (DeriveKey password salt rounds)))
+    (((((Prefix + (string rounds)) + "$") + (Encoding.Base64 (Hash.BytesOf salt))) + "$") + (Encoding.Base64 (DeriveKey password salt rounds)))
 }
 
 readonly HashPassword := (password: object) => { HashWith password (Salt ()) Rounds; }

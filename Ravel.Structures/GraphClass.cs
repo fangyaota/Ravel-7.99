@@ -36,12 +36,12 @@ internal class GraphMethods
     public static RuntimeValue RemoveVertex(RuntimeValue self, RuntimeValue v)
     {
         StructureFreeze.NeedMutable(self, "Graph.RemoveVertex");
-        return new BoolVal(Val(self).RemoveVertex(PluginKit.Key(v, "RemoveVertex 的顶点")));
+        return new BoolVal(Val(self).RemoveVertex(PluginKit.Key(v, Messages.T("structures.graph.what_vertex", "RemoveVertex"))));
     }
 
     [ClassMethod("HasVertex")]
     public static RuntimeValue HasVertex(RuntimeValue self, RuntimeValue v)
-        => new BoolVal(Val(self).Has(PluginKit.Key(v, "HasVertex 的顶点")));
+        => new BoolVal(Val(self).Has(PluginKit.Key(v, Messages.T("structures.graph.what_vertex", "HasVertex"))));
 
     [ClassMethod("Vertices")]
     public static RuntimeValue Vertices(RuntimeValue self) => new ListVal([.. Val(self).Order]);
@@ -64,8 +64,8 @@ internal class GraphMethods
     {
         StructureFreeze.NeedMutable(self, "Graph.AddEdge");
         var g = Val(self);
-        var from = PluginKit.Key(a, $"{g.Kind}.AddEdge 的起点");
-        var to = PluginKit.Key(b, $"{g.Kind}.AddEdge 的终点");
+        var from = PluginKit.Key(a, Messages.T("structures.graph.what_from", $"{g.Kind}.AddEdge"));
+        var to = PluginKit.Key(b, Messages.T("structures.graph.what_to", $"{g.Kind}.AddEdge"));
         return g.Weighted
             ? PluginKit.Closure("weight", w => { Link(g, from, to, w); return PluginKit.Void; })
             : Link(g, from, to, PluginKit.Void);
@@ -76,14 +76,14 @@ internal class GraphMethods
     {
         StructureFreeze.NeedMutable(self, "Graph.RemoveEdge");
         var g = Val(self);
-        return new BoolVal(g.Unlink(PluginKit.Key(a, "RemoveEdge 的起点"), PluginKit.Key(b, "RemoveEdge 的终点")));
+        return new BoolVal(g.Unlink(PluginKit.Key(a, Messages.T("structures.graph.what_from", "RemoveEdge")), PluginKit.Key(b, Messages.T("structures.graph.what_to", "RemoveEdge"))));
     }
 
     [ClassMethod("HasEdge")]
     public static RuntimeValue HasEdge(RuntimeValue self, RuntimeValue a, RuntimeValue b)
     {
         var g = Val(self);
-        return new BoolVal(g.FindEdge(PluginKit.Key(a, "HasEdge 的起点"), PluginKit.Key(b, "HasEdge 的终点")) is not null);
+        return new BoolVal(g.FindEdge(PluginKit.Key(a, Messages.T("structures.graph.what_from", "HasEdge")), PluginKit.Key(b, Messages.T("structures.graph.what_to", "HasEdge"))) is not null);
     }
 
     [ClassMethod("Weight")]
@@ -91,8 +91,8 @@ internal class GraphMethods
     {
         var g = Val(self);
         if (!g.Weighted) throw PluginKit.Fail(Messages.T("structures.graph.not_weighted", g.Kind), ErrorKind.Type);
-        var from = g.Need(PluginKit.Key(a, "Weight 的起点"), "Weight");
-        var to = PluginKit.Key(b, "Weight 的终点");
+        var from = g.Need(PluginKit.Key(a, Messages.T("structures.graph.what_from", "Weight")), "Weight");
+        var to = PluginKit.Key(b, Messages.T("structures.graph.what_to", "Weight"));
         return g.FindEdge(from, to) is { } e
             ? GraphVal.Number(e.Weight)
             : throw PluginKit.Fail(Messages.T("structures.graph.weight_no_edge", from, to), ErrorKind.Key);
@@ -117,7 +117,7 @@ internal class GraphMethods
     public static RuntimeValue Neighbors(RuntimeValue self, RuntimeValue v)
     {
         var g = Val(self);
-        var k = g.Need(PluginKit.Key(v, "Neighbors 的顶点"), "Neighbors");
+        var k = g.Need(PluginKit.Key(v, Messages.T("structures.graph.what_vertex", "Neighbors")), "Neighbors");
         return new ListVal([.. g.Out(k).Select(e => e.To)]);
     }
 
@@ -125,7 +125,7 @@ internal class GraphMethods
     public static RuntimeValue InNeighbors(RuntimeValue self, RuntimeValue v)
     {
         var g = Val(self);
-        var k = g.Need(PluginKit.Key(v, "InNeighbors 的顶点"), "InNeighbors");
+        var k = g.Need(PluginKit.Key(v, Messages.T("structures.graph.what_vertex", "InNeighbors")), "InNeighbors");
         return new ListVal([.. g.In(k).Select(e => e.To)]);
     }
 
@@ -133,21 +133,21 @@ internal class GraphMethods
     public static RuntimeValue Degree(RuntimeValue self, RuntimeValue v)
     {
         var g = Val(self);
-        return IntVal.Of(g.Out(g.Need(PluginKit.Key(v, "Degree 的顶点"), "Degree")).Count);
+        return IntVal.Of(g.Out(g.Need(PluginKit.Key(v, Messages.T("structures.graph.what_vertex", "Degree")), "Degree")).Count);
     }
 
     [ClassMethod("InDegree")]
     public static RuntimeValue InDegree(RuntimeValue self, RuntimeValue v)
     {
         var g = Val(self);
-        return IntVal.Of(g.In(g.Need(PluginKit.Key(v, "InDegree 的顶点"), "InDegree")).Count);
+        return IntVal.Of(g.In(g.Need(PluginKit.Key(v, Messages.T("structures.graph.what_vertex", "InDegree")), "InDegree")).Count);
     }
 
     [ClassMethod("Bfs")]
     public static RuntimeValue Bfs(RuntimeValue self, RuntimeValue from)
     {
         var g = Val(self);
-        var start = g.Need(PluginKit.Key(from, "Bfs 的起点"), "Bfs");
+        var start = g.Need(PluginKit.Key(from, Messages.T("structures.graph.what_from", "Bfs")), "Bfs");
         var seen = new HashSet<RuntimeValue> { start };
         var order = new List<RuntimeValue>();
         var queue = new Queue<RuntimeValue>();
@@ -166,7 +166,7 @@ internal class GraphMethods
     public static RuntimeValue Dfs(RuntimeValue self, RuntimeValue from)
     {
         var g = Val(self);
-        var start = g.Need(PluginKit.Key(from, "Dfs 的起点"), "Dfs");
+        var start = g.Need(PluginKit.Key(from, Messages.T("structures.graph.what_from", "Dfs")), "Dfs");
         var seen = new HashSet<RuntimeValue> { start };
         var order = new List<RuntimeValue>();
         var stack = new Stack<RuntimeValue>();
@@ -241,8 +241,8 @@ internal class GraphMethods
     public static RuntimeValue Path(RuntimeValue self, RuntimeValue a, RuntimeValue b)
     {
         var g = Val(self);
-        var from = g.Need(PluginKit.Key(a, "Path 的起点"), "Path");
-        var to = g.Need(PluginKit.Key(b, "Path 的终点"), "Path");
+        var from = g.Need(PluginKit.Key(a, Messages.T("structures.graph.what_from", "Path")), "Path");
+        var to = g.Need(PluginKit.Key(b, Messages.T("structures.graph.what_to", "Path")), "Path");
         var (dist, prev) = Search(g, from);
         if (!dist.ContainsKey(to)) throw PluginKit.Fail(Messages.T("structures.graph.path_disconnected", from, to), ErrorKind.Key);
 
@@ -256,8 +256,8 @@ internal class GraphMethods
     public static RuntimeValue Distance(RuntimeValue self, RuntimeValue a, RuntimeValue b)
     {
         var g = Val(self);
-        var from = g.Need(PluginKit.Key(a, "Distance 的起点"), "Distance");
-        var to = g.Need(PluginKit.Key(b, "Distance 的终点"), "Distance");
+        var from = g.Need(PluginKit.Key(a, Messages.T("structures.graph.what_from", "Distance")), "Distance");
+        var to = g.Need(PluginKit.Key(b, Messages.T("structures.graph.what_to", "Distance")), "Distance");
         var (dist, _) = Search(g, from);
         return dist.TryGetValue(to, out var d)
             ? GraphVal.Number(d)
@@ -268,8 +268,8 @@ internal class GraphMethods
     public static RuntimeValue HasPath(RuntimeValue self, RuntimeValue a, RuntimeValue b)
     {
         var g = Val(self);
-        var from = g.Need(PluginKit.Key(a, "HasPath 的起点"), "HasPath");
-        var to = g.Need(PluginKit.Key(b, "HasPath 的终点"), "HasPath");
+        var from = g.Need(PluginKit.Key(a, Messages.T("structures.graph.what_from", "HasPath")), "HasPath");
+        var to = g.Need(PluginKit.Key(b, Messages.T("structures.graph.what_to", "HasPath")), "HasPath");
         var (dist, _) = Search(g, from);
         return new BoolVal(dist.ContainsKey(to));
     }
@@ -278,7 +278,7 @@ internal class GraphMethods
     public static RuntimeValue Distances(RuntimeValue self, RuntimeValue from)
     {
         var g = Val(self);
-        var start = g.Need(PluginKit.Key(from, "Distances 的起点"), "Distances");
+        var start = g.Need(PluginKit.Key(from, Messages.T("structures.graph.what_from", "Distances")), "Distances");
         var (dist, _) = Search(g, start);
         return new DictVal(dist.ToDictionary(kv => kv.Key, kv => GraphVal.Number(kv.Value)));
     }
@@ -333,7 +333,7 @@ internal class GraphMethods
 
     private static double WeightOf(RuntimeValue w, string kind)
     {
-        var d = PluginKit.Num(w, $"{kind}.AddEdge 的权重");
+        var d = PluginKit.Num(w, Messages.T("structures.graph.what_weight", $"{kind}.AddEdge"));
         return d >= 0
             ? d
             : throw PluginKit.Fail(Messages.T("structures.graph.negative_weight", kind), ErrorKind.Value);

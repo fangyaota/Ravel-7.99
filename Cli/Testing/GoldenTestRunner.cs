@@ -38,10 +38,10 @@ internal static class GoldenTestRunner
 
         if (pick is not { Length: > 0 })
         {
-            Console.WriteLine("没挑词 —— 全量那一趟已经取消。给个沾相对路径的词,例如:");
-            Console.WriteLine("    ravel test 367           编号里带 367 的那条");
-            Console.WriteLine("    ravel test pattern       整个 pattern 那几条");
-            Console.WriteLine("    ravel test net --fast    只跑 net/ 里不带 # slow 的");
+            Console.WriteLine(Messages.T("cli.test.no_pick_hint"));
+            Console.WriteLine(Messages.T("cli.test.example_367"));
+            Console.WriteLine(Messages.T("cli.test.example_pattern"));
+            Console.WriteLine(Messages.T("cli.test.example_net_fast"));
             return false;
         }
 
@@ -53,86 +53,106 @@ internal static class GoldenTestRunner
         if (chosen.Count == 0)
         {
 
-            Console.WriteLine($"没有一条用例对得上:{string.Join(" ", pick!)}");
+            Console.WriteLine(Messages.T("cli.test.no_match", string.Join(" ", pick!)));
             return false;
         }
 
         if (chosen.Count > MaxFiles)
         {
-            Console.WriteLine($"挑出 {chosen.Count} 个文件,超过上限 {MaxFiles} —— 把词写窄一点,或者删掉一些测试");
-            Console.WriteLine("    ravel test 367           编号里带 367 的那条");
-            Console.WriteLine("    ravel test net --fast    只跑 net/ 里不带 # slow 的");
+            Console.WriteLine(Messages.T("cli.test.too_many", chosen.Count, MaxFiles));
+            Console.WriteLine(Messages.T("cli.test.example_367"));
+            Console.WriteLine(Messages.T("cli.test.example_net_fast"));
             return false;
         }
 
-        var budget = LoadBudget(testDir);
-        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        if (budget.Length <= 0) budget = new Budget(nowMs, BaseWindowMs, 0);
-
-        if (nowMs >= budget.Start + budget.Length)
-            budget = new Budget(nowMs, NextWindowMs(budget.Length, budget.Used), 0);
-        if (budget.Used + chosen.Count > MaxFilesPerMinute)
+        var budgetLock = LockBudget(testDir);
+        if (budgetLock is null)
         {
-            var waitSec = Math.Max(1, (budget.Start + budget.Length - nowMs + 999) / 1000);
-            var whenFull = NextWindowMs(budget.Length, MaxFilesPerMinute);
-            Console.WriteLine($"这一时段最多 {MaxFilesPerMinute} 条:本时段({Human(budget.Length)})已经跑了 {budget.Used} 条,这次又要 {chosen.Count} 条");
-            Console.WriteLine($"    等 {waitSec} 秒再来,或者把词写窄一点 —— 这是按时段算的上限,分批也绕不过去");
-            Console.WriteLine($"    用满 {MaxFilesPerMinute} 条的话,下一时段会是 {Human(whenFull)}");
+            Console.WriteLine(Messages.T("cli.test.budget_locked"));
             return false;
         }
-        SaveBudget(testDir, budget with { Used = budget.Used + chosen.Count });
+
+        try
+        {
+            var budget = LoadBudget(testDir);
+            var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (budget.Length <= 0) budget = new Budget(nowMs, BaseWindowMs, 0);
+
+            if (nowMs >= budget.Start + budget.Length)
+                budget = new Budget(nowMs, NextWindowMs(budget.Length, budget.Used), 0);
+            if (budget.Used + chosen.Count > MaxFilesPerMinute)
+            {
+                var waitSec = Math.Max(1, (budget.Start + budget.Length - nowMs + 999) / 1000);
+                var whenFull = NextWindowMs(budget.Length, MaxFilesPerMinute);
+                Console.WriteLine(Messages.T("cli.test.rate_limited", MaxFilesPerMinute, Human(budget.Length), budget.Used, chosen.Count));
+                Console.WriteLine(Messages.T("cli.test.rate_limited_wait", waitSec));
+                Console.WriteLine(Messages.T("cli.test.rate_limited_next", MaxFilesPerMinute, Human(whenFull)));
+                return false;
+            }
+            SaveBudget(testDir, budget with { Used = budget.Used + chosen.Count });
+        }
+        finally
+        {
+            budgetLock.Dispose();
+        }
 
         int passed = 0, failed = 0, todo = 0, skipped = 0, updated = 0;
-        foreach (var file in chosen)
+        try
         {
-            var test = Parse(File.ReadAllText(file));
-
-            if (fast && test.Slow) { skipped++; continue; }
-            Console.Write($"{Path.GetRelativePath(testDir, file).Replace('\\', '/'),-35} ");
-
-            if (test.Net)
+            foreach (var file in chosen)
             {
-                try { _server ??= new LoopbackServer(); }
-                catch (Exception ex) { Console.WriteLine($"(回环服务器起不来: {ex.Message})"); }
-            }
+                var test = Parse(File.ReadAllText(file));
 
-            var output = CaptureOutput(test.Source, file, captureErr: test.Warn,
-                warn: warn || test.Warn, moreControlFlow: moreControlFlow);
-            if (IsPassing(test, output))
-            {
-                Console.WriteLine(test.ExpectError ? "OK (expected error)" : "OK");
-                passed++;
-                continue;
-            }
+                if (fast && test.Slow) { skipped++; continue; }
+                Console.Write($"{Path.GetRelativePath(testDir, file).Replace('\\', '/'),-35} ");
 
-            if (update && !test.IsTodo)
-            {
-                UpdateExpectations(file, output);
-                Console.WriteLine("UPDATED");
-                updated++;
-                continue;
-            }
+                if (test.Net)
+                {
+                    try { _server ??= new LoopbackServer(); }
+                    catch (Exception ex) { Console.WriteLine(Messages.T("cli.test.loopback_failed", ex.Message)); }
+                }
 
-            if (test.IsTodo)
-            {
-                Console.WriteLine("TODO");
-                todo++;
-            }
-            else
-            {
-                Console.WriteLine("FAIL");
-                failed++;
-            }
+                var output = CaptureOutput(test.Source, file, captureErr: test.Warn,
+                    warn: warn || test.Warn, moreControlFlow: moreControlFlow);
+                if (IsPassing(test, output))
+                {
+                    Console.WriteLine(test.ExpectError ? "OK (expected error)" : "OK");
+                    passed++;
+                    continue;
+                }
 
-            Report(test, output);
+                if (update && !test.IsTodo)
+                {
+                    UpdateExpectations(file, output);
+                    Console.WriteLine("UPDATED");
+                    updated++;
+                    continue;
+                }
+
+                if (test.IsTodo)
+                {
+                    Console.WriteLine("TODO");
+                    todo++;
+                }
+                else
+                {
+                    Console.WriteLine("FAIL");
+                    failed++;
+                }
+
+                Report(test, output);
+            }
+        }
+        finally
+        {
+            _server?.Dispose();
+            _server = null;
+            Environment.SetEnvironmentVariable(LoopbackServer.EnvName, null, EnvironmentVariableTarget.Process);
         }
 
-        _server?.Dispose();
-        _server = null;
-
-        var tail = (skipped > 0 ? $"(跳过 {skipped} 条 # slow)" : "")
-                   + (updated > 0 ? $"(更新 {updated} 条期望)" : "");
-        Console.WriteLine($"\n  {passed} passed, {failed} failed, {todo} todo {tail}");
+        var tail = (skipped > 0 ? Messages.T("cli.test.tail_skipped_slow", skipped) : "")
+                   + (updated > 0 ? Messages.T("cli.test.tail_updated", updated) : "");
+        Console.WriteLine(Messages.T("cli.test.summary", passed, failed, todo, tail));
         return failed == 0;
     }
 
@@ -158,7 +178,13 @@ internal static class GoldenTestRunner
     }
 
     private static bool IsPassing(GoldenTest test, string output)
-        => test.ExpectError ? output.StartsWith("Error:") : output.Trim() == test.Expected.Trim();
+    {
+        if (!test.ExpectError) return output.Trim() == test.Expected.Trim();
+        if (!output.StartsWith("Error:")) return false;
+        if (test.ErrorKey.Length == 0) return true;
+        var first = output.Split('\n')[0];
+        return first["Error:".Length..].TrimStart().StartsWith(test.ErrorKey, StringComparison.Ordinal);
+    }
 
     private static void Report(GoldenTest test, string output)
     {
@@ -196,7 +222,7 @@ internal static class GoldenTestRunner
         catch (Exception ex)
         {
 
-            return $"!! C# 异常 {ex.GetType().Name} 漏到顶层(不该出现,应转成 RuntimeException): {ex.Message}";
+            return Messages.T("cli.test.internal_leak", ex.GetType().Name, ex.Message);
         }
         finally
         {
@@ -210,6 +236,7 @@ internal static class GoldenTestRunner
     private static GoldenTest Parse(string content)
     {
         bool expectError = false, isTodo = false, warn = false, net = false, slow = false, inExpected = false;
+        var errorKey = "";
         var sourceLines = new List<string>();
         var expectedLines = new List<string>();
 
@@ -226,7 +253,7 @@ internal static class GoldenTestRunner
                 continue;
             }
 
-            if (trimmed.StartsWith("# expect-error")) { expectError = true; sourceLines.Add(""); continue; }
+            if (trimmed.StartsWith("# expect-error")) { expectError = true; errorKey = trimmed["# expect-error".Length..].Trim(); sourceLines.Add(""); continue; }
             if (trimmed.StartsWith("# todo")) { isTodo = true; sourceLines.Add(""); continue; }
             if (trimmed == WarnMarker) { warn = true; sourceLines.Add(""); continue; }
             if (trimmed == NetMarker) { net = true; sourceLines.Add(""); continue; }
@@ -235,7 +262,7 @@ internal static class GoldenTestRunner
             sourceLines.Add(line);
         }
 
-        return new GoldenTest(string.Join("\n", sourceLines), string.Join("\n", expectedLines), expectError, isTodo, warn, net, slow);
+        return new GoldenTest(string.Join("\n", sourceLines), string.Join("\n", expectedLines), expectError, errorKey, isTodo, warn, net, slow);
     }
 
     private static string? FindTestDir()
@@ -257,7 +284,7 @@ internal static class GoldenTestRunner
             if (Directory.Exists(tests)) return tests;
         }
 
-        Console.WriteLine("找不到 tests/ 目录,试过这些位置:");
+        Console.WriteLine(Messages.T("cli.test.tests_dir_missing"));
         foreach (var path in tried) Console.WriteLine($"    {path}");
         return null;
     }
@@ -274,6 +301,17 @@ internal static class GoldenTestRunner
         return Path.Combine(dir, key + ".log");
     }
 
+    private static FileStream? LockBudget(string testDir)
+    {
+        var path = BudgetPath(testDir) + ".lock";
+        for (var i = 0; i < 3; i++)
+        {
+            try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException) { Thread.Sleep(100); }
+        }
+        return null;
+    }
+
     private static long NextWindowMs(long length, int used)
     {
         if (used <= ThrottleKnee) return BaseWindowMs;
@@ -284,10 +322,10 @@ internal static class GoldenTestRunner
     private static string Human(long ms)
     {
         var total = (int)Math.Round(ms / 1000.0);
-        if (total < 60) return $"{total} 秒";
+        if (total < 60) return Messages.T("cli.test.seconds", total);
         var min = total / 60;
         var sec = total % 60;
-        return sec == 0 ? $"{min} 分钟" : $"{min} 分 {sec} 秒";
+        return sec == 0 ? Messages.T("cli.test.minutes", min) : Messages.T("cli.test.minutes_seconds", min, sec);
     }
 
     private static Budget LoadBudget(string testDir)
@@ -321,4 +359,4 @@ internal static class GoldenTestRunner
     #endregion
 }
 
-internal sealed record GoldenTest(string Source, string Expected, bool ExpectError, bool IsTodo, bool Warn, bool Net, bool Slow);
+internal sealed record GoldenTest(string Source, string Expected, bool ExpectError, string ErrorKey, bool IsTodo, bool Warn, bool Net, bool Slow);

@@ -70,6 +70,8 @@ internal static class ArgNames
         _ when t == typeof(BlockVal) => "代码块",
         _ when t == typeof(StringVal) => " string",
         _ when t == typeof(IntVal) => " int",
+        _ when t == typeof(RealVal) => "实数",
+        _ when t == typeof(CharVal) => "字符",
         _ when t == typeof(ListVal) => " list",
         _ when t == typeof(DictVal) => " dict",
         _ when t == typeof(ObjectVal) => "对象",

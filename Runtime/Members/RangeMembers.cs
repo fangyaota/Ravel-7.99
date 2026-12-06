@@ -62,7 +62,7 @@ internal static class RangeMembers
     private static RuntimeValue First(RuntimeValue self)
     {
         var r = (RangeVal)self;
-        if (r.IsEmpty()) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", "First", "序列"), ErrorKind.Index);
+        if (r.IsEmpty()) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", "First", Messages.T("runtime.what.sequence")), ErrorKind.Index);
         return r.FirstElement();
     }
 
@@ -70,7 +70,7 @@ internal static class RangeMembers
     private static RuntimeValue Last(RuntimeValue self)
     {
         var r = (RangeVal)self;
-        if (r.IsEmpty()) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", "Last", "序列"), ErrorKind.Index);
+        if (r.IsEmpty()) throw new RuntimeException(Messages.T("runtime.sequence.sequence_empty", "Last", Messages.T("runtime.what.sequence")), ErrorKind.Index);
         return r.LastElement();
     }
 }

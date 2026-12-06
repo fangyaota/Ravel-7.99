@@ -20,28 +20,46 @@ readonly private RankOf := "Int32"     => ~0
                          | "Object"    => ~50
                          | (_)         => ~99
 
-readonly private GetterOf := ("Int32" e: string what: string)     => { "PluginKit.Int (" + e + ", \"" + what + "\")"; }
-                           | ("Int64" e: string what: string)     => { "PluginKit.Long (" + e + ", \"" + what + "\")"; }
-                           | ("String" e: string what: string)    => { "PluginKit.Text (" + e + ", \"" + what + "\").Value"; }
-                           | ("Boolean" e: string what: string)   => { "PluginKit.Bool (" + e + ", \"" + what + "\")"; }
-                           | ("Char" e: string what: string)      => { "PluginKit.Char (" + e + ", \"" + what + "\")"; }
-                           | ("Double" e: string what: string)    => { "PluginKit.Num (" + e + ", \"" + what + "\")"; }
-                           | ("Single" e: string what: string)    => { "(float)PluginKit.Num (" + e + ", \"" + what + "\")"; }
-                           | ("String[]" e: string what: string)  => { "PluginKit.Strs (" + e + ", \"" + what + "\")"; }
-                           | ("Char[]" e: string what: string)    => { "PluginKit.Chars (" + e + ", \"" + what + "\")"; }
-                           | ("Int32[]" e: string what: string)   => { "PluginKit.Ints (" + e + ", \"" + what + "\")"; }
-                           | ("Int64[]" e: string what: string)   => { "PluginKit.Longs (" + e + ", \"" + what + "\")"; }
-                           | ("Boolean[]" e: string what: string) => { "PluginKit.Bools (" + e + ", \"" + what + "\")"; }
-                           | ("Double[]" e: string what: string)  => { "PluginKit.Reals (" + e + ", \"" + what + "\")"; }
+readonly private GetterOf := ("Int32" e: string what: string)     => { "PluginKit.Int (" + e + ", " + what + ")"; }
+                           | ("Int64" e: string what: string)     => { "PluginKit.Long (" + e + ", " + what + ")"; }
+                           | ("String" e: string what: string)    => { "PluginKit.Text (" + e + ", " + what + ").Value"; }
+                           | ("Boolean" e: string what: string)   => { "PluginKit.Bool (" + e + ", " + what + ")"; }
+                           | ("Char" e: string what: string)      => { "PluginKit.Char (" + e + ", " + what + ")"; }
+                           | ("Double" e: string what: string)    => { "PluginKit.Num (" + e + ", " + what + ")"; }
+                           | ("Single" e: string what: string)    => { "(float)PluginKit.Num (" + e + ", " + what + ")"; }
+                           | ("String[]" e: string what: string)  => { "PluginKit.Strs (" + e + ", " + what + ")"; }
+                           | ("Char[]" e: string what: string)    => { "PluginKit.Chars (" + e + ", " + what + ")"; }
+                           | ("Int32[]" e: string what: string)   => { "PluginKit.Ints (" + e + ", " + what + ")"; }
+                           | ("Int64[]" e: string what: string)   => { "PluginKit.Longs (" + e + ", " + what + ")"; }
+                           | ("Boolean[]" e: string what: string) => { "PluginKit.Bools (" + e + ", " + what + ")"; }
+                           | ("Double[]" e: string what: string)  => { "PluginKit.Reals (" + e + ", " + what + ")"; }
 
     | ("Object" e: string what: string)    => { "PluginKit.ToNet (" + e + ")"; }
     | (_ e: string what: string)           => { "?"; }
+
+readonly private MsgArg := (mod: string nm: string i: int) => {
+    "Messages.T (\"gen.arg\", \"" + mod + "." + nm + "\", " + (string i) + ")"
+}
+
+readonly private CtorNoArg := (net: string) => {
+    (net == "System.Text.StringBuilder") { "Messages.T (\"gen.sb_ctor_no_args\")"; } {
+    "Messages.T (\"gen.ctor_no_args\", \"" + net + "\")";
+    }
+}
+
+readonly private CtorLabel := (net: string) => {
+    (net == "System.DateTime") { "Messages.T (\"gen.date_ctor_arg\")"; } {
+    (net == "System.TimeSpan") { "Messages.T (\"gen.span_ctor_arg\")"; } {
+    (net == "System.Text.StringBuilder") { "Messages.T (\"gen.sb_ctor_no_args\")"; } {
+    "Messages.T (\"gen.ctor_arg\", \"" + net + "\")";
+    }}}
+}
 
 readonly private FallbackOf := (ty: object e: string what: string) => {
     TypeUsable ty {
         full := CsName ty
 
-        "(" + full + ") PluginKit.ToObject (" + e + ", typeof (" + full + "), \"" + what + "\")";
+        "(" + full + ") PluginKit.ToObject (" + e + ", typeof (" + full + "), " + what + ")";
     } { "?"; }
 }
 
@@ -171,7 +189,7 @@ readonly private EmitOne := (m: object nm: string mod: string full: string) => {
     gets := []
     while { i < (ps.Count ()); } {
         e := names.At i
-        label := mod + "." + 真名 + " 的第 " + (string (i + 1)) + " 个实参"
+        label := (MsgArg mod 真名 (i + 1))
         gets.Add (GetterOfType (ts.At i) e label)
         i += 1
     }
@@ -277,11 +295,10 @@ readonly private EmitCtor := (c: object mod: string net: string cls: string) => 
             "    [ClassCtor]\n    public static RuntimeValue New (RuntimeValue arg)"
             + "\n        => arg is VoidVal"
             + "\n            ? new DotNetVal (new " + net + " ()" + tail
-            + "\n            : throw PluginKit.Fail (\""
-            + net + " 的 .NET 构造器是 0 个参数的 —— 像 `类 ()` 那样调，别给实参\", ErrorKind.Argument);\n"
+            + "\n            : throw PluginKit.Fail (" + (CtorNoArg net) + ", ErrorKind.Argument);\n"
         } {
             ty := (ParamsOf c).First ()
-            g := GetterOfType ((ParamTypesOf c).First ()) "arg" (mod + " 的构造器参数")
+            g := GetterOfType ((ParamTypesOf c).First ()) "arg" (CtorLabel net)
             g == "?" {
                 "    // 跳过构造器：那个参数是 " + ty + "，连 `typeof` 都写不出来"
                 + "（`ref struct` / `ref` / 泛型参数）\n"
@@ -307,7 +324,7 @@ readonly private EmitClassOne := (m: object nm: string mod: string net: string s
     gets := []
     while { i < (ps.Count ()); } {
         e := names.At i
-        label := mod + "." + 真名 + " 的第 " + (string (i + 1)) + " 个实参"
+        label := (MsgArg mod 真名 (i + 1))
         gets.Add (GetterOfType (ts.At i) e label)
         i += 1
     }
@@ -357,9 +374,10 @@ readonly private EmitClassMember := (all: list w: string mod: string net: string
 readonly private DataText := (静态: bool mod: string nm: string 访问: string ty: object 能写: bool 注释: string) => {
     rt := Reflect.Unwrap (Reflect.Call ty "Name" [])
     label := mod + "." + nm
+    what := (MsgArg mod nm 1)
 
     read := MakeExpr rt 访问
-    write := GetterOfType ty "arg" label
+    write := GetterOfType ty "arg" what
 
     可写 := 能写 && (write != "?")
 
@@ -565,7 +583,24 @@ readonly RefsOf := (类型: string 成员: list) => {
     有.Distinct () |> .ToList ()
 }
 
-readonly Write := (源码: string 路径: string) => { System.WriteText 路径 源码; 路径; }
+readonly private NoComments := (源码: string) => {
+    kept := []
+    (源码.Split "\n").Foreach ((ln: string) => {
+        t := ln.Trim ()
+        keep := true
+        t.StartsWith "//" { keep = (t == "// <auto-generated>"); } { 0; }
+        prev := (kept.Count ()) > 0 { kept.At ((kept.Count ()) - 1); } { "x"; }
+        keep {
+            (t == "" && (prev == "" || prev == "// <auto-generated>")) { 0; } { kept.Add ln; }
+        } { 0; }
+    })
+    while { (kept.Count ()) > 0 && (kept.At ((kept.Count ()) - 1)) == ""; } {
+        kept.RemoveAt ((kept.Count ()) - 1);
+    }
+    (kept.Join "\n") + "\n"
+}
+
+readonly Write := (源码: string 路径: string) => { System.WriteText 路径 (NoComments 源码); 路径; }
 
 readonly Build := (源码: string cs路径: string dll路径: string 引用: list) => {
     System.WriteText cs路径 源码

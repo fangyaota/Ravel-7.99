@@ -39,7 +39,7 @@ public record QueueVal : StructureVal, IStructureItems
 
     void IStructureItems.Clear() => Items.Clear();
 
-    IEnumerable<RuntimeValue> IStructureItems.Snapshot() => Items;
+    IEnumerable<RuntimeValue> IStructureItems.Snapshot() => new Queue<RuntimeValue>(Items);
 
     protected override string Render() => "Queue [" + string.Join(" ", Items) + "]";
 }
@@ -58,7 +58,7 @@ public record StackVal : StructureVal, IStructureItems
 
     void IStructureItems.Clear() => Items.Clear();
 
-    IEnumerable<RuntimeValue> IStructureItems.Snapshot() => Items;
+    IEnumerable<RuntimeValue> IStructureItems.Snapshot() => new Stack<RuntimeValue>(Items.Reverse());
 
     protected override string Render() => "Stack [" + string.Join(" ", Items) + "]";
 }
@@ -77,7 +77,7 @@ public record DequeVal : StructureVal, IStructureItems
 
     void IStructureItems.Clear() => Items.Clear();
 
-    IEnumerable<RuntimeValue> IStructureItems.Snapshot() => Items;
+    IEnumerable<RuntimeValue> IStructureItems.Snapshot() => new LinkedList<RuntimeValue>(Items);
 
     protected override string Render() => "Deque [" + string.Join(" ", Items) + "]";
 }
@@ -124,7 +124,7 @@ public record HeapVal : StructureVal, IStructureItems
 
     public RuntimeValue Pop()
     {
-        if (Items.Count == 0) throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Heap.Pop", "堆"), ErrorKind.Index);
+        if (Items.Count == 0) throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Heap.Pop", Messages.T("structure.heap")), ErrorKind.Index);
         var top = Items[0];
         var last = Items[^1];
         Items.RemoveAt(Items.Count - 1);
@@ -145,7 +145,7 @@ public record HeapVal : StructureVal, IStructureItems
     }
 
     public RuntimeValue Peek()
-        => Items.Count > 0 ? Items[0] : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Heap.Peek", "堆"), ErrorKind.Index);
+        => Items.Count > 0 ? Items[0] : throw PluginKit.Fail(Messages.T("runtime.sequence.sequence_empty", "Heap.Peek", Messages.T("structure.heap")), ErrorKind.Index);
 }
 
 public record SortedSetVal : StructureVal, IStructureItems
@@ -162,7 +162,7 @@ public record SortedSetVal : StructureVal, IStructureItems
 
     void IStructureItems.Clear() => Elements.Clear();
 
-    IEnumerable<RuntimeValue> IStructureItems.Snapshot() => Elements;
+    IEnumerable<RuntimeValue> IStructureItems.Snapshot() => new SortedSet<RuntimeValue>(Elements, Elements.Comparer);
 
     protected override string Render() => "SortedSet {" + string.Join(" ", Elements) + "}";
 }

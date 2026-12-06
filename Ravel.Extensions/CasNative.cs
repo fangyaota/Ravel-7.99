@@ -15,7 +15,7 @@ internal static class CasNative
     internal static Entity ParseText(string src)
         => MathS.Parse(src).Switch(
             e => e,
-            f => throw Fail($"Cas: 解析不了 {src} —— {f}"));
+            f => throw Fail(Messages.T("ext.cas.parse_failed", src, f)));
 
     internal static Entity.Variable Var(RuntimeValue v, string what) => MathS.Var(Str(v, what));
 

@@ -22,7 +22,7 @@ internal static class SysCore
         if (cond is not BoolVal b)
             throw new RuntimeException(Messages.T("runtime.builtin.assert_requires_bool", cond.Type), ErrorKind.Argument);
         if (!b.Value)
-            throw new RuntimeException(msg is StringVal s ? s.Value : "assertion failed: " + Show(cond), ErrorKind.Assert);
+            throw new RuntimeException(msg is StringVal s ? s.Value : Messages.T("runtime.builtin.assertion_failed", Show(cond)), ErrorKind.Assert);
         return VoidVal.Instance;
     }
 

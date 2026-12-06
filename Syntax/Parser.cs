@@ -79,7 +79,8 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         var pair = Peek().Lexeme.Split(' ', 2);
         var on = pair.Length > 1 && pair[1] == "true";
         if (pair[0] == "ignore-types") _ignoreTypes = on;
-        else _moreControlFlow = on;
+        else if (pair[0] == "more-control-flow") _moreControlFlow = on;
+        else throw ParseError(Messages.T("parse.parser.unknown_directive", pair[0]));
         _pos++;
     }
 
@@ -169,10 +170,10 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
 
     private static string Describe(Token t) => t.Type switch
     {
-        TokenType.EndOfFile => "表达式结束",
-        TokenType.Newline => "换行",
-        TokenType.Identifier => $"标识符 '{t.Lexeme}'",
-        TokenType.Number or TokenType.String => $"字面量 {t.Lexeme}",
+        TokenType.EndOfFile => Messages.T("parse.parser.describe_eof"),
+        TokenType.Newline => Messages.T("parse.parser.describe_newline"),
+        TokenType.Identifier => Messages.T("parse.parser.describe_identifier", t.Lexeme),
+        TokenType.Number or TokenType.String => Messages.T("parse.parser.describe_literal", t.Lexeme),
         _ => $"'{t.Lexeme}'",
     };
 
@@ -245,4 +246,10 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         var token = IsAtEnd() ? tokens[^1] : Peek();
         return new SyntaxException(message, new SourceSpot(source, token.Line, token.Column));
     }
+
+    private SyntaxException FailAt(string key, SourceSpot spot, params object?[] args)
+        => new SyntaxException(Messages.T(key, args), spot);
+
+    private SyntaxException FailAt(string key, Token at, params object?[] args)
+        => FailAt(key, new SourceSpot(source, at.Line, at.Column), args);
 }

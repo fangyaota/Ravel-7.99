@@ -103,7 +103,7 @@ internal sealed class DictMembers : ContainerMembers
     {
         IEnumerable<RuntimeValue> keys = b is DictVal d
             ? d.Entries.Keys
-            : BuiltinClasses.ElementsOf(b, "dict 的 '-'");
+            : BuiltinClasses.ElementsOf(b, Messages.T("runtime.what.op_label", "dict", "'-'"));
 
         var result = new DictVal(((DictVal)a).Entries);
         foreach (var k in keys) result.Entries.Remove(k);

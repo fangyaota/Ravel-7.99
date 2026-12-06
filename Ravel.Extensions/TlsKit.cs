@@ -11,12 +11,12 @@ using static Ravel.Runtime.PluginKit;
 internal static class TlsKit
 {
     [RavelFn("HttpMakeCert")]
-    public static RuntimeValue HttpMakeCert(RuntimeValue a) => Guarded("签证书", () =>
+    public static RuntimeValue HttpMakeCert(RuntimeValue a) => Guarded(Messages.T("ext.tls.op_sign_cert"), () =>
     {
-        var cfg = Dict(a, "HttpMakeCert 的参数");
-        var path = PathOf(Opt(cfg, "path") ?? throw Fail("HttpMakeCert 要 path", ErrorKind.Argument),
-                          "HttpMakeCert 的 path");
-        NeedParentDir(path, "证书");
+        var cfg = Dict(a, Messages.T("ext.tls.arg_make_cert", "HttpMakeCert"));
+        var path = PathOf(Opt(cfg, "path") ?? throw Fail(Messages.T("ext.tls.path_required", "HttpMakeCert"), ErrorKind.Argument),
+                          Messages.T("ext.tls.arg_path", "HttpMakeCert"));
+        NeedParentDir(path, Messages.T("ext.tls.arg_cert"));
         var password = OptText(cfg, "password", "");
         var days = OptInt(cfg, "days", 365);
         var names = Opt(cfg, "names") is ListVal ls && ls.Elements.Count > 0
@@ -46,10 +46,10 @@ internal static class TlsKit
 
     internal static X509Certificate2 LoadCert(string cert, string key, string password)
     {
-        if (!File.Exists(cert)) throw Fail($"找不到证书文件：{cert}", ErrorKind.Io);
+        if (!File.Exists(cert)) throw Fail(Messages.T("ext.tls.cert_not_found", cert), ErrorKind.Io);
         if (key.Length > 0)
         {
-            if (!File.Exists(key)) throw Fail($"找不到私钥文件：{key}", ErrorKind.Io);
+            if (!File.Exists(key)) throw Fail(Messages.T("ext.tls.key_not_found", key), ErrorKind.Io);
             using var pem = X509Certificate2.CreateFromPemFile(cert, key);
             return X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pfx), null);
         }

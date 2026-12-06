@@ -21,11 +21,11 @@ public partial class Parser
     {
         if (Check(TokenType.LeftParen)) return ParsePrimary();
 
-        var t = Consume(TokenType.Identifier, "注解需要一个类型名，或者括号里的表达式");
+        var t = Consume(TokenType.Identifier, Messages.T("parse.parser.annotation_needs_type_name"));
         Expression e = new IdentifierExpr(t.Lexeme) { Line = t.Line, Column = t.Column };
         while (Match(TokenType.Dot))
         {
-            var m = Consume(TokenType.Identifier, "'.' 后需要成员名");
+            var m = Consume(TokenType.Identifier, Messages.T("parse.parser.member_after_dot_needs_name"));
             e = new MemberAccess(e, m.Lexeme) { Line = t.Line, Column = t.Column };
         }
 
@@ -63,7 +63,7 @@ public partial class Parser
     {
         if (Check(TokenType.Identifier))
         {
-            var n = Consume(TokenType.Identifier, "需要变量名");
+            var n = Consume(TokenType.Identifier, Messages.T("parse.parser.needs_variable_name"));
             return (n.Lexeme, n.Line, n.Column);
         }
 
@@ -142,7 +142,7 @@ public partial class Parser
             path = ParseMemberChain(ParsePrimary(), Postfix.Full);
         }
         var define = Match(TokenType.ColonEqual);
-        if (!define) Consume(TokenType.Equal, "需要 '=' 或 ':='");
+        if (!define) Consume(TokenType.Equal, Messages.T("parse.parser.needs_equal_or_colon_equal"));
         _holeCount = 0;
         var value = ParseExpression();
         SkipNewlines();
@@ -154,8 +154,8 @@ public partial class Parser
 
     private Statement ParseAssignment()
     {
-        var nameToken = Consume(TokenType.Identifier, "需要变量名");
-        Consume(TokenType.Equal, "需要 '='");
+        var nameToken = Consume(TokenType.Identifier, Messages.T("parse.parser.needs_variable_name"));
+        Consume(TokenType.Equal, Messages.T("parse.parser.needs_equal"));
         _holeCount = 0;
         var value = ParseExpression();
         SkipNewlines();

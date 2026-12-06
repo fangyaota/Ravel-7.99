@@ -12,11 +12,16 @@ public static class Messages
 
     public static string Lang { get; private set; } = Neutral;
 
+    private static readonly bool Strict = Environment.GetEnvironmentVariable("RAVEL_STRICT_I18N") is "1" or "true";
+
     public static string T(string key, params object?[] args)
     {
-        var text = Over.TryGetValue(key, out var found) ? found
-            : Zh.TryGetValue(key, out var fallback) ? fallback
-            : key;
+        if (!Over.TryGetValue(key, out var found) && !Zh.TryGetValue(key, out found))
+        {
+            if (Strict) throw new InvalidOperationException("i18n 缺少键：" + key);
+            found = key;
+        }
+        var text = found;
         if (args.Length == 0) return text;
         try { return string.Format(text, args); }
         catch (FormatException) { return text; }

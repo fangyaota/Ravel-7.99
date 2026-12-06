@@ -9,11 +9,11 @@ using static Ravel.Runtime.PluginKit;
 internal static class CryptoNative
 {
     [RavelFn("AesSeal")]
-    public static RuntimeValue AesSeal(RuntimeValue key, RuntimeValue nonce, RuntimeValue data) => Crypt("加密", () =>
+    public static RuntimeValue AesSeal(RuntimeValue key, RuntimeValue nonce, RuntimeValue data) => Crypt(Messages.T("ext.crypto.op_seal"), () =>
     {
         var k = Key(key, "AesSeal");
         var n = Nonce(nonce, "AesSeal");
-        var plain = Bytes(data, "AesSeal 的数据");
+        var plain = Bytes(data, Messages.T("ext.crypto.arg_data", "AesSeal"));
 
         var cipher = new byte[plain.Length];
         var tag = new byte[TagBytes];
@@ -24,13 +24,13 @@ internal static class CryptoNative
     });
 
     [RavelFn("AesOpen")]
-    public static RuntimeValue AesOpen(RuntimeValue key, RuntimeValue nonce, RuntimeValue blob) => Crypt("解密", () =>
+    public static RuntimeValue AesOpen(RuntimeValue key, RuntimeValue nonce, RuntimeValue blob) => Crypt(Messages.T("ext.crypto.op_open"), () =>
     {
         var k = Key(key, "AesOpen");
         var n = Nonce(nonce, "AesOpen");
-        var all = Bytes(blob, "AesOpen 的密文");
+        var all = Bytes(blob, Messages.T("ext.crypto.arg_ciphertext", "AesOpen"));
         if (all.Length < TagBytes)
-            throw Fail($"AesOpen: 密文太短（至少要有 {TagBytes} 字节的认证标签，得到 {all.Length}）", ErrorKind.Value);
+            throw Fail(Messages.T("ext.crypto.ciphertext_too_short", TagBytes, all.Length), ErrorKind.Value);
 
         var cipher = all[..^TagBytes];
         var tag = all[^TagBytes..];
@@ -43,21 +43,21 @@ internal static class CryptoNative
         }
         catch (CryptographicException)
         {
-            throw Fail("AesOpen: 拆不开 —— 密钥或 nonce 不对，或者数据被改过", ErrorKind.Value);
+            throw Fail(Messages.T("ext.crypto.open_failed"), ErrorKind.Value);
         }
 
         return BytesList(plain);
     });
 
     [RavelFn("Pbkdf2")]
-    public static RuntimeValue Pbkdf2(RuntimeValue password, RuntimeValue salt, RuntimeValue rounds) => Crypt("算口令密钥", () =>
+    public static RuntimeValue Pbkdf2(RuntimeValue password, RuntimeValue salt, RuntimeValue rounds) => Crypt(Messages.T("ext.crypto.op_derive_key"), () =>
     {
-        var r = Int(rounds, "Pbkdf2 的迭代次数");
+        var r = Int(rounds, Messages.T("ext.crypto.arg_rounds", "Pbkdf2"));
         if (r < 1)
-            throw Fail($"Pbkdf2: 迭代次数要是正数，得到 {r}", ErrorKind.Value);
+            throw Fail(Messages.T("ext.crypto.bad_rounds", r), ErrorKind.Value);
 
         return BytesList(Rfc2898DeriveBytes.Pbkdf2(
-            Bytes(password, "Pbkdf2 的口令"), Bytes(salt, "Pbkdf2 的盐"),
+            Bytes(password, Messages.T("ext.crypto.arg_password", "Pbkdf2")), Bytes(salt, Messages.T("ext.crypto.arg_salt", "Pbkdf2")),
             r, HashAlgorithmName.SHA256, KeyBytes));
     });
 
@@ -67,18 +67,18 @@ internal static class CryptoNative
 
     private static byte[] Key(RuntimeValue v, string what)
     {
-        var k = Bytes(v, $"{what} 的密钥");
+        var k = Bytes(v, Messages.T("ext.crypto.arg_key", what));
         if (k.Length != KeyBytes)
             throw Fail(
-                $"{what}: 密钥要 {KeyBytes} 字节（AES-256），得到 {k.Length} —— 从口令派生用 `Crypto.DeriveKey`", ErrorKind.Value);
+                Messages.T("ext.crypto.bad_key_size", what, KeyBytes, k.Length), ErrorKind.Value);
         return k;
     }
 
     private static byte[] Nonce(RuntimeValue v, string what)
     {
-        var n = Bytes(v, $"{what} 的 nonce");
+        var n = Bytes(v, Messages.T("ext.crypto.arg_nonce", what));
         if (n.Length != NonceBytes)
-            throw Fail($"{what}: nonce 要 {NonceBytes} 字节，得到 {n.Length}", ErrorKind.Value);
+            throw Fail(Messages.T("ext.crypto.bad_nonce_size", what, NonceBytes, n.Length), ErrorKind.Value);
         return n;
     }
 
@@ -91,7 +91,7 @@ internal static class CryptoNative
         catch (Exception ex) when (ex is CryptographicException or ArgumentException or NotSupportedException
                                    or PlatformNotSupportedException)
         {
-            throw Fail($"{what}失败: {ex.Message}", ErrorKind.Io);
+            throw Fail(Messages.T("ext.crypto.operation_failed", what, ex.Message), ErrorKind.Io);
         }
     }
 }

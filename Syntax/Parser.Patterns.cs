@@ -192,7 +192,7 @@ public partial class Parser
             parts.Add(part);
             SkipNewlines();
         }
-        Consume(TokenType.RightBracket, "列表模式末尾需要 ']'");
+        Consume(TokenType.RightBracket, Messages.T("parse.pattern.list_needs_close_bracket"));
 
         EnsureRestIsLast(parts);
         return new ListPattern(parts) { Line = at.Line, Column = at.Column };
@@ -218,7 +218,7 @@ public partial class Parser
             }
             SkipNewlines();
         }
-        Consume(TokenType.RightBrace, "模式末尾需要 '}'");
+        Consume(TokenType.RightBrace, Messages.T("parse.pattern.needs_close_brace"));
         if (entries.Count > 0) return new DictPattern(entries) { Line = at.Line, Column = at.Column };
         if (names.Count == 0) throw ParseError(Messages.T("parse.pattern.empty_brace_pattern"));
         return new MemberPattern(names) { Line = at.Line, Column = at.Column };
@@ -227,7 +227,7 @@ public partial class Parser
     private DictPatEntry ParseDictEntry(Token at)
     {
         var key = ParseDictKey();
-        Consume(TokenType.DictArrow, "字典项的键后面需要 '->'");
+        Consume(TokenType.DictArrow, Messages.T("parse.pattern.dict_key_needs_arrow"));
         var sub = ParsePattern();
         RejectBareSub(sub);
         return new DictPatEntry(key, sub) { Line = at.Line, Column = at.Column };
@@ -250,7 +250,7 @@ public partial class Parser
 
     private Pattern ParseRestPattern(Token at)
     {
-        var n = Consume(TokenType.Identifier, "'..' 后面要跟个名字（`..rest` —— 名字自己起）");
+        var n = Consume(TokenType.Identifier, Messages.T("parse.pattern.rest_needs_name"));
 
         if (n.Lexeme == "_")
             throw ParseError(Messages.T("parse.parser.need_lvalue"));
@@ -261,14 +261,14 @@ public partial class Parser
     {
         var open = Previous();
         var inner = ParsePattern();
-        Consume(TokenType.RightParen, "模式括号没闭上");
+        Consume(TokenType.RightParen, Messages.T("parse.pattern.unclosed_paren"));
         return inner is WholePattern ? inner : new WholePattern(inner) { Line = open.Line, Column = open.Column };
     }
 
     private Pattern ParseNamePattern(Token at)
     {
         var saveAt = _pos;
-        var name = Consume(TokenType.Identifier, "模式里要写一个名字、`_`、`..名字`、还是一个字面量（`1` / \"看\" / `()` / `true`）");
+        var name = Consume(TokenType.Identifier, Messages.T("parse.pattern.expected_pattern"));
 
         if (name.Lexeme != "_" && AdjacentToPrevious()
             && (Check(TokenType.LeftBracket) || Check(TokenType.Dot)))
@@ -312,7 +312,7 @@ public partial class Parser
     {
         for (var i = 0; i < parts.Count - 1; i++)
             if (parts[i] is RestPattern)
-                throw new SyntaxException(Messages.T("parse.pattern.rest_not_last"),
+                throw FailAt("parse.pattern.rest_not_last",
                     new SourceSpot(source, parts[i].Line, parts[i].Column));
     }
 

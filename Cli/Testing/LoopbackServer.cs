@@ -54,6 +54,10 @@ internal sealed class LoopbackServer : IDisposable
             {
                 return;
             }
+            catch (ObjectDisposedException)
+            {
+                break;
+            }
 
             new Thread(() => Serve(client)) { IsBackground = true }.Start();
         }
