@@ -4,7 +4,7 @@ using Ravel.Runtime.Values;
 
 internal sealed class RealMembers : NumericOpsMembers
 {
-    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(RealMembers), ObjectMembers.Set);
+    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(RealMembers), ValueCopyMembers.Set);
 
     [ClassCtor]
     private static RuntimeValue Init(RuntimeValue arg) => BuiltinClasses.CastToFloat(arg);

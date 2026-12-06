@@ -1,0 +1,36 @@
+# `ICopyable` —— 能复制的值(见 lib/copyable.rav)。内置容器、Json 与值类型都实现它。
+using "copyable.rav"
+
+C := class {
+
+    v: int = 1
+}
+
+print ((5) : ICopyable)
+print ("ab" : ICopyable)
+print ([1 2] : ICopyable)
+print ({"a" -> 1} : ICopyable)
+print ({} : ICopyable)
+print ((pair 1 2) : ICopyable)
+print ((1 .. 3) : ICopyable)
+print (() : ICopyable)
+print ((C ()) : ICopyable)
+
+CopyOf := (x: ICopyable) => { x.Copy (); }
+print (CopyOf 5)
+print (CopyOf [1 2])
+try { CopyOf (C ()); } (e: Exception) => { print ("1: " + "报错了"); }
+
+# --- expected ---
+# true
+# true
+# true
+# true
+# true
+# true
+# true
+# true
+# false
+# 5
+# [1 2]
+# 1: 报错了

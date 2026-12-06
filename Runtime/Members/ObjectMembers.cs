@@ -12,9 +12,6 @@ internal static class ObjectMembers
     [ClassMethod("ToString")]
     private static RuntimeValue ToString(RuntimeValue self) => new StringVal(self.ToString()!);
 
-    [ClassMethod("Copy")]
-    private static RuntimeValue Copy(RuntimeValue self) => BuiltinClasses.CopyValue(self);
-
     [ClassMethod("Fields")]
     private static RuntimeValue Fields(RuntimeValue self)
         => new ListVal([.. self.MemberScope.MemberNames.Select(n => (RuntimeValue)new StringVal(n))]);

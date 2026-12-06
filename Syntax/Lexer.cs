@@ -51,7 +51,7 @@ public class Lexer(string source, string? file = null)
 
             if (EmitCommentOrDirective(tokens, c)) continue;
 
-            if (EmitBacktickOperator(tokens, c)) continue;
+            if (EmitQuoteOperator(tokens, c)) continue;
 
             if (MatchMultiChar(tokens)) continue;
 
@@ -104,17 +104,18 @@ public class Lexer(string source, string? file = null)
         return true;
     }
 
-    private bool EmitBacktickOperator(List<Token> tokens, char c)
+    private bool EmitQuoteOperator(List<Token> tokens, char c)
     {
-        if (c != '`') return false;
+        if (c != '\'') return false;
         if (_pos + 1 >= source.Length) return false;
         char op = source[_pos + 1];
-        if (op is not ('-' or '+' or '!')) return false;
+        if (op is not ('-' or '+')) return false;
+        if (_pos + 2 < source.Length && source[_pos + 2] == '\'') return false;
 
         int line = _line, col = _col;
         Advance();
         Advance();
-        tokens.Add(new Token(TokenType.Identifier, "`" + op, line, col, 2));
+        tokens.Add(new Token(TokenType.Identifier, "'" + op, line, col, 2));
         return true;
     }
 

@@ -4,7 +4,7 @@ using Ravel.Runtime.Values;
 
 internal static class RangeMembers
 {
-    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(RangeMembers), ObjectMembers.Set);
+    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(RangeMembers), ValueCopyMembers.Set);
 
     [ClassMethod("Start")]
     private static RuntimeValue Start(RuntimeValue self) => ((RangeVal)self).Start;

@@ -4,7 +4,7 @@ using Ravel.Runtime.Values;
 
 internal static class BoolMembers
 {
-    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(BoolMembers), ObjectMembers.Set);
+    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(BoolMembers), ValueCopyMembers.Set);
 
     [ClassCtor]
     private static RuntimeValue Init(RuntimeValue arg) => BuiltinClasses.CastToBool(arg);

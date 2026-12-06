@@ -168,45 +168,8 @@ print (c2.get ())
 
 c3 := with c { tmp := 123; print (string tmp); }
 
-c4 := c.Copy ()
-c4.set 7
-print (c.get ())
-print (c4.get ())
 ravel ""
 
-ravel "166_copy_this"
-C := class {
-    init = () => { 0; this; }
-    v: int = 1
-    setThis := (n: int) => { this.v = n; }
-    setBare := (n: int) => { v = n; }
-    get := () => { v; }
-}
-c := C ()
-c2 := c.Copy ()
-c2.setThis 99
-print (c.get ())
-print (c2.get ())
-c3 := c.Copy ()
-c3.setBare 42
-print (c.get ())
-print (c3.get ())
-ravel ""
-
-ravel "167_copy_attrs"
-C := class {
-    init = () => { 0; this; }
-    _v: int = 1
-    by v := property (() => { _v; }) ((n: int) => { _v = n; })
-    readonly w: int = 5
-}
-c := C ()
-print (c.v)
-c2 := c.Copy ()
-c2.v = 10
-print (c.v)
-print (c2.v)
-print (c2.w)
 ravel ""
 try { eval "R := class { init = () => { 0; this; }; readonly w: int = 5; }
 r := R ()
@@ -242,14 +205,4 @@ r2.w = 9"; } (e: Exception) => { print ("168_copy_readonly: " + "报错了"); }
 # 99
 # 99
 # 123
-# 99
-# 7
-# 1
-# 99
-# 1
-# 42
-# 1
-# 1
-# 10
-# 5
 # 168_copy_readonly: 报错了

@@ -58,7 +58,9 @@ a-b-c
 | `enum.rav` | 枚举 |
 | `dataclass.rav` | `dataclass` 的数据类 |
 | `singleton.rav` | 单例 |
+| `copyable.rav` | `ICopyable`：能复制的值（容器、`Json`、各值类型） |
 | `generic.rav` | 泛型：`Generic ["T"]`，`Box int` 得到具体类；`Generic 父类 ["T"] {…}` 带父类；`Generic 元类 父类 ["T"] {…}` 交给别的元类建类 |
+| `optics.rav` | 透镜与遍历（profunctor）：`Field "x"` / `Index i` / `KeyAt "k"` / `Each`，组合用 `Then`；应用器 `Get` / `Set` / `Over` / `GetAll` / `OverAll`。和类型用 `Prism` 配 `Match` / `Review` / `SetThrough`，只看第一格用 `Preview` |
 | `structures.rav` | `Ravel.Structures` 里的 `Stack`、`Queue`、`Graph`、`SortedDict` |
 
 ```ravel
@@ -216,4 +218,26 @@ Tagged<Integer>
 b
 true
 hi b
+```
+
+## 13.10 `ICopyable`：能复制的值
+
+`Copy ()` 不是每个值都有：容器（list / set / dict）、`Json` 与各值类型（整数、实数、分数、大数、字符串、字符、bool、`()`、`pair`、区间）实现 `ICopyable`，自定义类不实现。想收窄参数就写 `(x : ICopyable)`。
+
+```ravel
+using "copyable.rav"
+
+C ::= class {
+
+    v: int = 1
+}
+print ((5) : ICopyable)
+print ([1 2] : ICopyable)
+print ((C ()) : ICopyable)
+```
+
+```text
+true
+true
+false
 ```

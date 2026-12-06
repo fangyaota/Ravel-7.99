@@ -4,7 +4,7 @@ using Ravel.Runtime.Values;
 
 internal sealed class BigFractionMembers : NumericOpsMembers
 {
-    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(BigFractionMembers), ObjectMembers.Set);
+    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(BigFractionMembers), ValueCopyMembers.Set);
 
     [ClassCtor]
     private static RuntimeValue Init(RuntimeValue arg) => BuiltinClasses.CastToBigFraction(arg);

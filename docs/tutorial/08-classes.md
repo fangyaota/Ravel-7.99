@@ -55,9 +55,9 @@ print c.k
 
 坑：`private` 只许类内读；`internal` 外部可读，写入被拦；`readonly` 赋值一次后只读。
 
-## 8.3 属性与拷贝
+## 8.3 属性
 
-要把字段包成 getter/setter，或复制实例，用 `property` 与 `Copy ()`。
+要把字段包成 getter/setter，用 `property`。
 
 ```ravel
 P ::= class {
@@ -70,18 +70,15 @@ u.name = "Alice"
 print u.name
 print (u.nick)
 print (typeof u.nick)
-w := u.Copy ()
-print (w === u)
 ```
 
 ```text
 Alice
 ()
 Void
-false
 ```
 
-坑：`by` 写在类体顶层；`by nick := _` 的属性读回 `()`、写入被丢弃。
+坑：`by` 写在类体顶层；`by nick := _` 的属性读回 `()`、写入被丢弃。`Copy ()` 挂在容器（list / set / dict）、`Json` 与各值类型（整数、实数、字符串、字符、bool、`()`、`pair`、区间）上 —— 自定义类的实例没有可靠的拷贝语义（方法要沿捕获作用域找名字，换一张成员表就断），所以压根没有这个成员，调用报“未包含方法 'Copy'”。
 
 ## 8.4 运算符
 

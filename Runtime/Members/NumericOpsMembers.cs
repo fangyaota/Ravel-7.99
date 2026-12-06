@@ -5,10 +5,10 @@ using Ravel.Runtime.Values;
 internal abstract class NumericOpsMembers
 {
 
-    [ClassMethod("`-")]
+    [ClassMethod("'-")]
     internal static RuntimeValue Negate(RuntimeValue self) => BuiltinClasses.Negate(self);
 
-    [ClassMethod("`+")]
+    [ClassMethod("'+")]
     internal static RuntimeValue Positive(RuntimeValue self) => self;
 
     [ClassOp("==")]

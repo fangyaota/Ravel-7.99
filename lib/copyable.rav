@@ -1,0 +1,23 @@
+# `ICopyable` —— 能复制的值。
+#
+# 内置的容器、`Json` 与各值类型都实现了它;自定义类没有 `Copy` 成员,
+# 也就不实现 —— 需要判"这个值能不能复制"时,问它是否 `: ICopyable`。
+ICopyable ::= interface {
+    by Copy : function = _
+}
+
+impl (ICopyable int {;})
+impl (ICopyable real {;})
+impl (ICopyable fraction {;})
+impl (ICopyable bigint {;})
+impl (ICopyable bigfraction {;})
+impl (ICopyable string {;})
+impl (ICopyable char {;})
+impl (ICopyable bool {;})
+impl (ICopyable void {;})
+impl (ICopyable pair {;})
+impl (ICopyable Range {;})
+impl (ICopyable list {;})
+impl (ICopyable dict {;})
+impl (ICopyable set {;})
+impl (ICopyable Json {;})

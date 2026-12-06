@@ -1,24 +1,24 @@
-# 前缀运算符:取负/取正也走成员表(`x.`- ()`),并把 `-`/`+` 的空格敏感一并钉住
+# 前缀运算符:取负/取正也走成员表(x.'- ()),并把 `-`/`+` 的空格敏感一并钉住
 print -1
 f := (x: object) => { x; }
 print (f -3)
 print (5 - 3)
 print (5-3)
-print (`- 4)
-print (`+ 4)
-print (`!true)
-print (f `-3)
+print ('- 4)
+print ('+ 4)
+print (!true)
+print (f '-3)
 sub := -.1
 print (sub 10)
 
 Box ::= class {
     v: int = 0
     init = (n: int) => { v = n; this; }
-    `- := () => { Box (0 - v); }
+    '- := () => { Box (0 - v); }
 }
 b := Box 5
-print ((`-b).v)
-print (b.`- ()).v
+print (('-b).v)
+print (b.'- ()).v
 
 # --- expected ---
 # -1

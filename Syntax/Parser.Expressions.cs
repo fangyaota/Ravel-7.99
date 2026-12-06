@@ -245,7 +245,7 @@ public partial class Parser
         if ((Check(TokenType.Bang) || Check(TokenType.Minus) || Check(TokenType.Plus))
             && TypeAt(1) == TokenType.Dot) return false;
 
-        if (Check(TokenType.Identifier) && Peek().Lexeme is "`-" or "`+" or "`!")
+        if (Check(TokenType.Identifier) && Peek().Lexeme is "'-" or "'+")
         {
             BumpExprDepth();
             var bop = tokens[_pos++];

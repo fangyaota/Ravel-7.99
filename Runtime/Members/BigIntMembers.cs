@@ -4,7 +4,7 @@ using Ravel.Runtime.Values;
 
 internal sealed class BigIntMembers : NumericOpsMembers
 {
-    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(BigIntMembers), ObjectMembers.Set);
+    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(BigIntMembers), ValueCopyMembers.Set);
 
     [ClassCtor]
     private static RuntimeValue Init(RuntimeValue arg) => BuiltinClasses.CastToBigInt(arg);

@@ -158,7 +158,7 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
     private bool StartsPrefixArg()
     {
         if (Check(TokenType.Minus) || Check(TokenType.Plus)) return !GluedToPrev() && GluedToPrev(1);
-        return Check(TokenType.Identifier) && Peek().Lexeme is "`-" or "`+" or "`!" && GluedToPrev(1);
+        return Check(TokenType.Identifier) && Peek().Lexeme is "'-" or "'+" && GluedToPrev(1);
     }
 
     private bool StartsPrimaryAt(int off)

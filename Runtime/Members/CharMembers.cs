@@ -4,7 +4,7 @@ using Ravel.Runtime.Values;
 
 internal static class CharMembers
 {
-    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(CharMembers), ObjectMembers.Set);
+    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(CharMembers), ValueCopyMembers.Set);
 
     [ClassCtor]
     private static RuntimeValue Init(RuntimeValue arg) => BuiltinClasses.CastToChar(arg);

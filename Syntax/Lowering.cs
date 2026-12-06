@@ -129,10 +129,10 @@ public sealed class Lowering
         IndexExpr ix => Call(
             Member(Lower(ix.Object), ix.Index is RangeExpr ? "Slice" : "At"),
             Lower(ix.Index)),
-        UnaryExpr { Op: "!" or "`!" } u => Bang(Lower(u.Operand), u),
+        UnaryExpr { Op: "!" } u => Bang(Lower(u.Operand), u),
 
-        UnaryExpr { Op: "-" or "`-" } u => PrefixCall(Lower(u.Operand), "`-", u),
-        UnaryExpr { Op: "+" or "`+" } u => PrefixCall(Lower(u.Operand), "`+", u),
+        UnaryExpr { Op: "-" or "'-" } u => PrefixCall(Lower(u.Operand), "'-", u),
+        UnaryExpr { Op: "+" or "'+" } u => PrefixCall(Lower(u.Operand), "'+", u),
         UnaryExpr u => u with { Operand = Lower(u.Operand) },
         PipeExpr p => p with { Left = Lower(p.Left), Right = Lower(p.Right) },
         SlotExpr sl => sl with { Path = Lower(sl.Path) },

@@ -8,6 +8,9 @@ internal static class JsonMembers
 {
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(JsonMembers), ObjectMembers.Set);
 
+    [ClassMethod("Copy")]
+    private static RuntimeValue Copy(RuntimeValue self) => BuiltinClasses.CopyValue(self);
+
     [ClassMethod("Kind")]
     private static RuntimeValue Kind(RuntimeValue self) => new StringVal(((JsonVal)self).Token.Type switch
     {

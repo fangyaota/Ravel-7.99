@@ -173,13 +173,6 @@ z.w = 8
 print (z.c)
 try { im.show (); } (e: Exception) => { print ("5: " + "报错了"); }
 
-dup := im.Copy ()
-use dup
-z2 := F ()
-z2.w = 7
-print (z2.c)
-dup.Dispose ()
-print (z2.c)
 ravel ""
 # --- expected ---
 # 1: 报错了
@@ -221,5 +214,3 @@ ravel ""
 # 4: 报错了
 # 8
 # 5: 报错了
-# 7
-# 7

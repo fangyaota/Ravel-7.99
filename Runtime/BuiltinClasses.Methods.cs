@@ -47,17 +47,11 @@ internal static partial class BuiltinClasses
         DictVal d => CopyTableInto(new DictVal(new Dictionary<RuntimeValue, RuntimeValue>(d.Entries)), d),
 
         JsonVal j => CopyTableInto(new JsonVal(j.Token), j),
-
-        FunctionVal or ModuleVal or PropertyVal or ScopeVal => v,
-        ObjectVal o => CopyObject(o),
         _ => v,
     };
 
     internal static bool HasOwnTable(RuntimeValue v)
         => v is ObjectVal and not (FunctionVal or ModuleVal or PropertyVal or ScopeVal);
-
-    internal static ObjectVal CopyObject(ObjectVal src)
-        => CopyTableInto(new ObjectVal(src.ClassType, null), src);
 
     private static T CopyTableInto<T>(T copy, ObjectVal src) where T : ObjectVal
     {

@@ -1,0 +1,215 @@
+# 光学按 profunctor 写:一个光学是
+#     (pab: p a b) -> p s t
+#
+# `Get` / `Set` / `Over` / `GetAll` / `OverAll` 只是换一个承载类去跑**同一个**光学:
+# 读用 `ForgetP`(Const,只记焦点)、写用 `FuncP`(Identity,焦点换成新值)、
+# 遍历走 `StarP`(a -> f b),`f` 由字典给 —— `ConstA` 只收焦点,`IdA` 重建结构。
+# 组合只有一条:`Then` 就是函数复合。
+#
+# 约束用接口表达,与 Haskell 的 profunctor 一一对应:
+#   IProfunctor  dimap
+#   IStrong      first'
+#   IWalk        wander(遍历)
+#   IChoice      right'(和类型,Prism 用)
+#   IApplicative Pure / Map / Traverse,外加 `Keeps`(Const 丢掉重建那一侧)
+using "monad.rav"
+using "iterator.rav"
+
+ravel "Optics"
+
+IProfunctor ::= interface {
+    by Dimap : function = _
+}
+
+IStrong ::= interface IProfunctor {
+    by First : function = _
+}
+
+IWalk ::= interface IStrong {
+    by Walk : function = _
+}
+
+IChoice ::= interface IProfunctor {
+    by RightCase : function = _
+}
+
+IApplicative ::= interface {
+    by Pure : function = _
+    by Map : function = _
+    by Traverse : function = _
+    by Wire : function = _
+    by PairUp : function = _
+    by NoneOf : function = _
+    by RightOf : function = _
+}
+
+private ConstA ::= class {
+    Pure := (x: object) => { [x]; }
+    Map := (f: function xs: object) => { (xs.Map f); }
+    Traverse := (f: function xs: object) => { ((xs.Map f).Flatten ()); }
+    Wire := (cd: function b: object) => { b; }
+    PairUp := (b: object c: object) => { b; }
+    NoneOf := () => { []; }
+    RightOf := (b: object) => { b; }
+}
+
+private IdA ::= class {
+    Pure := (x: object) => { x; }
+    Map := (f: function x: object) => { (f x); }
+    Traverse := (f: function xs: object) => { (xs.Map f); }
+    Wire := (cd: function b: object) => { (cd b); }
+    PairUp := (b: object c: object) => { (pair b c); }
+    NoneOf := () => { None; }
+    RightOf := (b: object) => { (Some b); }
+}
+
+private FuncP ::= class {
+
+    fn: object = ()
+
+    init = (f: function) => { fn = f; this; }
+
+    Run := (x: object) => { (fn x); }
+
+    Dimap := (ab: function cd: function p: object) => { FuncP ((s: object) => { cd (p.Run (ab s)); }); }
+
+    First := (p: object) => { FuncP ((pr: object) => { (pair (p.Run (pr.Key)) (pr.Value)); }); }
+
+    RightCase := (p: object) => {
+        FuncP ((o: object) => { o.IsSome () { (Some (p.Run (o.Value))); } { (None); } });
+    }
+}
+
+private ForgetP ::= class {
+
+    fn: object = ()
+
+    init = (f: function) => { fn = f; this; }
+
+    Run := (x: object) => { (fn x); }
+
+    Dimap := (ab: function cd: function p: object) => { ForgetP ((s: object) => { (p.Run (ab s)); }); }
+
+    First := (p: object) => { ForgetP ((pr: object) => { (p.Run (pr.Key)); }); }
+}
+
+private StarP ::= class {
+
+    app: object = ()
+    fn: object = ()
+
+    init = (a: object f: function) => { app = a; fn = f; this; }
+
+    Run := (x: object) => { (fn x); }
+
+    Dimap := (ab: function cd: function p: object) => {
+        a := app
+        StarP a ((s: object) => { (a.Wire cd (p.Run (ab s))); });
+    }
+
+    First := (p: object) => {
+        a := app
+        StarP a ((pr: object) => { (a.Map ((b: object) => { (a.PairUp b (pr.Value)); }) (p.Run (pr.Key))); });
+    }
+
+    Walk := () => {
+        a := app
+        g := fn
+        StarP a ((s: object) => { (a.Traverse ((x: object) => { (g x); }) s); });
+    }
+
+    RightCase := (p: object) => {
+        a := app
+        StarP a ((o: object) => {
+            o.IsSome () { (a.Map ((b: object) => { (a.RightOf b); }) (p.Run (o.Value))); } { (a.NoneOf ()); }
+        });
+    }
+}
+
+private TagP ::= class {
+
+    v: object = ()
+
+    init = (x: object) => { v = x; this; }
+
+    Run := (u: object) => { v; }
+
+    Dimap := (ab: function cd: function p: object) => { TagP (cd (p.v)); }
+
+    RightCase := (p: object) => { TagP (Some (p.v)); }
+}
+
+impl (IProfunctor FuncP {;})
+impl (IStrong FuncP {;})
+impl (IProfunctor ForgetP {;})
+impl (IStrong ForgetP {;})
+impl (IProfunctor StarP {;})
+impl (IStrong StarP {;})
+impl (IWalk StarP {;})
+impl (IChoice StarP {;})
+impl (IChoice FuncP {;})
+impl (IProfunctor TagP {;})
+impl (IChoice TagP {;})
+
+private getField := (s: object name: string) => { ((s.MemberScope ()).Lookup name).Get (); }
+
+private setField := (s: object name: string v: object) => {
+    target := try { s.Copy (); } (e: Exception) => { s; }
+    ((target.MemberScope ()).Lookup name).Set v
+    target
+}
+
+readonly Field := (name: string) => (pab: IStrong) => {
+    ab := (s: object) => { (pair (getField s name) s); }
+    cd := (pr: object) => { setField (pr.Value) name (pr.Key); }
+    pab.Dimap ab cd (pab.First pab);
+}
+
+readonly Index := (i: int) => (pab: IStrong) => {
+    ab := (s: object) => { (pair (s.At i) s); }
+    cd := (pr: object) => { c := pr.Value |> .Copy (); c[i] = pr.Key; c; }
+    pab.Dimap ab cd (pab.First pab);
+}
+
+readonly KeyAt := (k: object) => (pab: IStrong) => {
+    ab := (s: object) => { (pair (s.At k) s); }
+    cd := (pr: object) => { c := pr.Value |> .Copy (); c[k] = pr.Key; c; }
+    pab.Dimap ab cd (pab.First pab);
+}
+
+readonly Each := (pab: IWalk) => { pab.Walk (); }
+
+readonly Prism := (match: function build: function) => (pab: IChoice) => {
+    m := (s: object) => { (match s); }
+    b := (o: object) => { o.IsSome () { (Some (build o.Value)); } { (None); } }
+    pab.Dimap m b (pab.RightCase pab);
+}
+
+readonly Preview := (optic: function s: object) => { ((optic (StarP (ConstA ()) ((a: object) => { [a]; }))).Run s); }
+
+readonly Match := (optic: function s: object) => {
+    xs := ((optic (StarP (ConstA ()) ((a: object) => { [a]; }))).Run s)
+    (xs.Count ()) == 1 { (Some (xs.At 0)); } { None; }
+}
+
+readonly Review := (optic: function v: object) => {
+    o := ((optic (TagP v)).Run ())
+    o.IsSome () { o.Value; } { v; }
+}
+
+readonly SetThrough := (optic: function s: object v: object) => {
+    o := ((optic (StarP (IdA ()) ((a: object) => { v; }))).Run s)
+    o.IsSome () { o.Value; } { s; }
+}
+
+readonly Then := (outer: function inner: function) => (pab: IProfunctor) => { outer (inner pab); }
+
+readonly Get := (optic: function s: object) => { ((optic (ForgetP ((a: object) => { a; }))).Run s); }
+
+readonly Set := (optic: function s: object v: object) => { ((optic (FuncP ((a: object) => { v; }))).Run s); }
+
+readonly Over := (optic: function s: object f: function) => { ((optic (FuncP f)).Run s); }
+
+readonly GetAll := (optic: function s: object) => { ((optic (StarP (ConstA ()) ((a: object) => { [a]; }))).Run s); }
+
+readonly OverAll := (optic: function s: object f: function) => { ((optic (StarP (IdA ()) f)).Run s); }

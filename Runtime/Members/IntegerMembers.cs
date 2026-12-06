@@ -5,7 +5,7 @@ using Ravel.Runtime.Values;
 
 internal static class IntegerMembers
 {
-    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(IntegerMembers), ObjectMembers.Set);
+    internal static readonly IMemberSet Set = MemberSet.Scan(typeof(IntegerMembers), ValueCopyMembers.Set);
 
     [ClassCtor]
     private static RuntimeValue Init(RuntimeValue arg) => BuiltinClasses.CastToInt(arg);
@@ -14,8 +14,8 @@ internal static class IntegerMembers
         => (BuiltinClasses.IntegerOperator(symbol)
             ?? throw new InvalidOperationException($"int 声称有运算符 '{symbol}',但那张表里没有"))(a, b);
 
-    [ClassMethod("`-")] private static RuntimeValue Neg(RuntimeValue self) => BuiltinClasses.Negate(self);
-    [ClassMethod("`+")] private static RuntimeValue Pos(RuntimeValue self) => self;
+    [ClassMethod("'-")] private static RuntimeValue Neg(RuntimeValue self) => BuiltinClasses.Negate(self);
+    [ClassMethod("'+")] private static RuntimeValue Pos(RuntimeValue self) => self;
 
     [ClassOp("+")] private static RuntimeValue Add(RuntimeValue a, RuntimeValue b) => Op("+", a, b);
     [ClassOp("-")] private static RuntimeValue Sub(RuntimeValue a, RuntimeValue b) => Op("-", a, b);

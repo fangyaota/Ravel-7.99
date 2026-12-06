@@ -1,0 +1,22 @@
+# `Copy ()` 给容器、Json 与各值类型;自定义类没有这个成员。
+C := class {
+
+    v: int = 1
+}
+
+c := C ()
+c.v = 5
+print c.v
+try { c.Copy (); } (e: Exception) => { print ("1: " + "报错了"); }
+print (([1 2]).Copy ())
+print ((5).Copy ())
+print ("ab".Copy ())
+print ({"a" -> 1}.Copy ())
+
+# --- expected ---
+# 5
+# 1: 报错了
+# [1 2]
+# 5
+# ab
+# {a: 1}

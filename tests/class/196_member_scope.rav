@@ -139,12 +139,6 @@ s := Sub ()
 print s.a
 print (s : T)
 
-copy := one.Copy ()
-use copy
-print c.a
-copy.Dispose ()
-print c.a
-
 try { use 5; } (e: Exception) => { print ("3: " + "报错了"); }
 try { eval "interface int {\n    by q : int = _\n}"; } (e: Exception) => { print ("4: " + "报错了"); }
 
@@ -214,8 +208,6 @@ try { q4 := C (); print q4.a; } (e: Exception) => { print ("6: " + "报错了");
 # 2: 报错了
 # 1
 # true
-# 1
-# 1
 # 3: 报错了
 # 4: 报错了
 # 2
