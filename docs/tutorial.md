@@ -19,7 +19,7 @@ ravel examples/site.rav         # 只生成到 site/，双击 site/index.html �
 6. [模式](tutorial/06-patterns.md) —— 名字、字面量、解构、对象模式、位置模式、守卫。
 7. [容器](tutorial/07-collections.md) —— list / set / dict / pair、成员与运算符、推导式、下标。
 8. [类与接口](tutorial/08-classes.md) —— `init`、`self`、访问控制、`property`、运算符定义、`impl`。
-9. [模块](tutorial/09-modules.md) —— `ravel "…"`、`using`、`#` 指令、`System`。
+9. [模块](tutorial/09-modules.md) —— `Ravel "…" { }`、`using`、`#` 指令、`System`。
 10. [错误处理](tutorial/10-errors.md) —— `throw`、`try`、异常类型、`|` 拒收与 `reject`。
 11. [并发](tutorial/11-tasks.md) —— 协作式任务，`Tasks.Of` 与 `Await` 何时让出。
 12. [服务端与网络](tutorial/12-server.md) —— HTTP 客户端与服务端、SQLite、套接字。

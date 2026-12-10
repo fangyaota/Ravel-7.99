@@ -1,4 +1,4 @@
-ravel "m24"
+Ravel "m24" {
 pairs := [(pair "a" 1) (pair "b" 2)]
 d := pairs.ToDict ()
 print d
@@ -18,8 +18,8 @@ print (sus |> .Map ((n: object) => { pair n (n.ToUpper ()); }) |> .ToList () |> 
 
 try { [[ "a" ]].ToDict (); } (e: Exception) => { print e.Message; }
 try { d.Contains 1; } (e: Exception) => { print e.Message; }
-ravel ""
-ravel "m25"
+}
+Ravel "m25" {
 l := [10 20 30 40 50]
 print l[0]
 print l[4]
@@ -60,8 +60,8 @@ j := Json.FromString "[1,2,3,4]"
 print (j[1..3])
 rng := [1..3]
 try { eval "q[rng]"; } (e: Exception) => { print ("区间变量: " + "报错了"); }
-ravel ""
-ravel "m26"
+}
+Ravel "m26" {
 print [1..]
 print ([1..] == [1..Inf])
 print ([..1] == [-Inf..1])
@@ -103,8 +103,8 @@ try { [1..].Count (); } (e: Exception) => { print ("2: " + "报错了"); }
 try { [1..].Last (); } (e: Exception) => { print ("3: " + "报错了"); }
 try { [1..].ToList (); } (e: Exception) => { print ("4: " + "报错了"); }
 try { [..].Count (); } (e: Exception) => { print ("5: " + "报错了"); }
-ravel ""
-ravel "m27"
+}
+Ravel "m27" {
 n : int := 5
 print n
 
@@ -122,8 +122,8 @@ print w
 
 print ((try { eval "[p q] = [1 2]"; } (e: Exception) => { "1: " + e.Message; }))
 print ((try { eval "r == 1 = 2"; } (e: Exception) => { "2: " + e.Message; }))
-ravel ""
-ravel "m28"
+}
+Ravel "m28" {
 n := 0
 mk := () => { property (() => { n; }) ((v: int) => { n = v; }) }
 
@@ -147,9 +147,9 @@ print n
 print (try { [by bad] := [5]; bad; } (e: Exception) => { e.Message; })
 
 print f
-ravel ""
+}
 
-ravel "conv"
+Ravel "conv" {
 s := (i * 2 for i in [1 2 3])
 print s[]
 print s{}
@@ -157,7 +157,7 @@ t := ((pair i i) for i in [1 2])
 print t{->}
 print [3 4 5].Count().ToString()
 print "ab".Length()
-ravel ""
+}
 # --- expected ---
 # {a: 1 b: 2}
 # [a -> 1 b -> 2]

@@ -43,7 +43,7 @@ print xs
 print (xs.Count ())
 print (xs.At 0)
 
-ravel "161_empty_dict"
+Ravel "161_empty_dict" {
 
 d := {->}
 print d
@@ -52,9 +52,9 @@ print d
 print (d.Count ())
 print ([])
 print (default set)
-ravel ""
+}
 
-ravel "188_hole_in_containers"
+Ravel "188_hole_in_containers" {
 
 _ := 0
 f := {_ + 1}
@@ -71,9 +71,9 @@ print (both 3 4)
 outer := (y: int) => { _ + y; }
 print (typeof (outer 10))
 print ((outer 10) 5)
-ravel ""
+}
 
-ravel "216_sequence_methods"
+Ravel "216_sequence_methods" {
 
 xs := [3 1 2 2]
 
@@ -150,8 +150,8 @@ print ([].Map (x: int) => { x; })
 print ([].Fold 7 (acc: int x: int) => { acc + x; })
 print ([].Any ())
 print ([].All (x: int) => { false; })
-ravel ""
-ravel "m20"
+}
+Ravel "m20" {
 n := 42
 name := "甲"
 print (f"共 {n} 件")
@@ -167,7 +167,7 @@ print ((f"{n}") == ("" + (string n)))
 print ((f"{n + 1}{name}") == ((string (n + 1)) + name))
 
 print ("老的 ${n} 仍然插值")
-ravel ""
+}
 
 # --- expected ---
 # 3

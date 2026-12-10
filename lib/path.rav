@@ -1,11 +1,11 @@
-ravel "Path"
+Ravel "Path" {
 
-readonly Current := () => { System.CurrentDir (); }
-readonly ChDir := (p: string) => { System.ChDir p; (); }
+    readonly Current := () => { System.CurrentDir (); }
+    readonly ChDir := (p: string) => { System.ChDir p; (); }
 
-readonly Join := (a: string b: string) => { System.PathJoin a b; }
-readonly DirName := (p: string) => { System.PathDir p; }
-readonly BaseName := (p: string) => { System.PathBase p; }
-readonly Ext := (p: string) => { System.PathExt p; }
+    readonly Join := (a: string b: string) => { System.PathJoin a b; }
+    readonly DirName := (p: string) => { System.PathDir p; }
+    readonly BaseName := (p: string) => { System.PathBase p; }
+    readonly Ext := (p: string) => { System.PathExt p; }
 
-ravel ""
+}

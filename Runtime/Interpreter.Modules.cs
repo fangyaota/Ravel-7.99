@@ -11,6 +11,13 @@ public partial class Interpreter
             return;
         }
 
+        for (Frame? f = _top; f != null; f = f.Parent)
+            if (f is ControlFrame { Kind: ControlKind.Ravel, State: ModuleVal rm })
+            {
+                rm.ReferencePaths.Add(path);
+                return;
+            }
+
         (_currentModule ?? GlobalModule()).ReferencePaths.Add(path);
     }
 
@@ -88,36 +95,24 @@ public partial class Interpreter
         return System.Reflection.Assembly.LoadFrom(full);
     }
 
-    internal RuntimeValue EnterModule(string name)
+    internal ModuleVal EnterModuleBlock(string name, Scope into)
     {
-
-        if (name.Length == 0)
-        {
-
-            if (_loading.Count == 0) _currentModule = null;
-            SetAmbientScope(_global);
-            return VoidVal.Instance;
-        }
+        if (name.Length == 0) return ModuleVal.WithOwnTable("", into, this);
 
         if (!_modules.TryGetValue(name, out var mv))
         {
-
-            mv = ModuleVal.WithOwnTable(name, AmbientScope(), this);
+            mv = ModuleVal.WithOwnTable(name, into, this);
             _modules[name] = mv;
-            _global.Define(name, mv);
         }
 
         mv.Owner = this;
+        into.DefineOrReplace(name, mv);
         if (_loading.Count > 0)
         {
-
             mv.ReferencePaths = _refsByPath.TryGetValue(_loading.Peek(), out var acc) ? acc : [];
-
             _moduleByPath.TryAdd(_loading.Peek(), mv);
         }
-
-        if (_loading.Count == 0) _currentModule = mv;
-        SetAmbientScope(mv.Scope);
-        return VoidVal.Instance;
+        return mv;
     }
+
 }

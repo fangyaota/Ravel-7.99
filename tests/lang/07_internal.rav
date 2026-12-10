@@ -56,17 +56,17 @@ s := Sub ()
 print (s.Double ())
 print (try { s.n = 5; } (e: Exception) => { "子类外: " + e.Message; })
 
-ravel "MyMod"
+Ravel "MyMod" {
 internal hidden: int = 0
 plain: int = 0
 Set := () => { hidden = 7; hidden; }
-ravel ""
+}
 print MyMod.plain
 print (MyMod.Set ())
 print MyMod.hidden
 print (try { MyMod.hidden = 1; } (e: Exception) => { "模块: " + e.Message; })
 print MyMod.hidden
-ravel "m14"
+Ravel "m14" {
 print (2 ** 10)
 print (typeof (2 ** 10))
 
@@ -122,8 +122,8 @@ Vec := class {
 a := Vec ()
 a.x = 3
 print ((a ** 4).x)
-ravel ""
-ravel "m15"
+}
+Ravel "m15" {
 x := 1
 f := () => {
     local y := 2
@@ -175,8 +175,8 @@ print top
 outer := 10
 q := () => { outer + 1; }
 print (q ())
-ravel ""
-ravel "m16"
+}
+Ravel "m16" {
 f := (x: int) => { x + 1; }
 g := (x: int) => { x * 2; }
 h := (x: int) => { x - 10; }
@@ -194,7 +194,7 @@ print (typeof (f << g))
 print (5 << 1)
 print (5 >> 1)
 print ((0 - 8) >> 1)
-ravel ""
+}
 
 # --- expected ---
 # 0

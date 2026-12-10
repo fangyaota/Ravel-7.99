@@ -1,16 +1,16 @@
 # 9、模块
 
-`ravel "名字"` 开一个模块，`using` 从文件加载模块。
+`Ravel "名字" { … }` 收出一个模块，`using` 从文件加载模块。
 
-## 9.1 用 ravel 包一个模块
+## 9.1 用 Ravel 包一个模块
 
-要把一组名字收进独立命名空间，用 `ravel "名字"` 与 `ravel ""` 包住，成员按 `模块.名字` 访问。
+要把一组名字收进独立命名空间，用 `Ravel "名字" { … }` 包住，成员按 `模块.名字` 访问。
 
 ```ravel
-ravel "MyMath"
-pi := 3.14
-double := (x: int) => { x * 2; }
-ravel ""
+Ravel "MyMath" {
+    pi := 3.14
+    double := (x: int) => { x * 2; }
+}
 print (MyMath.pi)
 print (MyMath.double 4)
 print (MyMath : Ravel)
@@ -22,7 +22,7 @@ print (MyMath : Ravel)
 true
 ```
 
-坑：`ravel ""` 之后回到外层作用域，模块名才可用。
+坑：`Ravel` 既是模块的类型也是它的构造，名字是字符串；写成空串是不留名字、只拿返回值，同名再写一次往同一个模块里追加成员。块里以 `名字 -> 名字` 打头的语句会被当成字典字面量，加上括号写成 `(a -> b) := …` 就行。
 
 ## 9.2 从文件加载模块
 

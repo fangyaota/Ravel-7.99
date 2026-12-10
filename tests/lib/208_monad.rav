@@ -56,7 +56,7 @@ print ((ok.Bind (safeDiv 10)).Value)
 print ((((Some 100).Bind (safeDiv 0)).Bind (safeDiv 10)).IsSome ())
 
 # ═══ 209_do(并入) ═══
-ravel "209_do"
+Ravel "209_do" {
 # do { … }:把一串"从 Monad 里取值"的语句折成 Bind 链。
 #
 #     do { x :< m1; y :< m2; Some (x + y); }
@@ -132,10 +132,10 @@ try { eval "do { x :< Some 1; }"; } (e: Exception) => { print ("2: " + "报错�
 try { eval "do { }"; } (e: Exception) => { print ("3: " + "报错了"); }
 # 绑到一个不是 Monad 的东西上:没有 Bind 方法
 try { eval "do { x :< 5; Some x; }"; } (e: Exception) => { print ("4: " + "报错了"); }
-ravel ""
+}
 
 # ═══ 210_iomonad(并入) ═══
-ravel "210_iomonad"
+Ravel "210_iomonad" {
 # IO:效果做成"说明书"(一个值),`Perform ()` 那一刻才真的发生。
 # 这就是 IO Monad —— `do { x :< …; }` 拼的是说明书,Bind 把两份订成一份。
 using "iomonad.rav"
@@ -235,7 +235,7 @@ print (Log)
 
 # stderr 那两条写的是**真 stderr**（测试运行器只接管 stdout，这行只在终端上看得见）
 (IoMonad.PutStrLnErr "这行去 stderr").Perform ()
-ravel ""
+}
 # --- expected ---
 # true
 # true

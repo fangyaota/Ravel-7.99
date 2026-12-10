@@ -1,7 +1,7 @@
 # IEnumerable/INumber/IComparable
 using "math.rav"
 
-ravel "217_main0"
+Ravel "217_main0" {
 print (IEnumerable.parent)
 print (IEnumerable <: IMonad)
 print ((IEnumerable.parent).parent)
@@ -65,9 +65,9 @@ seqImpl.Dispose ()
 
 try { 5.Foreach (x: int) => { 0; } } (e2: Exception) => { print ("1: " + string e2); }
 try { "abc".Foreach (c: string) => { 0; } } (e2: Exception) => { print ("2: " + string e2); }
-ravel ""
+}
 
-ravel "220_inumber"
+Ravel "220_inumber" {
 using "math.rav"
 
 print (5 : INumber)
@@ -88,9 +88,9 @@ print (Math.Rad 180)
 
 try { print (Math.Square "a"); } (e: Exception) => { print ("1: " + "报错了"); }
 try { print (Math.Square true); } (e: Exception) => { print ("2: " + "报错了"); }
-ravel ""
+}
 
-ravel "234_icomparable"
+Ravel "234_icomparable" {
 print (3.CompareTo 5)
 print (5.CompareTo 3)
 print (5.CompareTo 5)
@@ -142,7 +142,7 @@ try { rs.Sort (); } (e: Exception) => { print ("1: " + "报错了"); }
 try { Sorting.Sort [1 "x"]; } (e: Exception) => { print ("2: " + "报错了"); }
 try { Sorting.Max []; } (e: Exception) => { print ("3: " + "报错了"); }
 print "end"
-ravel ""
+}
 # --- expected ---
 # BaseInterface
 # true

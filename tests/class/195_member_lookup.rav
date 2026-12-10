@@ -1,5 +1,5 @@
 # 成员查找/自定义调用
-ravel "195_main0"
+Ravel "195_main0" {
 print ([1 2 3].Count ())
 print ("abcd".Length ())
 print (true.ToString ())
@@ -16,9 +16,9 @@ print (c.m ())
 print ((typeof (c)) == C)
 print ((typeof (c)) == (typeof (C ())))
 print ((typeof (c)) == int)
-ravel ""
+}
 
-ravel "194_custom_call"
+Ravel "194_custom_call" {
 C ::= class { init = () => { this; }; }
 a := C ()
 try { a (); } (e: Exception) => { print ("实例不能调: " + "报错了"); }
@@ -38,9 +38,9 @@ print (C.Scope ())
 C.Name = "Renamed"
 print (C.Name)
 print (C.Name)
-ravel ""
+}
 
-ravel "197_is_operator"
+Ravel "197_is_operator" {
 print (1 : int)
 print (1 : real)
 print ("a" : IValue)
@@ -80,7 +80,7 @@ print (int.<: object)
 
 try { 1 : 5; } (e: Exception) => { print ("右边不是类型: " + "报错了"); }
 print "done"
-ravel ""
+}
 # --- expected ---
 # 3
 # 4

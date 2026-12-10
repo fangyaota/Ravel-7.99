@@ -1,4 +1,4 @@
-ravel "m37"
+Ravel "m37" {
 [1 v] := [1 2]
 print v
 ["看" w] := ["看" 3]
@@ -40,8 +40,8 @@ print (z ())
 Pos := (n) => { n > 0; }
 [1 |> Pos q] := [1 9]
 print q
-ravel ""
-ravel "m38"
+}
+Ravel "m38" {
 src := {"d" -> 5  1 -> 7  "k" -> 112}
 {"d" -> a  1 -> b} := src
 print "${a} ${b}"
@@ -81,8 +81,8 @@ Point ::= class { px: int = 1; py: int = 2 }
 {px py} := Point ()
 print "对象成员 → ${px} ${py}"
 print ((try { eval "{x \"a\" -> v} := 0"; } (e: Exception) => { "混写: " + e.Message; }))
-ravel ""
-ravel "m39"
+}
+Ravel "m39" {
 Fruit ::= interface {
     color := () => { "?"; }
     kind: string = "unknown"
@@ -132,7 +132,7 @@ op1 := Op Item { (); }
 use op1
 i := Item ()
 print (try { i + 1; } (e: Exception) => { "+: " + e.Message; })
-ravel ""
+}
 
 # --- expected ---
 # 2

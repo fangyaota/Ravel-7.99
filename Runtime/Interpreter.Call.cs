@@ -127,6 +127,12 @@ public partial class Interpreter
 
     private void CallClassInto(Frame sink, ClassVal t, RuntimeValue arg)
     {
+        if (ReferenceEquals(t, BuiltinClasses.Ravel))
+        {
+            _top = sink.WithResult(new ControlFunction(ControlKind.Ravel, 2, RList<RuntimeValue>.Empty.Add(arg)));
+            return;
+        }
+
         if (t.ClassBody == null)
             throw new RuntimeException(Messages.T("runtime.call.not_a_constructor", t.DisplayName), ErrorKind.Type);
         PushControl(sink, ControlKind.ClassInit, RList<RuntimeValue>.Empty.Add(t).Add(arg));

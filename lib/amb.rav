@@ -1,61 +1,63 @@
-ravel "Amb"
-AmbNext := () => { throw (IndexError ("没有可回溯的选择点了")); }
+Ravel "Amb" {
+    AmbNext := () => { throw (IndexError ("没有可回溯的选择点了")); }
 
-Amb := (choices: list) => {
-    callcc ((k: object) => {
-        outer := AmbNext
-        attempt := (rest: list) => {
-            rest.IsEmpty () {
-                AmbNext = outer
-                outer ()
-            } {
-                head := rest.First ()
-                tail := (rest.Skip 1).ToList ()
-                AmbNext = () => { attempt tail; }
-                k head
+    Amb := (choices: list) => {
+        callcc ((k: object) => {
+            outer := AmbNext
+            attempt := (rest: list) => {
+                rest.IsEmpty () {
+                    AmbNext = outer
+                    outer ()
+                } {
+                    head := rest.First ()
+                    tail := (rest.Skip 1).ToList ()
+                    AmbNext = () => { attempt tail; }
+                    k head
+                }
             }
-        }
-        attempt choices
-    })
-}
-
-Fail := () => { AmbNext (); }
-
-Require := (ok: bool) => {
-    ok { (); } { AmbNext (); }
-}
-
-All := (f: function) => {
-    outer := AmbNext
-    result := try {
-        callcc ((done: object) => {
-            out := []
-            AmbNext = () => { AmbNext = outer; done out; }
-            out.Add (f ());
-            Fail ()
-            ()
+            attempt choices
         })
-    } (e: Exception) => {
-        AmbNext = outer
-        throw e
     }
-    AmbNext = outer
-    result
-}
 
-One := (f: function) => {
-    outer := AmbNext
-    result := try {
-        callcc ((done: object) => {
-            AmbNext = () => { throw (IndexError ("没有解")); }
-            v := f ()
+    Fail := () => { AmbNext (); }
+
+    Require := (ok: bool) => {
+        ok { (); } { AmbNext (); }
+    }
+
+    All := (f: function) => {
+        outer := AmbNext
+        result := try {
+            callcc ((done: object) => {
+                out := []
+                AmbNext = () => { AmbNext = outer; done out; }
+                out.Add (f ());
+                Fail ()
+                ()
+            })
+        } (e: Exception) => {
             AmbNext = outer
-            done v
-        })
-    } (e: Exception) => {
+            throw e
+        }
         AmbNext = outer
-        throw e
+        result
     }
-    AmbNext = outer
-    result
+
+    One := (f: function) => {
+        outer := AmbNext
+        result := try {
+            callcc ((done: object) => {
+                AmbNext = () => { throw (IndexError ("没有解")); }
+                v := f ()
+                AmbNext = outer
+                done v
+            })
+        } (e: Exception) => {
+            AmbNext = outer
+            throw e
+        }
+        AmbNext = outer
+        result
+    }
+
 }

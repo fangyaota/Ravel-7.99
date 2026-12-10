@@ -181,7 +181,7 @@ twoArgs := (a: int
         b) => { (string a) + string b; }
 print (twoArgs 1 "x")
 print "end"
-ravel "m6"
+Ravel "m6" {
 a := bigint 1000000000000000000000000000000
 b := bigint 1000000000000000000000000000001
 print (a == b)
@@ -214,8 +214,8 @@ print (NaN <= NaN)
 print ([y..x].Count ())
 print ([x..y].ToList ())
 print ([a..b].Count ())
-ravel ""
-ravel "m7"
+}
+Ravel "m7" {
 print (1 < 2 < 3)
 print (3 < 2 < 1)
 print (1 <= 2 <= 2)
@@ -253,14 +253,14 @@ print ((x < y) == true)
 print (1.+ 2)
 print ((+.1) 5)
 print (5 |> + 1)
-ravel ""
+}
 
-ravel "m8"
+Ravel "m8" {
 f := _ + 1
 print f(5)
 g := (a) => { (b) => { a * b; }; }
 print g(3)(4)
-ravel ""
+}
 # --- expected ---
 # 42
 # 120

@@ -1,7 +1,7 @@
 using "singleton.rav"
 # 349 的被引用模块：单例写在**模块**里（不是脚本顶层），
 # 类体要能看见本模块自己的类与值。
-ravel "S350"
+Ravel "S350" {
 
 Box ::= class { z: int = 1; }
 
@@ -18,6 +18,6 @@ Maker ::= singleton {
 Parented ::= singleton Box {
     init = () => { 0; this; }
 }
-
+}
 
 # --- expected ---

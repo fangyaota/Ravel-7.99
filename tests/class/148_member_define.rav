@@ -1,5 +1,5 @@
 # 成员定义/复合赋值
-ravel "148_main0"
+Ravel "148_main0" {
 C := class {
     init = () => { 0; this; }
     v: int = 1
@@ -38,9 +38,9 @@ try { print (5 = 5); } (e: Exception) => { print ("2: " + "报错了"); }
 try { print ([1 2] = 3); } (e: Exception) => { print ("3: " + "报错了"); }
 
 try { eval "# 用 = 给不存在的字段赋值要报错(想新建字段得用 :=)\nC149 := class {\n    init = () => { 0; this; }\n    v: int = 1\n}\na149 := C149 ()\na149.missing = 1"; } (e: Exception) => { print ("149_member_assign_missing: " + "报错了"); }
-ravel ""
+}
 
-ravel "150_member_compound_assign"
+Ravel "150_member_compound_assign" {
 C := class {
     init = () => { 0; this; }
     n: int = 10
@@ -104,9 +104,9 @@ y := V ()
 y.v = 10
 x += y
 print (x.v)
-ravel ""
+}
 
-ravel "236_no_redefine"
+Ravel "236_no_redefine" {
 x := 1
 print x
 x = 2
@@ -157,7 +157,7 @@ while { i < 3; } {
 }
 print total
 print "end"
-ravel ""
+}
 # --- expected ---
 # 42
 # hello

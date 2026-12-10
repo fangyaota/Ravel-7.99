@@ -1,4 +1,4 @@
-ravel "m53"
+Ravel "m53" {
 Len4 := (s) => { (s.Count ()) > 3; }
 Pos := (n) => { n > 0; }
 
@@ -26,8 +26,8 @@ print (guard 4)
 print ((try { guard 3; } (e: Exception) => { e.Message; }))
 
 print ((try { eval "[_ == 1] := [1]"; } (e: Exception) => { e.Message; }))
-ravel ""
-ravel "m54"
+}
+Ravel "m54" {
 
 f := (n: int) => {
     n < 0 { return 0; } { 0; }
@@ -78,8 +78,8 @@ return := 5
 print (return + 1)
 
 print ((try { eval "return 1"; } (e: Exception) => { "1: " + "报错了"; }))
-ravel ""
-ravel "m55"
+}
+Ravel "m55" {
 
 i := 0
 while { i < 10; } {
@@ -130,8 +130,8 @@ print hits
 
 print ((try { eval "break"; } (e: Exception) => { "1: " + "报错了"; }))
 print ((try { eval "x := 1\n@brk while { x < 2; } {\n    x += 1\n}\nprint x"; } (e: Exception) => { "2: " + "报错了"; }))
-ravel ""
-ravel "m56"
+}
+Ravel "m56" {
 add := (a b) => { a + b; }
 print (1 + <| add 2 3)
 print (1 + <| add 2 3 + 4)
@@ -147,7 +147,7 @@ print (f 5)
 print (f 1)
 g := (x) => { x * 3; }
 print (7 |> g |> + 1)
-ravel ""
+}
 #more-control-flow false
 g := () => { return 1; }
 print ((try { g (); } (e: Exception) => { "1: " + "报错了"; }))

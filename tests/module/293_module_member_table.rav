@@ -8,7 +8,7 @@
 # 规矩只管**最外层**那几句 —— 而"内层"现在**只剩函数体**了:裸块从 2026-10-07 起
 # 不推自己那层(见 CONTEXT「作用域」),所以 `try { … }` / `eval "…"` 跑的就是**它所在那层**,
 # 不再是现成的沙盒。一个沙盒要靠 lambda 自己开。
-ravel "M"
+Ravel "M" {
 x := 1                                   # 不在类链上的名字照旧
 print x
 print ((M.References ()))                # 类成员还在
@@ -27,12 +27,12 @@ print ((M.References ()))                # 一样没碰着
 
 References = () => { ["覆盖过的"]; }      # `=` 覆盖
 print (M.References ())
-ravel ""
+}
 
-ravel "N"
+Ravel "N" {
 print (M.References ())                  # 只盖住 `M` 这一格
 print (N.References ())                  # `N` 没碰过 —— 类对象上那份没被改
-ravel ""
+}
 print (typeof N)
 # --- expected ---
 # 1

@@ -8,6 +8,8 @@ public sealed class RList<T>
     public readonly RList<T> Tail = null!;
     public readonly int Count;
 
+    private T[]? _items;
+
     private RList()
     {
         Count = 0;
@@ -24,10 +26,25 @@ public sealed class RList<T>
 
     public T At(int i)
     {
-        var c = this;
-        for (int k = 0; k < Count - 1 - i; k++) c = c.Tail;
-        return c.Head;
+        if ((uint)i >= (uint)Count) return Head;
+        return Items()[i];
     }
 
     public T Last => Head;
+
+    private T[] Items()
+    {
+        var items = _items;
+        if (items is not null) return items;
+        var made = new T[Count];
+        var c = this;
+        for (var k = Count - 1; k >= 0; k--)
+        {
+            made[k] = c.Head;
+            c = c.Tail;
+        }
+
+        _items = made;
+        return made;
+    }
 }

@@ -1,5 +1,5 @@
 # interface 基础/生命周期
-ravel "213_main0"
+Ravel "213_main0" {
 myTrait ::= interface {
     by a : int = _
     by b : function = _
@@ -57,9 +57,9 @@ try { late : myTrait = u; print late; } (e: Exception) => { print ("7: " + "报�
 impl myImplement
 print u.a
 myImplement.Dispose ()
-ravel ""
+}
 
-ravel "221_instance_lifetime"
+Ravel "221_instance_lifetime" {
 T ::= interface {
     by f : function = _
     by a : int = _
@@ -173,7 +173,7 @@ z.w = 8
 print (z.c)
 try { im.show (); } (e: Exception) => { print ("5: " + "报错了"); }
 
-ravel ""
+}
 # --- expected ---
 # 1: 报错了
 # 2: 报错了

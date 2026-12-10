@@ -2,55 +2,57 @@ using "native.rav"
 using "encoding.rav"
 using "hash.rav"
 
-ravel "Crypto"
+Ravel "Crypto" {
 
-readonly private NonceLen := 12
+    readonly private NonceLen := 12
 
-readonly SealBytes := (key: object data: object) => {
-    nonce := Native.RandomBytes NonceLen
-    ((Hash.BytesOf nonce).Concat (Native.AesSeal key nonce (Hash.BytesOf data)))
-}
+    readonly SealBytes := (key: object data: object) => {
+        nonce := Native.RandomBytes NonceLen
+        ((Hash.BytesOf nonce).Concat (Native.AesSeal key nonce (Hash.BytesOf data)))
+    }
 
-readonly OpenBytes := (key: object blob: object) => {
-    all := Hash.BytesOf blob
-    assert ((all.Count ()) > NonceLen) "Crypto.Open: 这串太短了（不是 Seal 出来的？）"
-    Native.AesOpen key (all.Take NonceLen) (all.Skip NonceLen)
-}
+    readonly OpenBytes := (key: object blob: object) => {
+        all := Hash.BytesOf blob
+        assert ((all.Count ()) > NonceLen) "Crypto.Open: 这串太短了（不是 Seal 出来的？）"
+        Native.AesOpen key (all.Take NonceLen) (all.Skip NonceLen)
+    }
 
-readonly Seal := (key: object data: object) => { Encoding.Base64 (SealBytes key data); }
-readonly Open := (key: object text: string) => { Encoding.Utf8Text (OpenBytes key (Encoding.Unbase64 text)); }
+    readonly Seal := (key: object data: object) => { Encoding.Base64 (SealBytes key data); }
+    readonly Open := (key: object text: string) => { Encoding.Utf8Text (OpenBytes key (Encoding.Unbase64 text)); }
 
-readonly private SaltLen := 16
-readonly Salt := () => { Native.RandomBytes SaltLen; }
+    readonly private SaltLen := 16
+    readonly Salt := () => { Native.RandomBytes SaltLen; }
 
-readonly private Rounds := 600000
+    readonly private Rounds := 600000
 
-readonly DeriveKey := (password: object salt: object rounds: int) => {
-    Native.Pbkdf2 (Hash.BytesOf password) (Hash.BytesOf salt) rounds;
-}
+    readonly DeriveKey := (password: object salt: object rounds: int) => {
+        Native.Pbkdf2 (Hash.BytesOf password) (Hash.BytesOf salt) rounds;
+    }
 
-readonly private Derive := (password: object salt: object) => { DeriveKey password salt Rounds; }
+    readonly private Derive := (password: object salt: object) => { DeriveKey password salt Rounds; }
 
-readonly Prefix := "pbkdf2$sha256$"
+    readonly Prefix := "pbkdf2$sha256$"
 
-readonly private HashWith := (password: object salt: object rounds: int) => {
-    (((((Prefix + (string rounds)) + "$") + (Encoding.Base64 (Hash.BytesOf salt))) + "$") + (Encoding.Base64 (DeriveKey password salt rounds)))
-}
+    readonly private HashWith := (password: object salt: object rounds: int) => {
+        (((((Prefix + (string rounds)) + "$") + (Encoding.Base64 (Hash.BytesOf salt))) + "$") + (Encoding.Base64 (DeriveKey password salt rounds)))
+    }
 
-readonly HashPassword := (password: object) => { HashWith password (Salt ()) Rounds; }
+    readonly HashPassword := (password: object) => { HashWith password (Salt ()) Rounds; }
 
-readonly CheckPassword := (password: object stored: object) => {
-    (typeof stored) == string {
-        parts := stored.Split "$"
-        ((parts.Count ()) == 5) && (((parts.At 0) == "pbkdf2") && ((parts.At 1) == "sha256")) {
-            rounds := int (parts.At 2)
-            salt := Encoding.Unbase64 (parts.At 3)
-            want := Encoding.Hex (Encoding.Unbase64 (parts.At 4))
-            Hash.Equal (Encoding.Hex (DeriveKey password salt rounds)) want
+    readonly CheckPassword := (password: object stored: object) => {
+        (typeof stored) == string {
+            parts := stored.Split "$"
+            ((parts.Count ()) == 5) && (((parts.At 0) == "pbkdf2") && ((parts.At 1) == "sha256")) {
+                rounds := int (parts.At 2)
+                salt := Encoding.Unbase64 (parts.At 3)
+                want := Encoding.Hex (Encoding.Unbase64 (parts.At 4))
+                Hash.Equal (Encoding.Hex (DeriveKey password salt rounds)) want
+            } { false; }
         } { false; }
-    } { false; }
+    }
+
+    readonly Token := (n: int) => { Hash.Token n; }
+
+    readonly Equal := (a: string b: string) => { Hash.Equal a b; }
+
 }
-
-readonly Token := (n: int) => { Hash.Token n; }
-
-readonly Equal := (a: string b: string) => { Hash.Equal a b; }

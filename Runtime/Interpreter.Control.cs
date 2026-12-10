@@ -20,6 +20,7 @@ public partial class Interpreter
             case ControlKind.CallAssign: StepCallAssign(cf); break;
             case ControlKind.CallReturn: StepCallReturn(cf); break;
             case ControlKind.CtorApply: StepCtorApply(cf); break;
+            case ControlKind.Ravel: StepRavel(cf); break;
 
             default: throw new InvalidOperationException(Messages.T("runtime.eval.unhandled_control_kind", cf.Kind));
         }
@@ -40,6 +41,20 @@ public partial class Interpreter
         }
 
         Return(cf, obj);
+    }
+
+    private void StepRavel(ControlFrame cf)
+    {
+        var name = cf.Arg<StringVal>(0, "Ravel");
+        var body = cf.Arg<BlockVal>(1, "Ravel");
+        if (cf.Count == 0)
+        {
+            var mv = EnterModuleBlock(name.Value, cf.Scope);
+            _top = new BlockExecFrame(body.Block) { Parent = cf with { State = mv }, Scope = mv.Scope };
+            return;
+        }
+
+        Return(cf, cf.State);
     }
 
     private void StepCallCC(ControlFrame cf)

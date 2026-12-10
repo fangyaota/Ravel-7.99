@@ -1,64 +1,66 @@
 using "text.rav"
 
-ravel "Types"
+Ravel "Types" {
 
-readonly PrintTree := (root: object) => {
-    seenRoot := [false]
+    readonly PrintTree := (root: object) => {
+        seenRoot := [false]
 
-    title := (t: object) => {
-        (t : string) { t; } {
-            (t : type) { t.Name + " [" + (typeof t).Name + "]"; } { (string t) + " [" + (typeof t).Name + "]"; };
-        };
-    }
-
-    label := (t: object) => {
-        (t : string) { t; } {
-            !(seenRoot.At 0) { seenRoot.Set 0 true; title t; } {
-                t.Name + " [" + (typeof t).Name + "]";
+        title := (t: object) => {
+            (t : string) { t; } {
+                (t : type) { t.Name + " [" + (typeof t).Name + "]"; } { (string t) + " [" + (typeof t).Name + "]"; };
             };
-        };
-    }
+        }
 
-    children := (t: object) => {
-        (t : type) {
-            kids := []
-            subs := (t.Subtypes ()).SortBy ((s: object) => { s.Name; })
-            i := 0
-            while { i < subs.Count (); } {
-                s := subs.At i
-                (s.parent).Name == t.Name && s.Name != t.Name { kids.Add s; } { 0; }
-                i += 1
-            }
+        label := (t: object) => {
+            (t : string) { t; } {
+                !(seenRoot.At 0) { seenRoot.Set 0 true; title t; } {
+                    t.Name + " [" + (typeof t).Name + "]";
+                };
+            };
+        }
 
-            (t : interface) {
-                imps := (t.GetImplementors ()).SortBy ((x: object) => { x.Name; })
-                covered := []
-                k := 0
-                while { k < kids.Count (); } {
-                    d := kids.At k
-                    (d : interface) {
-                        sub := d.GetImplementors ()
-                        m := 0
-                        while { m < sub.Count (); } { covered.Add (sub.At m).Name; m += 1; }
-                    } { 0; }
-                    k += 1
+        children := (t: object) => {
+            (t : type) {
+                kids := []
+                subs := (t.Subtypes ()).SortBy ((s: object) => { s.Name; })
+                i := 0
+                while { i < subs.Count (); } {
+                    s := subs.At i
+                    (s.parent).Name == t.Name && s.Name != t.Name { kids.Add s; } { 0; }
+                    i += 1
                 }
 
-                names := []
-                own := (kids.Count ()) == 0
-                j := 0
-                while { j < imps.Count (); } {
-                    n := imps.At j
-                    own || !(covered.Contains n.Name) { names.Add n.Name; } { 0; }
-                    j += 1
-                }
-                head := own { "实现 ← "; } { "直接实现 ← "; };
-                (names.Count ()) > 0 { kids.Add (head + (names.Join " ")); } { 0; }
-            } { 0; }
+                (t : interface) {
+                    imps := (t.GetImplementors ()).SortBy ((x: object) => { x.Name; })
+                    covered := []
+                    k := 0
+                    while { k < kids.Count (); } {
+                        d := kids.At k
+                        (d : interface) {
+                            sub := d.GetImplementors ()
+                            m := 0
+                            while { m < sub.Count (); } { covered.Add (sub.At m).Name; m += 1; }
+                        } { 0; }
+                        k += 1
+                    }
 
-            kids
-        } { []; };
+                    names := []
+                    own := (kids.Count ()) == 0
+                    j := 0
+                    while { j < imps.Count (); } {
+                        n := imps.At j
+                        own || !(covered.Contains n.Name) { names.Add n.Name; } { 0; }
+                        j += 1
+                    }
+                    head := own { "实现 ← "; } { "直接实现 ← "; };
+                    (names.Count ()) > 0 { kids.Add (head + (names.Join " ")); } { 0; }
+                } { 0; }
+
+                kids
+            } { []; };
+        }
+
+        print (Text.TreeWrap root children label 78)
     }
 
-    print (Text.TreeWrap root children label 78)
 }

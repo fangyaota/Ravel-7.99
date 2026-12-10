@@ -1,9 +1,11 @@
 using "native.rav"
 
-ravel "Math"
+Ravel "Math" {
 
-readonly Square := (x: INumber) => { x * x; }
-readonly Cube := (x: INumber) => { x * x * x; }
+    readonly Square := (x: INumber) => { x * x; }
+    readonly Cube := (x: INumber) => { x * x * x; }
 
-readonly Deg := (rad: INumber) => { rad * 180 / Pi; }
-readonly Rad := (deg: INumber) => { deg * Pi / 180; }
+    readonly Deg := (rad: INumber) => { rad * 180 / Pi; }
+    readonly Rad := (deg: INumber) => { deg * Pi / 180; }
+
+}

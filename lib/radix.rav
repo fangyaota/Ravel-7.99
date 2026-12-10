@@ -1,25 +1,27 @@
-ravel "Radix"
+Ravel "Radix" {
 
-readonly Digits := "0123456789abcdef"
+    readonly Digits := "0123456789abcdef"
 
-readonly InBase := (n: object base: int) => {
-    assert ((base >= 2) && (base <= 16)) ("进制要在 2..16，得到 " + (string base))
-    left := bigint n
-    zero := bigint 0
-    left == zero { "0"; } {
-        neg := left < zero
-        neg { left = zero - left; } { 0; }
-        step := bigint base
-        out := ""
-        while { left > zero; } {
-            out = (string (Digits.At (int (left % step)))) + out
-            left = left / step;
+    readonly InBase := (n: object base: int) => {
+        assert ((base >= 2) && (base <= 16)) ("进制要在 2..16，得到 " + (string base))
+        left := bigint n
+        zero := bigint 0
+        left == zero { "0"; } {
+            neg := left < zero
+            neg { left = zero - left; } { 0; }
+            step := bigint base
+            out := ""
+            while { left > zero; } {
+                out = (string (Digits.At (int (left % step)))) + out
+                left = left / step;
+            }
+            (neg { "-"; } { ""; }) + out
         }
-        (neg { "-"; } { ""; }) + out
     }
-}
 
-readonly Hex := (n: object) => { InBase n 16; }
-readonly HexUpper := (n: object) => { (Hex n).ToUpper (); }
-readonly Bin := (n: object) => { InBase n 2; }
-readonly Oct := (n: object) => { InBase n 8; }
+    readonly Hex := (n: object) => { InBase n 16; }
+    readonly HexUpper := (n: object) => { (Hex n).ToUpper (); }
+    readonly Bin := (n: object) => { InBase n 2; }
+    readonly Oct := (n: object) => { InBase n 8; }
+
+}

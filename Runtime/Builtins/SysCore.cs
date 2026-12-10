@@ -48,10 +48,6 @@ internal static class SysCore
     [Sys("Exit")]
     public static RuntimeValue Exit(RuntimeValue a) => throw new ExitException(As<StringVal>(a, Messages.T("runtime.builtin.arg_message", "exit")).Value);
 
-    [Sys("RavelMod")]
-    public static RuntimeValue RavelMod(Interpreter self, RuntimeValue a)
-        => self.EnterModule(As<StringVal>(a, Messages.T("runtime.builtin.arg_module_name", "ravel")).Value);
-
     [Sys("WarnForgotCall")]
     public static RuntimeValue SetWarnForgotCall(Interpreter self, RuntimeValue a)
     {

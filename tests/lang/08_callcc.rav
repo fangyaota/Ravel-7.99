@@ -116,7 +116,7 @@ result = callcc (k: function) => {
 }
 print result
 
-ravel "224_callcc_loops"
+Ravel "224_callcc_loops" {
 
 i := 0
 out := callcc (esc: function) => {
@@ -179,13 +179,13 @@ print mm
 try { !doneM { doneM = true; escM 99; } { 0; }; } (e: Exception) => { print ("M: " + "报错了"); }
 print mm
 print "end"
-ravel ""
-
-ravel "226_callcc_module"
+}
 
 ReferencesPath = ["tests/lang/"]
 already := false
 hook: object = 0
+
+Ravel "226_callcc_module" {
 out := callcc (k: function) => {
     hook = () => { k "escaped"; }
     using "226_abort_mod.rav"
@@ -197,8 +197,8 @@ using "226_abort_mod.rav"
 print "third:"
 using "226_abort_mod.rav"
 print "done"
-ravel ""
-ravel "m17"
+}
+Ravel "m17" {
 print (2 - 3 - 4)
 print (16 / 4 / 2)
 print (100 % 7 * 2)
@@ -252,7 +252,7 @@ print (1 + 2 |> f)
 print (5 |> f |> a)
 
 print (!false && false)
-ravel ""
+}
 
 # --- expected ---
 # 42

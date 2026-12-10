@@ -14,11 +14,11 @@
 using "keys.rav"
 using "repl.rav"
 
-ravel "MyMod"
+Ravel "MyMod" {
 using "keys.rav"
 using "io.rav"
 x := 1
-ravel ""
+}
 
 print (MyMod.References ())
 print (MyMod.x)
@@ -28,7 +28,7 @@ print (Terminal.References ())      # 只有它自己的,不带传递闭包
 print (typeof (Repl))               # 这一条挂在 `Ravel` 上,所以每个模块都有
 
 # **顶层的 `using` 记在 `<global>` 那一枚上** —— 别漏到刚加载完的那个文件头上去:
-# `repl.rav` 是以 `ravel "Repl"` 收尾的(它**没有** `ravel ""`),从前这一句之后游标
+# `repl.rav` 整个文件都在 `Ravel "Repl" { … }` 里,从前这一句之后游标
 # 就停在 `Repl` 上,底下这条会记进 `Repl.References ()` 里。
 print (Repl.References ())          # 还是那三条,没长尾巴
 g := (Terminal.References ()).At 0  # 没写模块名的那些,统一是这一枚

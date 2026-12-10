@@ -1,5 +1,5 @@
 # interface 访问
-ravel "222_interface_access"
+Ravel "222_interface_access" {
 P ::= interface {
     private by a : int = _
     protected by p : int = _
@@ -90,7 +90,7 @@ try { print (c2.instance); } (e: Exception) => { print ("8: " + "报错了"); }
 try { print (im2.instance); } (e: Exception) => { print ("9: " + "报错了"); }
 try { print (by im2.instance); } (e: Exception) => { print ("10: " + "报错了"); }
 try { im2.instance = 5; } (e: Exception) => { print ("11: " + "报错了"); }
-ravel ""
+}
 # --- expected ---
 # 8
 # 1: 报错了

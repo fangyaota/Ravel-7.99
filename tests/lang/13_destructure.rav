@@ -1,4 +1,4 @@
-ravel "m29"
+Ravel "m29" {
 [x y] := [10 20]
 print (x + y)
 
@@ -95,8 +95,8 @@ eval "[e1 f1] := [1 2]
 print (e1 + f1)"
 eval "[g1 h1] := [3 4]
 print (g1 + h1)"
-ravel ""
-ravel "m30"
+}
+Ravel "m30" {
 a := 1
 b := 2
 [a b] = [10 20]
@@ -148,8 +148,8 @@ print [dv ds]
 
 t1 := 0
 print ((try { eval "t2 := 0; [t2: int] = [\"s\"]"; } (e: Exception) => { "4: " + e.Message; }))
-ravel ""
-ravel "m31"
+}
+Ravel "m31" {
 l := [0 0 0]
 [l[2] l[1] l[0]] = [1 2 3]
 print l
@@ -171,7 +171,7 @@ nested := [0 [0 0]]
 print nested
 try { eval "[l[0]] := [9]"; } (e: Exception) => { print ("定义位置: " + "报错了"); }
 try { eval "[l[0] l[1]] = [1]"; } (e: Exception) => { print ("数量不对: " + "报错了"); }
-ravel ""
+}
 
 # --- expected ---
 # 30

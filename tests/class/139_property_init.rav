@@ -1,5 +1,5 @@
 # 默认 init/默认属性
-ravel "138_main0"
+Ravel "138_main0" {
 
 Old2 := 0
 New2 := 0
@@ -46,9 +46,9 @@ try { by ro.r = property (() => { 1; }) ((v: int) => { 0; }); } (e2: Exception) 
 try { ro.d = 2; } (e2: Exception) => { print ("17: " + string e2); }
 print (ro.r)
 try { eval "readonly by z = 1"; } (e2: Exception) => { print ("18: " + string e2); }
-ravel ""
+}
 
-ravel "211_default_init"
+Ravel "211_default_init" {
 C ::= class { x: int = 1; }
 print (C ())
 print ((C ()).x)
@@ -77,9 +77,9 @@ print (System.Object ())
 
 try { System.Void (); } (e: Exception) => { print ("3: " + "报错了"); }
 try { System.Every (); } (e: Exception) => { print ("4: " + "报错了"); }
-ravel ""
+}
 
-ravel "212_default_property"
+Ravel "212_default_property" {
 Trait ::= class {
     init = () => { 0; this; }
     by a: int = _
@@ -120,7 +120,7 @@ n2 := Named ()
 print n2.Any
 by n2.Any = property (() => { "后面换的"; }) ((v: string) => { (); })
 print n2.Any
-ravel ""
+}
 # --- expected ---
 # 1
 # 1000

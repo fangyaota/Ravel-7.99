@@ -1,4 +1,4 @@
-ravel "m43"
+Ravel "m43" {
 Method ::= interface {
     whom := () => { "serving " + (instance.ToString ()); }
 }
@@ -25,8 +25,8 @@ use pa
 p := P ()
 print (p.a)
 print (p.b)
-ravel ""
-ravel "m44"
+}
+Ravel "m44" {
 print ("abc" : IList)
 print ("abc" : IEnumerable)
 print ([1 2 3] : IList)
@@ -80,8 +80,8 @@ print ((Pair 7 8).ToList ())
 print ((Pair 7 8).Map ((x: int) => { x * 10; }))
 print ((Pair 7 8).First ())
 print "done"
-ravel ""
-ravel "m45"
+}
+Ravel "m45" {
 Base ::= class {
     init = () => { this; }
     hi := () => { "hi"; }
@@ -161,8 +161,8 @@ print (true : IValue)
 d := {->}
 d.Set 1 "一"
 print (d.Get 1)
-ravel ""
-ravel "m46"
+}
+Ravel "m46" {
 inc := x => x + 1
 dbl := x => x * 2
 
@@ -188,7 +188,7 @@ print (1 >> 32)
 add := (a: int b: int) => a + b
 print ((try { (add >> dbl) 1; } (e: Exception) => { "1: " + e.Message; }))
 print (((add 1) >> dbl) 2)
-ravel ""
+}
 
 # --- expected ---
 # serving servant

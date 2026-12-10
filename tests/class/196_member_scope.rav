@@ -1,5 +1,5 @@
 # 注解/作用域/接口作用域
-ravel "201_annotation_scope"
+Ravel "201_annotation_scope" {
 f := () => {
     int := 5
     y: int = 5
@@ -17,9 +17,9 @@ try { g (); } (e: Exception) => { print ("2: " + "报错了"); }
 
 h := () => { w: int = 7; w; }
 print ("3: " + string (h ()))
-ravel ""
+}
 
-ravel "202_body_scope"
+Ravel "202_body_scope" {
 C ::= class { init = () => { this; }; x: int = 1; }
 
 base := 10
@@ -41,9 +41,9 @@ print ((b.Body ()) 0)
 print (typeof (g.Scope ()))
 print (typeof (type.Scope ()))
 print (type.Scope ())
-ravel ""
+}
 
-ravel "203_annotation_expr"
+Ravel "203_annotation_expr" {
 pick := (flag: bool) => { flag { int; } { real; } }
 a: (pick true) = 5
 b: (pick false) = real 5
@@ -67,9 +67,9 @@ try { w: (nope ()) = 0; } (e: Exception) => { print ("2: " + "报错了"); }
 q := 1
 try { eval "q: pick true"; } (e: Exception) => { print ("3: " + "报错了"); }
 print "done"
-ravel ""
+}
 
-ravel "207_atomic_equality"
+Ravel "207_atomic_equality" {
 print (() == ())
 print (() != ())
 
@@ -86,7 +86,7 @@ try { throw "boom"; } (e: Exception) => { print (e == Exception "boom"); }
 
 try { print (C == 5); } (e: Exception) => { print ("1: " + "报错了"); }
 try { print ([1] == ()); } (e: Exception) => { print ("2: " + "报错了"); }
-ravel ""
+}
 
 T ::= interface {
     by a : int = _
@@ -153,9 +153,9 @@ two.Dispose ()
 try { q3 := C (); print q3.a; } (e: Exception) => { print ("5: " + "报错了"); }
 
 one.Dispose ()
-ravel "ImplMod"
+Ravel "ImplMod" {
 impl two
-ravel ""
+}
 print (C ()).a
 two.Dispose ()
 try { q4 := C (); print q4.a; } (e: Exception) => { print ("6: " + "报错了"); }

@@ -1,36 +1,38 @@
-ravel "Bench"
+Ravel "Bench" {
 
-Elapsed := (f: function) => {
-    t0 := System.NowMs ()
-    f ()
-    t1 := System.NowMs ()
-    t1 - t0
-}
-
-Bench := (n: int f: function) => {
-    assert (n >= 1) ("Bench: 轮数至少是 1，得到 " + (string n))
-    f ()
-    total := 0
-    best := 0
-    i := 0
-    while { i < n; } {
-        d := Elapsed f
-        total += d
-        (i == 0) { best = d; } { (d < best) { best = d; } { (); } }
-        i += 1
+    Elapsed := (f: function) => {
+        t0 := System.NowMs ()
+        f ()
+        t1 := System.NowMs ()
+        t1 - t0
     }
-    {"runs" -> n "total" -> total "min" -> best "avg" -> ((real total) / (real n))}
-}
 
-BenchEach := (n: int xs: list f: function) => {
-    xs.Map ((x) => { Bench n (() => { f x; }); }) |> .ToList ()
-}
+    Bench := (n: int f: function) => {
+        assert (n >= 1) ("Bench: 轮数至少是 1，得到 " + (string n))
+        f ()
+        total := 0
+        best := 0
+        i := 0
+        while { i < n; } {
+            d := Elapsed f
+            total += d
+            (i == 0) { best = d; } { (d < best) { best = d; } { (); } }
+            i += 1
+        }
+        {"runs" -> n "total" -> total "min" -> best "avg" -> ((real total) / (real n))}
+    }
 
-Show := (r: object) => {
-    runs := r.Get "runs"
-    total := r.Get "total"
-    best := r.Get "min"
-    avg := r.Get "avg"
-    print ((((string runs) + " 次: 共 ") + (string total)) + " ms")
-    print ((((string best) + " ms 最快, 平均 ") + (string avg)) + " ms")
+    BenchEach := (n: int xs: list f: function) => {
+        xs.Map ((x) => { Bench n (() => { f x; }); }) |> .ToList ()
+    }
+
+    Show := (r: object) => {
+        runs := r.Get "runs"
+        total := r.Get "total"
+        best := r.Get "min"
+        avg := r.Get "avg"
+        print ((((string runs) + " 次: 共 ") + (string total)) + " ms")
+        print ((((string best) + " ms 最快, 平均 ") + (string avg)) + " ms")
+    }
+
 }

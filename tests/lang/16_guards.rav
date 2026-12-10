@@ -1,4 +1,4 @@
-ravel "m40"
+Ravel "m40" {
 Point ::= class { x: int = 1; y: int = 2 }
 Long2 := (s) => { (s.Count ()) >= 2; }
 OK := (o) => { o.x > 0; }
@@ -33,8 +33,8 @@ print "带类型 / 光杆：${mB} ${mC}"
 print ((try { eval "[x = y] := [1 2]"; } (e: Exception) => { "光名字当子模式: " + e.Message; }))
 print ((try { [n4 |> Long2 = [z]] := [[7]]; } (e: Exception) => { "条件没过: " + e.Message; }))
 print ((try { {mD := 没有的成员} : Point = Point (); } (e: Exception) => { "成员不在: " + e.Message; }))
-ravel ""
-ravel "m41"
+}
+Ravel "m41" {
 isPos := _ > 0
 isEven := (x: int) => (x % 2) == 0
 IsPrime := (n: int) => {
@@ -95,8 +95,8 @@ only := (v == 1) => { "一"; }
 print ((try { only 2; } (e: Exception) => { "2: " + e.Message; }))
 
 print ((try { eval "reject \"一句话\""; } (e: Exception) => { "4: " + e.Message; }))
-ravel ""
-ravel "m42"
+}
+Ravel "m42" {
 using "tasks.rav"
 
 f := (v) => { try { reject (TypeError "体里拒收"); } (e: Exception) => { "内层接了: " + e.Message; }; } | (_) => { "外面那支"; }
@@ -120,7 +120,7 @@ m := ([x y]) => { x + y; } | (_) => { "不是一对"; }
 print (m [3 4])
 print (m 5)
 print ((try { [q w] := 5; } (e: Exception) => { "解构: " + e.Message; }))
-ravel ""
+}
 
 # --- expected ---
 # 列表：[1 2] / 1 2

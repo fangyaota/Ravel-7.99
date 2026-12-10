@@ -1,7 +1,7 @@
 # IKey 接口
 using "math.rav"
 
-ravel "235_ikey"
+Ravel "235_ikey" {
 print (5.Key ())
 print ("a".Key ())
 print ((Keys.Of 5) == 5)
@@ -109,8 +109,8 @@ print (c : IEnumerable)
 print (((c.Take 2)).ToList ())
 print (c.ToList ())
 print "end"
-ravel ""
-ravel "dict_no_sys"
+}
+Ravel "dict_no_sys" {
 d := {1 -> "a"}
 print (d.ContainsKey 1)
 print ((d.Set 2) "b")
@@ -118,7 +118,7 @@ print d
 print (d.Remove 2)
 print ((d.GetOr 9) "none")
 try { print (d.SysSet 1); } (e: Exception) => { print ("1: " + "报错了"); }
-ravel ""
+}
 
 # --- expected ---
 # 5

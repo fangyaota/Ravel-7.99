@@ -1,242 +1,242 @@
 using "encoding.rav"
 
-ravel "Html"
+Ravel "Html" {
 
-readonly Doctype := "<!DOCTYPE html>"
+    readonly Doctype := "<!DOCTYPE html>"
 
-readonly private Voids := ["area" "base" "br" "col" "embed" "hr" "img" "input"
-                   "link" "meta" "param" "source" "track" "wbr"]
+    readonly private Voids := ["area" "base" "br" "col" "embed" "hr" "img" "input"
+                       "link" "meta" "param" "source" "track" "wbr"]
 
-readonly private IsVoid := (name: string) => { Voids.Contains (name.ToLower ()); }
+    readonly private IsVoid := (name: string) => { Voids.Contains (name.ToLower ()); }
 
-readonly private TextEscape := (s: string) => { Encoding.TextEscape s; }
+    readonly private TextEscape := (s: string) => { Encoding.TextEscape s; }
 
-readonly private TextNode := (s: object) => { {"kind"-> "text" "text"-> (string s)}; }
-readonly private RawNode := (s: string) => { {"kind"-> "raw" "text"-> s}; }
+    readonly private TextNode := (s: object) => { {"kind"-> "text" "text"-> (string s)}; }
+    readonly private RawNode := (s: string) => { {"kind"-> "raw" "text"-> s}; }
 
-readonly private KidsOf := (kids: object) => {
-    (kids : Option) {
-        (kids.IsNone ()) { []; } { KidsOf (kids.Value); }
-    } {
-        (kids : void) { []; } {
-            kids : list { kids; } { [kids]; }
-        }
-    }
-}
-
-readonly Build := (name: string attrs: object kids: object) => {
-    ks := KidsOf kids
-    IsVoid name {
-        (ks.Count ()) > 0 {
-            throw (Exception ("Html: '" + name + "' 是 void 元素,不写收尾标签,也就不该有孩子 —— 标准里那 14 个是:" + (Voids.Join " ")))
-        } { 0; }
-        {"kind"-> "element" "name"-> name "attrs"-> attrs "kids"-> []};
-    } {
-        {"kind"-> "element" "name"-> name "attrs"-> attrs "kids"-> ks};
-    }
-}
-
-readonly El := (name: string attrs: object kids: object) => { Build name attrs kids; }
-
-readonly Text := (s: object) => { TextNode s; }
-
-readonly Raw := (s: string) => { RawNode s; }
-
-readonly Frag := (kids: object) => { KidsOf kids; }
-
-readonly private AttrText := (v: object) => {
-    v : list { v.Join " "; } { string v; }
-}
-
-readonly private AttrsText := (attrs: object) => {
-    out := ""
-    (attrs.Keys ()).Foreach (k: string) => {
-        v := attrs.GetOr k ""
-        (v : Option) { v = v.ValueOr ""; } { 0; }
-        ((v : void) || (v == "")) { 0; } {
-            v : bool {
-                v { out += (" " + k); } { 0; }
-            } {
-                out += (" " + k + "=\"" + (Encoding.HtmlEscape (AttrText v)) + "\"")
+    readonly private KidsOf := (kids: object) => {
+        (kids : Option) {
+            (kids.IsNone ()) { []; } { KidsOf (kids.Value); }
+        } {
+            (kids : void) { []; } {
+                kids : list { kids; } { [kids]; }
             }
         }
     }
-    out
-}
 
-readonly private Walk := (n: object sink: function elem: function) => {
-    go := (x: object depth: int) => {
-        x : list {
-            x.Foreach (k: object) => { go k depth; }
+    readonly Build := (name: string attrs: object kids: object) => {
+        ks := KidsOf kids
+        IsVoid name {
+            (ks.Count ()) > 0 {
+                throw (Exception ("Html: '" + name + "' 是 void 元素,不写收尾标签,也就不该有孩子 —— 标准里那 14 个是:" + (Voids.Join " ")))
+            } { 0; }
+            {"kind"-> "element" "name"-> name "attrs"-> attrs "kids"-> []};
         } {
-            x : dict {
-                kind := x.GetOr "kind" ""
-                kind == "text" {
-                    sink (TextEscape (x.GetOr "text" ""));
+            {"kind"-> "element" "name"-> name "attrs"-> attrs "kids"-> ks};
+        }
+    }
+
+    readonly El := (name: string attrs: object kids: object) => { Build name attrs kids; }
+
+    readonly Text := (s: object) => { TextNode s; }
+
+    readonly Raw := (s: string) => { RawNode s; }
+
+    readonly Frag := (kids: object) => { KidsOf kids; }
+
+    readonly private AttrText := (v: object) => {
+        v : list { v.Join " "; } { string v; }
+    }
+
+    readonly private AttrsText := (attrs: object) => {
+        out := ""
+        (attrs.Keys ()).Foreach (k: string) => {
+            v := attrs.GetOr k ""
+            (v : Option) { v = v.ValueOr ""; } { 0; }
+            ((v : void) || (v == "")) { 0; } {
+                v : bool {
+                    v { out += (" " + k); } { 0; }
                 } {
-                    kind == "raw" {
-                        sink (x.GetOr "text" "");
+                    out += (" " + k + "=\"" + (Encoding.HtmlEscape (AttrText v)) + "\"")
+                }
+            }
+        }
+        out
+    }
+
+    readonly private Walk := (n: object sink: function elem: function) => {
+        go := (x: object depth: int) => {
+            x : list {
+                x.Foreach (k: object) => { go k depth; }
+            } {
+                x : dict {
+                    kind := x.GetOr "kind" ""
+                    kind == "text" {
+                        sink (TextEscape (x.GetOr "text" ""));
                     } {
-                        elem x depth go
+                        kind == "raw" {
+                            sink (x.GetOr "text" "");
+                        } {
+                            elem x depth go
+                        }
                     }
-                }
-            } {
-
-                (x : Option) {
-                    (x.IsNone ()) { 0; } { sink (TextEscape (string (x.Value))); }
                 } {
-                    ((x : void) || (x == "")) { 0; } {
-                        sink (TextEscape (string x));
+
+                    (x : Option) {
+                        (x.IsNone ()) { 0; } { sink (TextEscape (string (x.Value))); }
+                    } {
+                        ((x : void) || (x == "")) { 0; } {
+                            sink (TextEscape (string x));
+                        }
                     }
                 }
             }
         }
+        go n 0
     }
-    go n 0
-}
 
-readonly Render := (n: object) => {
-    out := ""
-    sink := (s: string) => { out += s; }
-    elem := (x: object depth: int go: function) => {
-        name := x.GetOr "name" ""
-        sink ("<" + name + (AttrsText (x.GetOr "attrs" {->})))
-        IsVoid name {
-            sink (">")
-        } {
-            sink (">")
-            (x.GetOr "kids" []).Foreach (k: object) => { go k depth; }
-            sink ("</" + name + ">")
-        }
-    }
-    Walk n sink elem
-    out
-}
-
-readonly Pad := (n: int) => {
-    s := ""
-    i := 0
-    while { i < n; } { s += "  "; i += 1; }
-    s
-}
-
-readonly private BlockTags := ["address" "article" "aside" "blockquote" "body" "details" "div"
-                       "dl" "dd" "dt" "fieldset" "figcaption" "figure" "footer" "form"
-                       "h1" "h2" "h3" "h4" "h5" "h6" "head" "header" "hr" "html" "li"
-                       "main" "nav" "ol" "p" "pre" "section" "summary" "table" "tbody"
-                       "td" "tfoot" "th" "thead" "tr" "ul"
-                       "base" "link" "meta" "script" "style" "title"]
-
-readonly private IsBlockTag := (name: string) => { BlockTags.Contains (name.ToLower ()); }
-
-readonly private HasBlockKid := (kids: list) => {
-    hit := false
-    kids.Foreach (k: object) => { hit = (hit || (IsBlock k)); }
-    hit
-}
-
-readonly private IsBlock := (x: object) => {
-    x : list {
-        HasBlockKid x
-    } {
-        x : dict { IsBlockTag (x.GetOr "name" ""); } { false; }
-    }
-}
-
-readonly Pretty := (n: object) => {
-    out := ""
-    sink := (s: string) => { out += s; }
-    elem := (x: object depth: int go: function) => {
-        name := x.GetOr "name" ""
-        open := "<" + name + (AttrsText (x.GetOr "attrs" {->}))
-        kids := x.GetOr "kids" []
-        IsVoid name {
-            sink (open + ">")
-        } {
-            (IsBlockTag name) && (HasBlockKid kids) {
-                sink (open + ">")
-                sink ("\n")
-                kids.Foreach (k: object) => {
-                    sink (Pad (depth + 1))
-                    go k (depth + 1)
-                    sink ("\n")
-                }
-                sink (Pad depth)
-                sink ("</" + name + ">")
+    readonly Render := (n: object) => {
+        out := ""
+        sink := (s: string) => { out += s; }
+        elem := (x: object depth: int go: function) => {
+            name := x.GetOr "name" ""
+            sink ("<" + name + (AttrsText (x.GetOr "attrs" {->})))
+            IsVoid name {
+                sink (">")
             } {
-                sink (open + ">")
-                kids.Foreach (k: object) => { go k depth; }
+                sink (">")
+                (x.GetOr "kids" []).Foreach (k: object) => { go k depth; }
                 sink ("</" + name + ">")
             }
         }
+        Walk n sink elem
+        out
     }
-    Walk n sink elem
-    out
-}
 
-readonly Doc := (lang: string head: object body: object) => {
-    hk := [(El "meta" {"charset"-> "utf-8"} [])]
-    (KidsOf head).Foreach (k: object) => { hk.Add k; }
-    Frag [
-        {"kind"-> "raw" "text"-> (Doctype + "\n")}
-        (El "html" {"lang"-> lang} [
-            (El "head" {->} hk)
-            (El "body" {->} body)
-        ])
-    ]
-}
-
-readonly H1 := (kids: object) => { El "h1" {->} kids; }
-readonly private H2 := (kids: object) => { El "h2" {->} kids; }
-readonly private H3 := (kids: object) => { El "h3" {->} kids; }
-readonly private H4 := (kids: object) => { El "h4" {->} kids; }
-readonly private H5 := (kids: object) => { El "h5" {->} kids; }
-readonly H6 := (kids: object) => { El "h6" {->} kids; }
-
-readonly P := (kids: object) => { El "p" {->} kids; }
-readonly Blockquote := (kids: object) => { El "blockquote" {->} kids; }
-readonly Code := (s: object) => { El "code" {->} [s]; }
-
-readonly Pre := (s: object) => { El "pre" {->} [(El "code" {->} [s])]; }
-
-readonly Ul := (items: object) => { ListOf "ul" items; }
-readonly Ol := (items: object) => { ListOf "ol" items; }
-
-readonly private ListOf := (tag: string items: object) => {
-    lis := []
-    (KidsOf items).Foreach (it: object) => { lis.Add (El "li" {->} it); }
-    El tag {->} lis
-}
-
-readonly Table := (headers: object rows: object) => {
-    body := []
-    (KidsOf rows).Foreach (r: object) => {
-        cells := []
-        (KidsOf r).Foreach (c: object) => { cells.Add (El "td" {->} [c]); }
-        body.Add (El "tr" {->} cells)
+    readonly Pad := (n: int) => {
+        s := ""
+        i := 0
+        while { i < n; } { s += "  "; i += 1; }
+        s
     }
-    hs := KidsOf headers
-    (hs.IsEmpty ()) {
-        El "table" {->} [(El "tbody" {->} body)]
-    } {
-        hcells := []
-        hs.Foreach (h: object) => { hcells.Add (El "th" {->} [h]); }
-        El "table" {->} [
-            (El "thead" {->} [(El "tr" {->} hcells)])
-            (El "tbody" {->} body)
+
+    readonly private BlockTags := ["address" "article" "aside" "blockquote" "body" "details" "div"
+                           "dl" "dd" "dt" "fieldset" "figcaption" "figure" "footer" "form"
+                           "h1" "h2" "h3" "h4" "h5" "h6" "head" "header" "hr" "html" "li"
+                           "main" "nav" "ol" "p" "pre" "section" "summary" "table" "tbody"
+                           "td" "tfoot" "th" "thead" "tr" "ul"
+                           "base" "link" "meta" "script" "style" "title"]
+
+    readonly private IsBlockTag := (name: string) => { BlockTags.Contains (name.ToLower ()); }
+
+    readonly private HasBlockKid := (kids: list) => {
+        hit := false
+        kids.Foreach (k: object) => { hit = (hit || (IsBlock k)); }
+        hit
+    }
+
+    readonly private IsBlock := (x: object) => {
+        x : list {
+            HasBlockKid x
+        } {
+            x : dict { IsBlockTag (x.GetOr "name" ""); } { false; }
+        }
+    }
+
+    readonly Pretty := (n: object) => {
+        out := ""
+        sink := (s: string) => { out += s; }
+        elem := (x: object depth: int go: function) => {
+            name := x.GetOr "name" ""
+            open := "<" + name + (AttrsText (x.GetOr "attrs" {->}))
+            kids := x.GetOr "kids" []
+            IsVoid name {
+                sink (open + ">")
+            } {
+                (IsBlockTag name) && (HasBlockKid kids) {
+                    sink (open + ">")
+                    sink ("\n")
+                    kids.Foreach (k: object) => {
+                        sink (Pad (depth + 1))
+                        go k (depth + 1)
+                        sink ("\n")
+                    }
+                    sink (Pad depth)
+                    sink ("</" + name + ">")
+                } {
+                    sink (open + ">")
+                    kids.Foreach (k: object) => { go k depth; }
+                    sink ("</" + name + ">")
+                }
+            }
+        }
+        Walk n sink elem
+        out
+    }
+
+    readonly Doc := (lang: string head: object body: object) => {
+        hk := [(El "meta" {"charset"-> "utf-8"} [])]
+        (KidsOf head).Foreach (k: object) => { hk.Add k; }
+        Frag [
+            {"kind"-> "raw" "text"-> (Doctype + "\n")}
+            (El "html" {"lang"-> lang} [
+                (El "head" {->} hk)
+                (El "body" {->} body)
+            ])
         ]
     }
-}
 
-readonly A := (href: string kids: object) => { El "a" {"href"-> href} kids; }
-readonly Img := (src: string alt: string) => { El "img" {"src"-> src "alt"-> alt} []; }
-readonly Hr := () => { El "hr" {->} []; }
-readonly Br := () => { El "br" {->} []; }
+    readonly H1 := (kids: object) => { El "h1" {->} kids; }
+    readonly private H2 := (kids: object) => { El "h2" {->} kids; }
+    readonly private H3 := (kids: object) => { El "h3" {->} kids; }
+    readonly private H4 := (kids: object) => { El "h4" {->} kids; }
+    readonly private H5 := (kids: object) => { El "h5" {->} kids; }
+    readonly H6 := (kids: object) => { El "h6" {->} kids; }
 
-readonly Style := (css: string) => { El "style" {->} [(Raw css)]; }
-readonly CssLink := (href: string) => { El "link" {"rel"-> "stylesheet" "href"-> href} []; }
+    readonly P := (kids: object) => { El "p" {->} kids; }
+    readonly Blockquote := (kids: object) => { El "blockquote" {->} kids; }
+    readonly Code := (s: object) => { El "code" {->} [s]; }
 
-readonly BaseCss := """
+    readonly Pre := (s: object) => { El "pre" {->} [(El "code" {->} [s])]; }
+
+    readonly Ul := (items: object) => { ListOf "ul" items; }
+    readonly Ol := (items: object) => { ListOf "ol" items; }
+
+    readonly private ListOf := (tag: string items: object) => {
+        lis := []
+        (KidsOf items).Foreach (it: object) => { lis.Add (El "li" {->} it); }
+        El tag {->} lis
+    }
+
+    readonly Table := (headers: object rows: object) => {
+        body := []
+        (KidsOf rows).Foreach (r: object) => {
+            cells := []
+            (KidsOf r).Foreach (c: object) => { cells.Add (El "td" {->} [c]); }
+            body.Add (El "tr" {->} cells)
+        }
+        hs := KidsOf headers
+        (hs.IsEmpty ()) {
+            El "table" {->} [(El "tbody" {->} body)]
+        } {
+            hcells := []
+            hs.Foreach (h: object) => { hcells.Add (El "th" {->} [h]); }
+            El "table" {->} [
+                (El "thead" {->} [(El "tr" {->} hcells)])
+                (El "tbody" {->} body)
+            ]
+        }
+    }
+
+    readonly A := (href: string kids: object) => { El "a" {"href"-> href} kids; }
+    readonly Img := (src: string alt: string) => { El "img" {"src"-> src "alt"-> alt} []; }
+    readonly Hr := () => { El "hr" {->} []; }
+    readonly Br := () => { El "br" {->} []; }
+
+    readonly Style := (css: string) => { El "style" {->} [(Raw css)]; }
+    readonly CssLink := (href: string) => { El "link" {"rel"-> "stylesheet" "href"-> href} []; }
+
+    readonly BaseCss := """
     :root { --fg:#222; --dim:#666; --line:#ddd; --code:#f6f6f6; --link:#0087bd; }
     * { box-sizing: border-box; }
     body { max-width:46rem; margin:0 auto; padding:2rem 1.2rem; color:var(--fg);
@@ -254,11 +254,11 @@ readonly BaseCss := """
     blockquote { margin:0; padding:0 1rem; border-left:3px solid var(--line); color:var(--dim); }
 """
 
-readonly Page := (opts: object body: object) => {
-    head := [(El "title" {->} [(opts.GetOr "title" "")])]
-    (KidsOf (opts.GetOr "css" [])).Foreach (css: object) => { head.Add (Style (string css)); }
-    (KidsOf (opts.GetOr "head" [])).Foreach (n: object) => { head.Add n; }
-    Doc (opts.GetOr "lang" "zh") head body
-}
+    readonly Page := (opts: object body: object) => {
+        head := [(El "title" {->} [(opts.GetOr "title" "")])]
+        (KidsOf (opts.GetOr "css" [])).Foreach (css: object) => { head.Add (Style (string css)); }
+        (KidsOf (opts.GetOr "head" [])).Foreach (n: object) => { head.Add n; }
+        Doc (opts.GetOr "lang" "zh") head body
+    }
 
-ravel ""
+}

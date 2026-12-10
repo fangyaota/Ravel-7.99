@@ -1,116 +1,116 @@
-ravel "DocSite"
+Ravel "DocSite" {
 
-using "html.rav"
-using "io.rav"
-using "glob.rav"
-using "markdown.rav"
+    using "html.rav"
+    using "io.rav"
+    using "glob.rav"
+    using "markdown.rav"
 
-readonly private SRC := "docs/tutorial"
-readonly private SITE := "Ravel 语言教程"
+    readonly private SRC := "docs/tutorial"
+    readonly private SITE := "Ravel 语言教程"
 
-readonly private CSS_FILE := SRC + "/style.css"
+    readonly private CSS_FILE := SRC + "/style.css"
 
-readonly private Toc := (text: string) => {
-    out := []
-    lines := System.SplitLines text
-    i := 0
-    while { i < (lines.Count ()); } {
-        t := (Markdown.LineAt lines i).Trim ()
-        id := "s" + (string (i + 1))
-        t.StartsWith "### " { out.Add {"lvl"-> 3 "id"-> id "text"-> (Markdown.Tail t 4)}; } { 0; }
-        t.StartsWith "## "  { out.Add {"lvl"-> 2 "id"-> id "text"-> (Markdown.Tail t 3)}; } { 0; }
-        i += 1
+    readonly private Toc := (text: string) => {
+        out := []
+        lines := System.SplitLines text
+        i := 0
+        while { i < (lines.Count ()); } {
+            t := (Markdown.LineAt lines i).Trim ()
+            id := "s" + (string (i + 1))
+            t.StartsWith "### " { out.Add {"lvl"-> 3 "id"-> id "text"-> (Markdown.Tail t 4)}; } { 0; }
+            t.StartsWith "## "  { out.Add {"lvl"-> 2 "id"-> id "text"-> (Markdown.Tail t 3)}; } { 0; }
+            i += 1
+        }
+        out;
     }
-    out;
-}
 
-readonly Page := (title: string nav: object body: object prev: object next: object) => {
-    head := [
-        (Html.El "meta" {"name"-> "viewport" "content"-> "width=device-width, initial-scale=1"} [])
-        (Html.El "title" {->} [title])
-        (Html.CssLink "style.css")
-    ]
-    Html.Doc "zh" head [
-        (Html.El "header" {->} [(Html.A "index.html" [SITE])])
-        (Html.El "div" {"class"-> "wrap"} [
-            (Html.El "nav" {->} nav)
-            (Html.El "main" {->} body)
-        ])
-        (Html.El "footer" {->} [prev (Html.El "span" {->} []) next])
-    ]
-}
+    readonly Page := (title: string nav: object body: object prev: object next: object) => {
+        head := [
+            (Html.El "meta" {"name"-> "viewport" "content"-> "width=device-width, initial-scale=1"} [])
+            (Html.El "title" {->} [title])
+            (Html.CssLink "style.css")
+        ]
+        Html.Doc "zh" head [
+            (Html.El "header" {->} [(Html.A "index.html" [SITE])])
+            (Html.El "div" {"class"-> "wrap"} [
+                (Html.El "nav" {->} nav)
+                (Html.El "main" {->} body)
+            ])
+            (Html.El "footer" {->} [prev (Html.El "span" {->} []) next])
+        ]
+    }
 
-readonly Save := (out: string rel: string text: string) => {
-    (Io.File (Io.Join out rel)).Write text;
-    print ("  " + rel);
-}
+    readonly Save := (out: string rel: string text: string) => {
+        (Io.File (Io.Join out rel)).Write text;
+        print ("  " + rel);
+    }
 
-readonly PageOf := (md: string) => { md.Replace ".md" ".html"; }
+    readonly PageOf := (md: string) => { md.Replace ".md" ".html"; }
 
-readonly Chapters := (Glob.Find (SRC + "/*.md") |> .ToList ()) |> .Sort ();
+    readonly Chapters := (Glob.Find (SRC + "/*.md") |> .ToList ()) |> .Sort ();
 
-readonly private Nav := (cur: string src: string) => {
-    out := []
-    Chapters.Foreach (p: string) => {
-        name := (Io.File p).Name ()
-        attrs := name == cur { {"href"-> (PageOf name) "class"-> "on"}; } { {"href"-> (PageOf name)}; }
+    readonly private Nav := (cur: string src: string) => {
+        out := []
+        Chapters.Foreach (p: string) => {
+            name := (Io.File p).Name ()
+            attrs := name == cur { {"href"-> (PageOf name) "class"-> "on"}; } { {"href"-> (PageOf name)}; }
 
-        out.Add (Html.El "a" attrs (Markdown.Inline (Markdown.TitleOf ((Io.File p).Read ()))))
-        name == cur {
+            out.Add (Html.El "a" attrs (Markdown.Inline (Markdown.TitleOf ((Io.File p).Read ()))))
+            name == cur {
 
-            (Toc src).Foreach (h: dict) => {
-                lvl := h.Get "lvl"
-                (lvl == 2) || (lvl == 3) {
-                    href := "#" + (string (h.Get "id"))
-                    cls := lvl == 2 { "sub"; } { "sub2"; }
-                    out.Add (Html.El "a" {"href"-> href "class"-> cls} (Markdown.Inline (string (h.Get "text"))))
-                } { 0; }
-            }
+                (Toc src).Foreach (h: dict) => {
+                    lvl := h.Get "lvl"
+                    (lvl == 2) || (lvl == 3) {
+                        href := "#" + (string (h.Get "id"))
+                        cls := lvl == 2 { "sub"; } { "sub2"; }
+                        out.Add (Html.El "a" {"href"-> href "class"-> cls} (Markdown.Inline (string (h.Get "text"))))
+                    } { 0; }
+                }
+            } { 0; }
+        }
+        out;
+    }
+
+    readonly Build := (out: string) => {
+
+        Chapters.IsEmpty () {
+            throw (Exception ("找不到 markdown 源:" + SRC + " —— 在仓库根跑,或者把 docs/ 一起带上"))
         } { 0; }
-    }
-    out;
-}
 
-readonly Build := (out: string) => {
-
-    Chapters.IsEmpty () {
-        throw (Exception ("找不到 markdown 源:" + SRC + " —— 在仓库根跑,或者把 docs/ 一起带上"))
-    } { 0; }
-
-    !(System.FileExists CSS_FILE) {
-        throw (Exception ("找不到样式表:" + CSS_FILE + " —— 和 markdown 同一处,按当前目录找"))
-    } { 0; }
-    print ("生成到 " + out + "/");
-    while { !(System.DirExists out); } { System.CreateDir out; }
-
-    i := 0
-    while { i < (Chapters.Count ()); } {
-        p := Chapters.At i
-        src := (Io.File p).Read ()
-        name := (Io.File p).Name ()
-
-        prev: object = None
-        next: object = None
-        i > 0 {
-            prev = Html.A (PageOf ((Io.File (Chapters.At (i - 1))).Name ())) ["← 上一章"]
+        !(System.FileExists CSS_FILE) {
+            throw (Exception ("找不到样式表:" + CSS_FILE + " —— 和 markdown 同一处,按当前目录找"))
         } { 0; }
-        i < ((Chapters.Count ()) - 1) {
-            next = Html.A (PageOf ((Io.File (Chapters.At (i + 1))).Name ())) ["下一章 →"]
-        } { 0; }
-        Save out (PageOf name) ((Html.Pretty (Page (Markdown.TitleOf src) (Nav name src) (Markdown.Md src) prev next)) + "\n")
-        i += 1
+        print ("生成到 " + out + "/");
+        while { !(System.DirExists out); } { System.CreateDir out; }
+
+        i := 0
+        while { i < (Chapters.Count ()); } {
+            p := Chapters.At i
+            src := (Io.File p).Read ()
+            name := (Io.File p).Name ()
+
+            prev: object = None
+            next: object = None
+            i > 0 {
+                prev = Html.A (PageOf ((Io.File (Chapters.At (i - 1))).Name ())) ["← 上一章"]
+            } { 0; }
+            i < ((Chapters.Count ()) - 1) {
+                next = Html.A (PageOf ((Io.File (Chapters.At (i + 1))).Name ())) ["下一章 →"]
+            } { 0; }
+            Save out (PageOf name) ((Html.Pretty (Page (Markdown.TitleOf src) (Nav name src) (Markdown.Md src) prev next)) + "\n")
+            i += 1
+        }
+
+        entries := []
+        Chapters.Foreach (p: string) => {
+            name := (Io.File p).Name ()
+            entries.Add (Html.El "a" {"href"-> (PageOf name)} (Markdown.Inline (Markdown.TitleOf ((Io.File p).Read ()))))
+        }
+        idx := [(Html.H1 SITE) (Html.El "ul" {"class"-> "chapters"} entries)]
+        Save out "index.html" ((Html.Pretty (Page SITE [] idx None None)) + "\n")
+
+        Save out "style.css" (((Io.File CSS_FILE).Read ()).Replace "\r\n" "\n")
+        print ("好了 —— " + out + "/index.html");
     }
 
-    entries := []
-    Chapters.Foreach (p: string) => {
-        name := (Io.File p).Name ()
-        entries.Add (Html.El "a" {"href"-> (PageOf name)} (Markdown.Inline (Markdown.TitleOf ((Io.File p).Read ()))))
-    }
-    idx := [(Html.H1 SITE) (Html.El "ul" {"class"-> "chapters"} entries)]
-    Save out "index.html" ((Html.Pretty (Page SITE [] idx None None)) + "\n")
-
-    Save out "style.css" (((Io.File CSS_FILE).Read ()).Replace "\r\n" "\n")
-    print ("好了 —— " + out + "/index.html");
 }
-
-ravel ""

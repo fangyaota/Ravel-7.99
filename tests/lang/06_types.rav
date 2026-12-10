@@ -24,7 +24,7 @@ print (5.: int)
 print ("s" : string)
 print (bool true)
 print ((System.String "") == "")
-ravel "117_metaclass"
+Ravel "117_metaclass" {
 
 MyMeta ::= class type {
     private parentInit := init;
@@ -43,16 +43,16 @@ MyClass := MyMeta {
 c := MyClass ()
 print (c.x)
 print (typeof MyClass)
-ravel ""
+}
 
-ravel "164_subtypes_user_class"
+Ravel "164_subtypes_user_class" {
 
 C ::= class { init = () => { 0; this; }; }
 D ::= class C { init = () => { 0; this; }; }
 print ((C.parent) == object)
-ravel ""
+}
 
-ravel "153_value_display"
+Ravel "153_value_display" {
 
 C := class { init = () => { 0; this; }; x: int = 1; s: string = "hi"; }
 c := C ()
@@ -82,8 +82,8 @@ print ([[[1]]])
 
 print ({"a"-> 1 "b"-> "x"})
 print ({1 2 3})
-ravel ""
-ravel "m13"
+}
+Ravel "m13" {
 f := () => { k; }
 g := f.Prepend ((sc) => { sc.Define "k" "injected"; })
 print (g ())
@@ -112,9 +112,9 @@ order := []
 body := () => { order.Add "body"; 3; }
 print ((body.Append ((sc) => { order.Add "after"; })) ())
 print order
-ravel ""
+}
 
-ravel "118_metaclass_print"
+Ravel "118_metaclass_print" {
 # metaclass:在 init 里挂钩建类过程
 # `parentInit parent body` 就是"走默认那套建类逻辑",它返回建出来的那个类。
 LoggingMeta ::= class type {
@@ -137,11 +137,11 @@ M2 := LoggingMeta object {
 }
 m := M2 ()
 print (m.name)
-ravel ""
+}
 
 # ═══ 121_meta_default(并入) ═══
 
-ravel "m4"
+Ravel "m4" {
 using "keys.rav"
 
 probe := () => {
@@ -175,6 +175,7 @@ probe := () => {
     print "end"
 }
 probe ()
+}
 
 # --- expected ---
 # Integer

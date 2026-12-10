@@ -1,4 +1,4 @@
-ravel "m21"
+Ravel "m21" {
 esc: Continuation = _
 print (typeof esc)
 print esc
@@ -52,8 +52,8 @@ cur := GeneratorCursor (() => { (); })
 print cur.NextFromProducer
 print ((cur.NextFromProducer) : Continuation)
 print "end"
-ravel ""
-ravel "m22"
+}
+Ravel "m22" {
 using "plugins/Ravel.Reflect.dll"
 
 t := Reflect.Type "System.Console"
@@ -109,8 +109,8 @@ try {
     Reflect.Call (Reflect.Type "System.Console") "WriteLine" [(x: int) => { x; }]
 } (e: Exception) => { print (e.Message.Contains "无法调用 Ravel 函数"); }
 print "done"
-ravel ""
-ravel "m23"
+}
+Ravel "m23" {
 pick := '+' => { "加"; }
       | '-' => { "减"; }
       | '=' => { "等"; }
@@ -131,7 +131,7 @@ print (kind '9')
 
 print 'q'
 print ('+' == '+')
-ravel ""
+}
 
 # --- expected ---
 # Continuation

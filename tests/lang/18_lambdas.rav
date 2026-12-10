@@ -1,4 +1,4 @@
-ravel "m47"
+Ravel "m47" {
 double := (x: int) => x * 2
 print (double 21)
 
@@ -24,8 +24,8 @@ f := (x: int) => { y := x * 2; y + 1; }
 print (f 3)
 
 print ((try { eval "g := (x: int) => { x * 2 }"; } (e: Exception) => { "1: " + e.Message; }))
-ravel ""
-ravel "m48"
+}
+Ravel "m48" {
 inc := x => x + 1
 print (inc 2)
 
@@ -53,8 +53,8 @@ print (_ => 7)
 hole := _ => _ + 1
 print ((hole 5) 6)
 print ((try { eval "f := x: int => x + 1"; } (e: Exception) => { "2: " + e.Message; }))
-ravel ""
-ravel "m49"
+}
+Ravel "m49" {
 D ::= class {
     return: int = 7
 }
@@ -64,7 +64,7 @@ f := () => { return 42; }
 print (f ())
 print ((try { eval "return 1"; } (e: Exception) => { "1: " + "报错了"; }))
 print ((try { eval "break"; } (e: Exception) => { "2: " + "报错了"; }))
-ravel "m50"
+Ravel "m50" {
 x := 1
 + 2
 print x
@@ -99,8 +99,8 @@ Box ::= class {
     < := (o: Box) => { 42; }
 }
 print ((Box ()) < (Box ()))
-ravel ""
-ravel "m51"
+}
+Ravel "m51" {
 print (~5)
 print ({5;})
 print ((~5) ())
@@ -135,8 +135,8 @@ print ((try { f := x => ({x;}) + 1; print (f 5); } (e: Exception) => { "吃尽: 
 
 run := (b: function) => { b (); }
 print (run ~9)
-ravel ""
-ravel "m52"
+}
+Ravel "m52" {
 xs := [1 2 3]
 print (xs.Map (x) => { x * 2; }
     .Sum ())
@@ -168,8 +168,8 @@ print ((Some "abc"
     ?.Length ()) ?? -1)
 print ((None
     ?.Length ()) ?? -1)
-ravel ""
-ravel "m53"
+}
+Ravel "m53" {
 print ([i * i for i in [1 2 3 4] if (i > 1)])
 print ([i * 10 + j for i in [1 2] for j in [3 4]])
 print ([i for i in [1 2] if (i > 1) for j in [3]])
@@ -186,7 +186,8 @@ print ([i for i in (j * 2 for j in [1 2])])
 print ([[k v] for [k v] in [[1 2] [3 4]]])
 print ({k -> v for [k v] in [["a" 1]]})
 print ([x for (x: int) in [1 2]])
-ravel ""
+}
+}
 
 # --- expected ---
 # 42

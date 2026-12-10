@@ -1,5 +1,5 @@
 # interface 前置要求
-ravel "218_main0"
+Ravel "218_main0" {
 myTrait ::= interface {
     by a : int = _
     by b : function = _
@@ -76,9 +76,9 @@ ListLike ::= interface [IEnumerable IMonad] {
 }
 print (ListLike <: IEnumerable)
 print (ListLike <: IMonad)
-ravel ""
+}
 
-ravel "219_interface_operator"
+Ravel "219_interface_operator" {
 T ::= interface {
     by a : int = _
     by + := property (() => { (o: object) => { instance.a + 100; }; }) ((v: function) => { (); })
@@ -135,7 +135,7 @@ scoped := () => {
 }
 scoped ()
 try { print ((S ()) + 1); } (err: Exception) => { print ("3: " + "报错了"); }
-ravel ""
+}
 # --- expected ---
 # BaseInterface
 # true

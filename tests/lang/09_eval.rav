@@ -13,14 +13,14 @@ print (c.get ())
 
 try { eval "eval \"print (1 + true)\""; } (e: Exception) => { print ("79_eval_error: " + "报错了"); }
 
-ravel "184_eval_syntax_error"
+Ravel "184_eval_syntax_error" {
 
 try { eval "1 +"; } (e: Exception) => { print ("A[" + (string (e)) + "]"); }
 try { eval "print )"; } (e: Exception) => { print ("B[" + (string (e)) + "]"); }
 print "after"
 
-ravel ""
-ravel "m18"
+}
+Ravel "m18" {
 i := 0
 while { i < 5; } { i++; }
 print i
@@ -58,8 +58,8 @@ print ((try { eval "x := 1\n++x"; } (e: Exception) => { "3: " + "报错了"; }))
 print ((try { eval "a := 1\n(a + 1)++"; } (e: Exception) => { "4: " + "报错了"; }))
 print ((try { eval "f := (p: int) => { p; }\nx := 1\nf x++"; } (e: Exception) => { "5: " + "报错了"; }))
 print ((try { eval "a := 10\nb := 3\na--b"; } (e: Exception) => { "6: " + "报错了"; }))
-ravel ""
-ravel "m19"
+}
+Ravel "m19" {
 print ((None ?? 0))
 print ((Some 7) ?? 0)
 后备值 := "有值"
@@ -128,7 +128,7 @@ print ((None |> ?.Count ()) ?? 0)
 
 try { eval "(1 + 2) ??= 3"; } (e: Exception) => { print ("2: " + "报错了"); }
 try { eval "1 ? 2"; } (e: Exception) => { print ("3: " + "报错了"); }
-ravel ""
+}
 
 # --- expected ---
 # [1 2 3 4]

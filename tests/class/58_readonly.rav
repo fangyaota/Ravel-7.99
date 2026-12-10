@@ -1,7 +1,7 @@
 # readonly/访问控制
 using "math.rav"
 
-ravel "58_main0"
+Ravel "58_main0" {
 C := class {
     init = () => { 0; this; }
     readonly x: int = 10
@@ -10,9 +10,9 @@ c := C ()
 print (c.x)
 
 try { eval "C59 := class {\n    init = () => { x = 99; this; }\n    readonly x: int = 10\n}\nc59 := C59 ()\nprint (c59.x)"; } (e: Exception) => { print ("59_readonly_error: " + "报错了"); }
-ravel ""
+}
 
-ravel "199_lib_readonly"
+Ravel "199_lib_readonly" {
 using "math.rav"
 Ex.Try { print = 1; } (e: Exception) => { print ("赋值: " + "报错了"); }
 Ex.Try { true = false; } (e: Exception) => { print ("常量: " + "报错了"); }
@@ -27,11 +27,11 @@ f := () => { print := 9; print; }
 print (f ())
 print (print : function)
 print "done"
-ravel ""
+}
 
 try { eval "true := 1"; } (e: Exception) => { print ("200_readonly_redefine: " + "报错了"); }
 
-ravel "68_main3"
+Ravel "68_main3" {
 C := class {
     init = () => { 0; this; }
     private secret: int = 42
@@ -44,9 +44,9 @@ c.set 99
 c.show ()
 
 try { eval "C69 := class {\n    init = () => { 0; this; }\n    private secret: int = 42\n}\nc69 := C69 ()\nprint (c69.secret)"; } (e: Exception) => { print ("69_access_private_err: " + "报错了"); }
-ravel ""
+}
 
-ravel "70_access_protected"
+Ravel "70_access_protected" {
 Base := class {
     init = () => { 0; ; this; }
     protected val: int = 10
@@ -59,24 +59,24 @@ Child := class Base {
 c := Child ()
 c.show ()
 c.show2 ()
-ravel ""
+}
 
-ravel "68_main5"
+Ravel "68_main5" {
 try { eval "Base := class {\n    init = () => { 0; this; }\n    protected val: int = 10\n}\nb := Base ()\nprint (b.val)"; } (e: Exception) => { print ("71_access_protected_err: " + "报错了"); }
 
 try { eval "C72 := class {\n    init = () => { 0; this; }\n    unreadable x: int = 99\n}\nc72 := C72 ()\nprint (c72.x)"; } (e: Exception) => { print ("72_access_unreadable: " + "报错了"); }
-ravel ""
+}
 
-ravel "73_access_outdated"
+Ravel "73_access_outdated" {
 C := class {
     init = () => { 0; this; }
     outdated old: int = 77
 }
 c := C ()
 print (c.old)
-ravel ""
+}
 
-ravel "74_access_mixed"
+Ravel "74_access_mixed" {
 C := class {
     init = () => { 0; this; }
     public    a: int = 1
@@ -93,9 +93,9 @@ C := class {
 c := C ()
 print (c.a)
 c.show ()
-ravel ""
+}
 
-ravel "172_core_bare_ident"
+Ravel "172_core_bare_ident" {
 C := class {
     init = () => { 0; this; }
     core secret: int = 42
@@ -103,13 +103,13 @@ C := class {
 }
 c := C ()
 c.show ()
-ravel ""
+}
 
-ravel "68_main9"
+Ravel "68_main9" {
 try { eval "# core 字段:类体里用裸标识符读,没进 unsafe 就该拦住(和 c.secret 一个待遇)\nC173 := class {\n    init = () => { 0; this; }\n    core secret: int = 42\n    peek := () => { print secret; }\n}\nc173 := C173 ()\nc173.peek ()"; } (e: Exception) => { print ("173_core_bare_ident_err: " + "报错了"); }
-ravel ""
+}
 
-ravel "180_unsafe_scope"
+Ravel "180_unsafe_scope" {
 C := class {
     init = () => { 0; this; }
     core secret: int = 42
@@ -120,7 +120,7 @@ c.peek ()
 (unused: object) => { unsafe (); 0; } (0)
 try { print c.secret; } (e: Exception) => { print ("blocked: " + "报错了"); }
 try { c.secret = 1; } (e: Exception) => { print ("blocked: " + "报错了"); }
-ravel ""
+}
 # --- expected ---
 # 10
 # 59_readonly_error: 报错了

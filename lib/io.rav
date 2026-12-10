@@ -1,161 +1,161 @@
 using "tasks.rav"
 
 readonly IEntry ::= interface {
-    by Exists : function = _
-    by IsDir : function = _
-    by Delete : function = _
-    by Name : function = _
+        by Exists : function = _
+        by IsDir : function = _
+        by Delete : function = _
+        by Name : function = _
 }
 
 readonly IFile ::= interface IEntry {
-    by Read : function = _
-    by Write : function = _
-    by Append : function = _
-    by Size : function = _
+        by Read : function = _
+        by Write : function = _
+        by Append : function = _
+        by Size : function = _
 }
 
 readonly IDir ::= interface IEntry {
-    by List : function = _
+        by List : function = _
 }
 
 using "path.rav"
 using "iomem.rav"
 using "jsonfs.rav"
 
-ravel "Io"
+Ravel "Io" {
 
-readonly Current := Path.Current
-readonly ChDir := Path.ChDir
-readonly Join := Path.Join
-readonly DirName := Path.DirName
-readonly BaseName := Path.BaseName
-readonly Ext := Path.Ext
+    readonly Current := Path.Current
+    readonly ChDir := Path.ChDir
+    readonly Join := Path.Join
+    readonly DirName := Path.DirName
+    readonly BaseName := Path.BaseName
+    readonly Ext := Path.Ext
 
-readonly ReadAction := IoMem.ReadAction
-readonly WriteAction := IoMem.WriteAction
-readonly AppendAction := IoMem.AppendAction
-readonly EachLineAction := IoMem.EachLineAction
+    readonly ReadAction := IoMem.ReadAction
+    readonly WriteAction := IoMem.WriteAction
+    readonly AppendAction := IoMem.AppendAction
+    readonly EachLineAction := IoMem.EachLineAction
 
-readonly MemFile := IoMem.MemFile
-readonly MemDir := IoMem.MemDir
+    readonly MemFile := IoMem.MemFile
+    readonly MemDir := IoMem.MemDir
 
-readonly JsonNode := IoJson.JsonNode
-readonly JsonFile := IoJson.JsonFile
-readonly JsonOf := IoJson.JsonOf
+    readonly JsonNode := IoJson.JsonNode
+    readonly JsonFile := IoJson.JsonFile
+    readonly JsonOf := IoJson.JsonOf
 
-readonly PathOf := (p: object) => {
-    (typeof (p)) == string { p; } { p.Path; }
-}
-
-readonly private EntryAt := (path: string isDir: bool) => {
-    isDir { Dir path; } { File path; }
-}
-
-readonly File ::= class {
-    Path: string = ""
-
-    init = (path: string) => { Path = System.PathClean path; this; }
-
-    Name := () => { System.PathBase Path; }
-    Exists := () => { System.FileExists Path; }
-    IsDir := () => { false; }
-    Size := () => { System.PathSize Path; }
-    LastWrite := () => { System.PathTime Path; }
-    Read := () => { System.ReadText Path; }
-    Lines := () => { System.SplitLines (System.ReadText Path); }
-    Write := (text: string) => { System.WriteText Path text; (); }
-    Append := (text: string) => { System.AppendText Path text; (); }
-
-    ReadTask := () => { Tasks.Of (System.ReadTextTask Path); }
-    WriteTask := (text: string) => { Tasks.Of (System.WriteTextTask Path text); }
-    AppendTask := (text: string) => { Tasks.Of (System.AppendTextTask Path text); }
-    Delete := () => { System.DeletePath Path; (); }
-
-    CopyTo := (dest: object) => {
-        d := PathOf dest
-        System.CopyPath Path d
-        File d;
-    }
-    MoveTo := (dest: object) => {
-        d := PathOf dest
-        System.MovePath Path d
-        Path = System.PathClean d
-        this;
-    }
-    Rename := (name: string) => { MoveTo (System.PathJoin (System.PathDir Path) name); }
-}
-
-readonly Dir ::= class {
-    Path: string = ""
-
-    init = (path: string) => { Path = System.PathClean path; this; }
-
-    Name := () => { System.PathBase Path; }
-    Exists := () => { System.DirExists Path; }
-    IsDir := () => { true; }
-    Create := () => { System.CreateDir Path; this; }
-    Delete := () => { System.DeletePath Path; (); }
-
-    Child := (name: string) => {
-        p := System.PathJoin Path name
-        EntryAt p (System.DirExists p);
-    }
-    Parent := () => { Dir (System.PathDir Path); }
-
-    Mkdir := (name: string) => {
-        d := Dir (System.PathJoin Path name)
-        d.Create ()
-        d;
+    readonly PathOf := (p: object) => {
+        (typeof (p)) == string { p; } { p.Path; }
     }
 
-    List := () => {
-        raw := System.ListDir Path
-
-        names := (raw.Keys ()).Sort ()
-        out := {->}
-
-        names.Foreach (n: string) => { out.Set n (EntryAt (System.PathJoin Path n) (raw.Get n)); }
-        out
+    readonly private EntryAt := (path: string isDir: bool) => {
+        isDir { Dir path; } { File path; }
     }
 
-    Files := () => { Pick false; }
-    Dirs := () => { Pick true; }
+    readonly File ::= class {
+        Path: string = ""
 
-    Pick := (wantDir: bool) => {
-        out := {->}
-        all := List ()
-        (all.Keys ()).Foreach (n: string) => {
-            e := all.Get n
-            (e.IsDir ()) == wantDir { out.Set n e; } { 0; }
+        init = (path: string) => { Path = System.PathClean path; this; }
+
+        Name := () => { System.PathBase Path; }
+        Exists := () => { System.FileExists Path; }
+        IsDir := () => { false; }
+        Size := () => { System.PathSize Path; }
+        LastWrite := () => { System.PathTime Path; }
+        Read := () => { System.ReadText Path; }
+        Lines := () => { System.SplitLines (System.ReadText Path); }
+        Write := (text: string) => { System.WriteText Path text; (); }
+        Append := (text: string) => { System.AppendText Path text; (); }
+
+        ReadTask := () => { Tasks.Of (System.ReadTextTask Path); }
+        WriteTask := (text: string) => { Tasks.Of (System.WriteTextTask Path text); }
+        AppendTask := (text: string) => { Tasks.Of (System.AppendTextTask Path text); }
+        Delete := () => { System.DeletePath Path; (); }
+
+        CopyTo := (dest: object) => {
+            d := PathOf dest
+            System.CopyPath Path d
+            File d;
         }
-        out
+        MoveTo := (dest: object) => {
+            d := PathOf dest
+            System.MovePath Path d
+            Path = System.PathClean d
+            this;
+        }
+        Rename := (name: string) => { MoveTo (System.PathJoin (System.PathDir Path) name); }
     }
-}
 
-impl (IEntry File {;})
-impl (IFile File {;})
-impl (IEntry Dir {;})
-impl (IDir Dir {;})
+    readonly Dir ::= class {
+        Path: string = ""
 
-readonly Lines := (f: IFile) => {
-    Generator (y: function) => {
-        (System.SplitLines (f.Read ())).Foreach (l: string) => { y l; }
-    }
-}
+        init = (path: string) => { Path = System.PathClean path; this; }
 
-readonly CopyTo := (from: IFile to: IFile) => { to.Write (from.Read ()); (); }
+        Name := () => { System.PathBase Path; }
+        Exists := () => { System.DirExists Path; }
+        IsDir := () => { true; }
+        Create := () => { System.CreateDir Path; this; }
+        Delete := () => { System.DeletePath Path; (); }
 
-readonly EachDir := (d: IDir f: function) => {
-    walk := (dir: IDir prefix: string) => {
-        all := dir.List ()
-        (all.Keys ()).Foreach (name: string) => {
-            e := all.Get name
-            here := prefix == "" { name; } { Join prefix name; }
-            f here e
-            e.IsDir () { walk e here; } { 0; }
+        Child := (name: string) => {
+            p := System.PathJoin Path name
+            EntryAt p (System.DirExists p);
+        }
+        Parent := () => { Dir (System.PathDir Path); }
+
+        Mkdir := (name: string) => {
+            d := Dir (System.PathJoin Path name)
+            d.Create ()
+            d;
+        }
+
+        List := () => {
+            raw := System.ListDir Path
+
+            names := (raw.Keys ()).Sort ()
+            out := {->}
+
+            names.Foreach (n: string) => { out.Set n (EntryAt (System.PathJoin Path n) (raw.Get n)); }
+            out
+        }
+
+        Files := () => { Pick false; }
+        Dirs := () => { Pick true; }
+
+        Pick := (wantDir: bool) => {
+            out := {->}
+            all := List ()
+            (all.Keys ()).Foreach (n: string) => {
+                e := all.Get n
+                (e.IsDir ()) == wantDir { out.Set n e; } { 0; }
+            }
+            out
         }
     }
-    walk d ""
-}
 
-ravel ""
+    impl (IEntry File {;})
+    impl (IFile File {;})
+    impl (IEntry Dir {;})
+    impl (IDir Dir {;})
+
+    readonly Lines := (f: IFile) => {
+        Generator (y: function) => {
+            (System.SplitLines (f.Read ())).Foreach (l: string) => { y l; }
+        }
+    }
+
+    readonly CopyTo := (from: IFile to: IFile) => { to.Write (from.Read ()); (); }
+
+    readonly EachDir := (d: IDir f: function) => {
+        walk := (dir: IDir prefix: string) => {
+            all := dir.List ()
+            (all.Keys ()).Foreach (name: string) => {
+                e := all.Get name
+                here := prefix == "" { name; } { Join prefix name; }
+                f here e
+                e.IsDir () { walk e here; } { 0; }
+            }
+        }
+        walk d ""
+    }
+
+}

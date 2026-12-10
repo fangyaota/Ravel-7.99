@@ -1,5 +1,5 @@
 # property 属性基础
-ravel "138_main0"
+Ravel "138_main0" {
 C := class {
     init = () => { this._val = 0; this; }
     _val: int = 0
@@ -99,9 +99,9 @@ print ((Bag.At 0).Get ())
 print ("至此 getter 被调了 " + (string (GetCalls)) + " 次")
 try { print (by pp._v); } (e2: Exception) => { print ("10: " + string e2); }
 try { print (by plain); } (e2: Exception) => { print ("11: " + string e2); }
-ravel ""
+}
 
-ravel "142_property_attrs"
+Ravel "142_property_attrs" {
 C := class {
     init = () => { 0; this; }
     readonly x: int = 42
@@ -112,7 +112,7 @@ C := class {
 }
 c := C ()
 c.probe ()
-ravel ""
+}
 # --- expected ---
 # 99
 # 7

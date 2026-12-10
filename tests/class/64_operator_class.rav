@@ -1,7 +1,7 @@
 # 运算符/模块类型
 using "math.rav"
 
-ravel "64_main0"
+Ravel "64_main0" {
 Vec := class {
     init = () => { this.v = 10; this; }
     v: int = 0
@@ -15,9 +15,9 @@ print (a * 3)
 print (a - 2)
 addFn := a.+
 print (addFn 100)
-ravel ""
+}
 
-ravel "65_operator_inherit"
+Ravel "65_operator_inherit" {
 Node := class { init = () => { 0; this; }; }
 Child := class Node {
     init = () => { 0; this; }
@@ -40,9 +40,9 @@ d := Derived ()
 b := Base ()
 print (d + 5)
 print (b + 5)
-ravel ""
+}
 
-ravel "66_operator_isolation"
+Ravel "66_operator_isolation" {
 A := class {
     init = () => { this.n = 1; this; }
     n: int = 0
@@ -53,9 +53,9 @@ a2 := A ()
 a1.n = 100
 print (a1 + 0)
 print (a2 + 0)
-ravel ""
+}
 
-ravel "67_operator_this"
+Ravel "67_operator_this" {
 B := class {
     init = () => { this.val = 10; this; }
     val: int = 0
@@ -68,9 +68,9 @@ print (b * 3)
 b.val = 50
 print (b + 5)
 print (b * 3)
-ravel ""
+}
 
-ravel "151_operator_section"
+Ravel "151_operator_section" {
 add2 := +.2
 print (add2 5)
 
@@ -89,9 +89,9 @@ print ((<.5) 3)
 
 d := 2.+
 print (d 3)
-ravel ""
+}
 
-ravel "281_main5"
+Ravel "281_main5" {
 using "math.rav"
 
 print (typeof (Math))
@@ -113,14 +113,14 @@ try { Math.Nope; } (e: Exception) => { print ("2: " + "报错了"); }
 
 try { Math <: object; } (e: Exception) => { print ("3: " + "报错了"); }
 try { 5 <: int; } (e: Exception) => { print ("4: " + "报错了"); }
-ravel ""
+}
 
-ravel "Mine"
+Ravel "Mine" {
 print (typeof (Mine))
 print (Mine)
-ravel ""
+}
 
-ravel "64_identity"
+Ravel "64_identity" {
 same := [1 2]
 other := [1 2]
 print (1 === 1)
@@ -145,8 +145,8 @@ Iffy := class { init = () => { 0; this; }; === := (o) => { "mine"; } }
 print (try { Iffy (); } (e: Exception) => { string e; })
 print ((Point ()) === (Point ()))
 print (p !== p)
-ravel ""
-ravel "64_container_ops"
+}
+Ravel "64_container_ops" {
 print ([1 2] + [3])
 print ([1 2 2] - [2])
 xs := [1 2]
@@ -164,7 +164,7 @@ print ("ab" + "cd")
 print (1 + 2)
 try { print ({1 2} + 5); } (e: Exception) => { print ("1: " + "报错了"); }
 try { print ({1 -> "a"} + [1]); } (e: Exception) => { print ("2: " + "报错了"); }
-ravel ""
+}
 
 # --- expected ---
 # 15

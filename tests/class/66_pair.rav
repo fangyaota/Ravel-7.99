@@ -1,5 +1,5 @@
 # pair:值类型的一对
-ravel "66_pair"
+Ravel "66_pair" {
 p := pair 1 "a"
 print p
 print (p.Key)
@@ -44,6 +44,7 @@ p.Foreach ((x) => { print x; })
 print k
 print v
 try { p.At 2; } (e: Exception) => { print ("1: " + "报错了"); }
+}
 
 # --- expected ---
 # 1 -> a

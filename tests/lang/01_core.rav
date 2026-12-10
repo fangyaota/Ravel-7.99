@@ -78,7 +78,7 @@ print 99999999999n
 try { eval "y := 1
 f := () => { y }"; } (e: Exception) => { print ("needs_semicolon: " + "报错了"); }
 try { eval "print (System.Class)"; } (e: Exception) => { print ("no_class_type: " + "报错了"); }
-ravel "231_nesting_sugar"
+Ravel "231_nesting_sugar" {
 xs := [3 1 2]
 print (xs.Count () |> .ToString ())
 print (xs.Count () |> .ToString () |> .Length ())
@@ -92,8 +92,8 @@ print (incr 1 * 5)
 print ((incr 1) * 5)
 print (incr <| 1 * 5)
 print (incr <| [10 20].Count ())
-ravel ""
-ravel "136_fn_meta"
+}
+Ravel "136_fn_meta" {
 # fn.scope / fn.setScope
 # (原来还测 fn.setType 和 C.Proto (),但 setType 和 Proto 都已不存在——
 #  ADR-0001 里「Proto / Instantiate」本来就被判定为泄漏抽象、建议砍掉)
@@ -110,7 +110,7 @@ g := () => { x; }
 c := C ()
 c.attach g
 print (g ())
-ravel "177_param_type_mismatch"
+Ravel "177_param_type_mismatch" {
 # lambda 参数类型不对:消息要说清哪个参数、要什么、得到什么
 # 从前固定是四个字「这一格要的是」,调用失败时完全看不出错在哪
 f := (n: int) => { n; }
@@ -120,7 +120,7 @@ try { f "abc"; } (e: Exception) => { print ("1: " + "报错了"); }
 g := f | (s: string) => { 0 - 1; }
 print (g "abc")
 print (g 7)
-ravel "189_alternate_chain"
+Ravel "189_alternate_chain" {
 # `|` 三个以上分支也要能试到
 # `x | y | z` 解析成 `(x | y) | z`。从前 `|` 只是把两侧塞进 ControlFunction,
 # 于是外层那个 try 帧里那句 CallInto 只**推**了内层的帧就返回了,内层两分支都失败时
@@ -141,6 +141,9 @@ h := (a: int) => { 0; } | (a: string) => { 1; } | (a: bool) => { 2; } | (a: real
 print (h 1)
 print (h 1.5)
 print (h false)
+}
+}
+}
 
 # --- expected ---
 # 1

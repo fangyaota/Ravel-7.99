@@ -74,7 +74,7 @@ root.Delete ()
 print (root.Exists ())
 
 # ═══ 61_filesystem(并入) ═══
-ravel "61_filesystem"
+Ravel "61_filesystem" {
 # ===== 文件系统 =====
 
 Node := class {
@@ -178,10 +178,10 @@ print (c.read ())
 print "=== not found ==="
 nf := root.find "nope"
 print (nf.getName ())
-ravel ""
+}
 
 # ═══ 230_io_abstract(并入) ═══
-ravel "230_io_abstract"
+Ravel "230_io_abstract" {
 # 抽象那一层：`IEntry` / `IFile` / `IDir` —— "文件"先是个**形状**，磁盘只是其中一个实现。
 #
 # 这个用例在测试里**现写一个内存文件系统**（十几行，就用 tests/61 那种"content 字段"的做法），
@@ -277,10 +277,10 @@ print ((Io.AppendAction disk ("又一行\n")).Then (Io.ReadAction disk) |> .Perf
 disk.Delete ()
 root.Delete ()
 print (root.Exists ())
-ravel ""
+}
 
 # ═══ 232_io_console(并入) ═══
-ravel "232_io_console"
+Ravel "232_io_console" {
 # 控制台也是文件:`stdout` / `stderr` / `stdin` 三个单例值都实现 `IFile`。
 #
 # 这一层的好处就在这儿 —— 对着接口写的代码直接能用:`Io.CopyTo f Terminal.Stdout` 把文件倒进终端,
@@ -338,10 +338,10 @@ f.Delete ()
 d.Delete ()
 print (d.Exists ())
 print "end"
-ravel ""
+}
 
 # ═══ 240_cmd(并入) ═══
-ravel "240_cmd"
+Ravel "240_cmd" {
 # `cmd` —— 跑一条外部命令,**走系统 shell**(Windows 上是 `cmd.exe /c`,别处 `/bin/sh -c`),
 # 管道 / 重定向 / 通配符都归它管。交回一张 dict:`out`(标准输出)/ `err`(标准错误)/ `code`(退出码)。
 #
@@ -364,7 +364,7 @@ print (((cmd "echo ${n * 3}").Get "out").Trim ())
 print ((cmd "echo x").Keys ())
 print (typeof (cmd "echo x"))
 print "end"
-ravel ""
+}
 # --- expected ---
 # true
 # hi

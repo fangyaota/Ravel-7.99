@@ -53,15 +53,15 @@ w { print i; i += 1; }
 fe := [10 20].Foreach
 fe (x: int) => { print x; }
 
-ravel "169_control_flow_args"
+Ravel "169_control_flow_args" {
 
 try { 1 { 2; } { 3; } } (e: Exception) => { print ("1: " + "报错了"); }
 try { while { 1; } { 0; } } (e: Exception) => { print ("2: " + "报错了"); }
 try { 5.Foreach (x: object) => { 0; } } (e: Exception) => { print ("3: " + "报错了"); }
 print "after"
-ravel ""
+}
 
-ravel "182_control_arg_types"
+Ravel "182_control_arg_types" {
 
 try { with 5 6; } (e: Exception) => { print ("1: " + "报错了"); }
 try { with 5 {->}; } (e: Exception) => { print ("2: " + "报错了"); }
@@ -75,9 +75,9 @@ C := class {
 
 w := with (C ()) { x = 99; }
 print w.x
-ravel ""
+}
 
-ravel "m5"
+Ravel "m5" {
 e := ([10 20].GetEnumerator ())
 print (e.HasNext ())
 print (e.HasNext ())
@@ -104,7 +104,7 @@ print (c.Current)
 print (c.HasNext ())
 print (c.MoveNext ())
 
-ravel "225_callcc_scopes"
+Ravel "225_callcc_scopes" {
 escE: object = 0
 haveE := false
 doneE := false
@@ -179,15 +179,17 @@ o2 := C ()
 try { print (o2.h); } (e: Exception) => { print ("caught " + "报错了"); }
 print (Ex.HandlerStack.Count ())
 print "end"
-ravel ""
+}
 
-ravel "ternary"
+Ravel "ternary" {
 x := 5
 print (x if (x > 0) else 0)
 print (1 + 2 if false else 3)
 print (1 if false else 2 if false else 3)
 print ((true { 1; } { 2; }) if true else 0)
 print ([x if (x > 1) else 0 for x in [1 2 3]])
+}
+}
 
 # --- expected ---
 # <block>

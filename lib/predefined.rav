@@ -51,7 +51,6 @@ readonly cmd := System.Cmd
 readonly assert := System.Assert
 readonly eval := System.Eval
 readonly with := System.With
-readonly ravel := System.RavelMod
 readonly using := System.Using
 readonly use := System.Use
 readonly impl := System.Impl

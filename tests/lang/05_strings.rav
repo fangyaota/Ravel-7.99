@@ -83,7 +83,7 @@ print (Keys.Of 'x')
 print "end"
 
 # ═══ 170_string_escape(并入) ═══
-ravel "170_string_escape"
+Ravel "170_string_escape" {
 # 字符串转义。以前 lexer 只找下一个引号,所以字符串里根本放不进 `"`,
 # `"say \"hi\""` 会被当成两个串,再报「未预期的字符」。
 # 不认识的转义原样保留(含反斜杠),免得把 Windows 路径这类文本吃掉。
@@ -92,10 +92,10 @@ print ("tab:\tend")
 print ("line1\nline2")
 print ("back\\slash")
 print ("stays:\dz")
-ravel ""
+}
 
 # ═══ 239_interpolation(并入) ═══
-ravel "m10"
+Ravel "m10" {
 s := """
     第一行
     第二行
@@ -104,12 +104,12 @@ s := """
 print s
 print (s.Length ())
 print (s.Contains "第二行")
-ravel ""
-ravel "m11"
+}
+Ravel "m11" {
 print (try { eval "bad := \"\"\"\n    第一行\n  第二行\n    \"\"\""; } (e: Exception) => { string e; })
 print (try { eval "x := \"\"\"\n没收尾"; } (e: Exception) => { string e; })
-ravel ""
-ravel "m12"
+}
+Ravel "m12" {
 #ignore-types true
 x: int = "s"
 print x
@@ -131,7 +131,7 @@ try { z: int = "s"; } (e: Exception) => { print "back: " + "报错了"; }
 h := (a: int) => { a; }
 try { h "s"; } (e: Exception) => { print "param: " + "报错了"; }
 print "done"
-ravel ""
+}
 
 # --- expected ---
 # a

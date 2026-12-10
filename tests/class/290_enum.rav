@@ -2,7 +2,7 @@
 using "enum.rav"
 using "singleton.rav"
 
-ravel "290_main0"
+Ravel "290_main0" {
 using "enum.rav"
 
 myEnum ::= enum {
@@ -48,9 +48,9 @@ print ((sub.Of 2).Name)
 
 try { plain ::= class { x: int = 0; }; bad ::= enum plain { X := 1; }; } (e: Exception) => { print ("2: " + "报错了"); }
 print "end"
-ravel ""
+}
 
-ravel "291_main1"
+Ravel "291_main1" {
 using "enum.rav"
 
 perms ::= flags {
@@ -102,7 +102,7 @@ e ::= enum {
 }
 print ((try { e.A | e.B; } (ex: Exception) => { "2: " + "报错了"; }))
 print ((try { e.A.Has e.B; } (ex: Exception) => { "3: " + "报错了"; }))
-ravel ""
+}
 
 using "singleton.rav"
 

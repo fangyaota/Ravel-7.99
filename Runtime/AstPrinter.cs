@@ -64,19 +64,21 @@ internal static class AstPrinter
 
     public static string Block(BlockExpr b) => Fit(BlockInner(b, -1));
 
+    private static string Tail(Statement s) => s is DirectiveStatement ? "" : ";";
+
     private static string BlockInner(BlockExpr b, int indent)
     {
         var stmts = Visible(b);
         if (stmts is []) return "{ }";
 
-        var inline = "{ " + Join("; ", stmts.Select(s => Statement(s, -1))) + "; }";
+        var inline = "{ " + Join(" ", stmts.Select(s => Statement(s, -1) + Tail(s))) + " }";
 
         if (indent < 0) return inline;
 
         if (inline.Length <= InlineMax && !inline.Contains('\n'))
-            return "{ " + Join("; ", stmts.Select(s => Statement(s, indent))) + "; }";
+            return "{ " + Join(" ", stmts.Select(s => Statement(s, indent) + Tail(s))) + " }";
 
-        var lines = stmts.Select(s => Pad(indent + 1) + Statement(s, indent + 1) + ";");
+        var lines = stmts.Select(s => Pad(indent + 1) + Statement(s, indent + 1) + Tail(s));
         return "{\n" + Join("\n", lines) + "\n" + Pad(indent) + "}";
     }
 
