@@ -1,0 +1,9 @@
+# 中文（dup-d / 审查报告四-3、四-4、四-13 去重专用，待合并进 i18n/zh.toml）
+# 占位符编号与 Messages.T 实参顺序一致。
+# 合并后 i18n/zh.toml 里的 ext.sqlite.closed 与 ext.zip.closed 不再被任何代码引用
+# （两处已统一走 HandleKit<T>.Get 的 runtime.handle.closed），可一并删除或保留。
+#
+# 段内键按字母序，与现有风格一致。
+
+[runtime.handle]
+closed = "这个句柄已经关了（Close () 过，或者压根没开成）：句柄 {0}"

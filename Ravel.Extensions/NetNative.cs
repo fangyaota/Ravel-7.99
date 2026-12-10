@@ -14,7 +14,7 @@ internal static class NetNative
 
     [RavelFn("HttpReq")]
     public static RuntimeValue HttpReq(RuntimeValue a)
-        => Http(Messages.T("ext.net.op_request"), () => Send(Dict(a, Messages.T("ext.net.arg_request", "HttpReq")), null).GetAwaiter().GetResult());
+        => Http(Messages.T("ext.net.op_request"), () => Send(Dict(a, Messages.T("ext.net.arg_request", "HttpReq")), null));
 
     [RavelFn("HttpReqTask")]
     public static RuntimeValue HttpReqTask(RuntimeValue a)
@@ -22,7 +22,7 @@ internal static class NetNative
 
     [RavelFn("HttpDownload")]
     public static RuntimeValue HttpDownload(RuntimeValue a)
-        => Http(Messages.T("ext.net.op_download"), () => Download(a).GetAwaiter().GetResult());
+        => Http(Messages.T("ext.net.op_download"), () => Download(a));
 
     [RavelFn("HttpDownloadTask")]
     public static RuntimeValue HttpDownloadTask(RuntimeValue a)
@@ -30,7 +30,7 @@ internal static class NetNative
 
     [RavelFn("HttpUpload")]
     public static RuntimeValue HttpUpload(RuntimeValue a)
-        => Http(Messages.T("ext.net.op_upload"), () => Upload(a).GetAwaiter().GetResult());
+        => Http(Messages.T("ext.net.op_upload"), () => Upload(a));
 
     [RavelFn("HttpUploadTask")]
     public static RuntimeValue HttpUploadTask(RuntimeValue a)
@@ -256,29 +256,15 @@ internal static class NetNative
     private const int DefaultTimeoutMs = 30_000;
     private const int DefaultMaxBytes = 16 * 1024 * 1024;
 
-    public static RuntimeValue Http(string what, Func<RuntimeValue> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (Exception ex) when (IsNetFault(ex))
-        {
-            throw Fail(Messages.T("ext.net.operation_failed", what, ex.Message), ErrorKind.Io);
-        }
-    }
+    private static readonly GuardRule[] NetFaults =
+    [
+        GuardRule.Keyed(IsNetFault, ErrorKind.Io, "ext.net.operation_failed"),
+    ];
 
-    public static async Task<RuntimeValue> HttpAsync(string what, Func<Task<RuntimeValue>> body)
-    {
-        try
-        {
-            return await body();
-        }
-        catch (Exception ex) when (IsNetFault(ex))
-        {
-            throw Fail(Messages.T("ext.net.operation_failed", what, ex.Message), ErrorKind.Io);
-        }
-    }
+    public static RuntimeValue Http(string what, Func<Task<RuntimeValue>> body) => Await(HttpAsync(what, body));
+
+    public static Task<RuntimeValue> HttpAsync(string what, Func<Task<RuntimeValue>> body)
+        => GuardedAsync(what, body, NetFaults);
 
     private static bool IsNetFault(Exception ex)
         => ex is IOException or UnauthorizedAccessException or ArgumentException

@@ -17,33 +17,28 @@ internal static partial class BuiltinClasses
 
         BuiltinCtor(Interface, new NativeClosure("_", Object, (scope, param) => param switch
         {
-            ListVal rs => FunctionVal.From(body => BuildInterface(scope, Requirements(rs), body)),
+            ListVal rs => FunctionVal.Direct(body => BuildInterface(scope, Requirements(rs), body)),
 
             ObjectVal { IsClass: true } of when of.Type.IsAssignableTo(Interface)
-                => FunctionVal.From(body => BuildInterface(scope, [of], body)),
+                => FunctionVal.Direct(body => BuildInterface(scope, [of], body)),
 
             ObjectVal { IsClass: true } of => throw new RuntimeException(
-                $"`interface` 后面只能跟接口（一个要求：`interface 某接口 {{ … }}`）"
-                + $"或一张要求表（`interface [A B] {{ … }}`）—— {of} 是个类；"
-                + "要给某个类实现接口就写成 `某个接口 那个类 { … }`", ErrorKind.Type),
+                Messages.T("runtime.interface.class_not_interface", of), ErrorKind.Type),
 
             FunctionVal => BuildInterface(scope, [], param),
 
             _ => throw new RuntimeException(
-                "`interface` 后面要跟一个代码块（`interface { … }`）、一个接口（一个要求，"
-                + "`interface 某接口 { … }`）或一张要求表（`interface [A B] { … }`），"
-                + $"得到 {param.Type}", ErrorKind.Argument),
+                Messages.T("runtime.interface.needs_block_or_interface", param.Type), ErrorKind.Argument),
         }));
 
         BuiltinCtor(BaseInterface, new NativeClosure("_", Object, (scope, param) => param switch
         {
             ObjectVal { IsClass: true } of => new ControlFunction(ControlKind.ImplMake, 3,
                     RList<RuntimeValue>.Empty.Add(scope.Lookup(ObjectVal.ThisMember).Value).Add(of))
-                { Declared = [null, null, ("实现体", Block)] },
+                { Declared = [null, null, (Messages.T("runtime.interface.impl_body"), Block)] },
 
             _ => throw new RuntimeException(
-                "造实现要写成 `某个接口 那个类 { … }`（接口后面跟一个**类对象**），"
-                + $"得到 {param.Type}", ErrorKind.Argument),
+                Messages.T("runtime.interface.impl_needs_class", param.Type), ErrorKind.Argument),
         }));
 
         IValue.ClassBody = BaseInterface.ClassBody;
@@ -98,10 +93,9 @@ internal static partial class BuiltinClasses
         var id = ImplId(impl);
         var getter = new NativeClosure(InstanceMember, Object, (scope, _) =>
             interp.ActiveInstance(scope, id.Value) ?? throw new RuntimeException(
-                "`instance` 只在实现体的槽里有效：此刻没有正在被服务的实例"
-                + "（它指的是「这一次调用在服务谁」，离开那次调用就没有了）", ErrorKind.Name));
+                Messages.T("runtime.interface.instance_outside_impl"), ErrorKind.Name));
         var setter = new NativeClosure(InstanceMember, Object, (_, _) => throw new RuntimeException(
-            "`instance` 是只读的：它由引擎指到这一次服务的实例，不能赋值", ErrorKind.Access));
+            Messages.T("runtime.interface.instance_read_only"), ErrorKind.Access));
 
         var vr = impl.Scope.Define(InstanceMember, new PropertyVal(getter, setter));
         vr.SetAttr(Attr.By);

@@ -3,16 +3,6 @@ namespace Ravel.Runtime;
 internal static partial class BuiltinClasses
 {
 
-    internal static T Operand<T>(RuntimeValue v, string op) where T : RuntimeValue
-        => v as T ?? throw new RuntimeException(Messages.T("runtime.operator.unsupported_operand", op, v.Type), ErrorKind.Type);
-
-    internal static string AsText(RuntimeValue v, string op) => v switch
-    {
-        StringVal s => s.Value,
-        CharVal c => c.Value.ToString(),
-        _ => throw new RuntimeException(Messages.T("runtime.operator.unsupported_operand", op, v.Type), ErrorKind.Type),
-    };
-
     internal static RuntimeValue IntOp(RuntimeValue a, RuntimeValue b, string op,
         Func<int, int, RuntimeValue> ii,
         Func<int, double, RuntimeValue> id,
@@ -158,15 +148,15 @@ internal static partial class BuiltinClasses
     }
 
     internal static (ObjectVal Left, ObjectVal Right) AsTypes(RuntimeValue a, RuntimeValue b, string op)
-        => (AsType(a, op, "左"), AsType(b, op, "右"));
+        => (AsType(a, op, Messages.T("runtime.operator.side_left")), AsType(b, op, Messages.T("runtime.operator.side_right")));
 
     internal static ObjectVal AsType(RuntimeValue v, string op, string side)
         => v as ObjectVal is { IsClass: true } t
             ? t
             : throw new RuntimeException(v is ModuleVal m
 
-                ? $"'{op}' 的{side}边得是个类型，得到模块 '{m.Label}'"
-                : $"'{op}' 的{side}边得是个类型，得到 {v.Type} 的实例", ErrorKind.Type);
+                ? Messages.T("runtime.operator.operand_side_needs_type_module", op, side, m.Label)
+                : Messages.T("runtime.operator.operand_side_needs_type_instance", op, side, v.Type), ErrorKind.Type);
 
     internal static bool Matches(Interpreter interp, RuntimeValue v, ObjectVal t)
         => v.Type.IsAssignableTo(t) || HasTrait(interp, v.Type, t);
@@ -183,9 +173,9 @@ internal static partial class BuiltinClasses
 
     internal static RuntimeValue FractionBinOp(RuntimeValue a, RuntimeValue b, Func<long, long, long, long, RuntimeValue> f)
     {
-        long na = a is FractionVal fa ? fa.Num : Operand<IntVal>(a, "分数运算").Value;
+        long na = a is FractionVal fa ? fa.Num : Operand<IntVal>(a, Messages.T("runtime.operator.fraction_op")).Value;
         long da = a is FractionVal fa2 ? fa2.Den : 1;
-        long nb = b is FractionVal fb ? fb.Num : Operand<IntVal>(b, "分数运算").Value;
+        long nb = b is FractionVal fb ? fb.Num : Operand<IntVal>(b, Messages.T("runtime.operator.fraction_op")).Value;
         long db = b is FractionVal fb2 ? fb2.Den : 1;
         return f(na, da, nb, db);
     }
@@ -259,7 +249,7 @@ internal static partial class BuiltinClasses
 
         if ((k > 31 || k < -31) && (Math.Abs((long)x.Num) >= 2 || Math.Abs((long)x.Den) >= 2))
             throw new RuntimeException(
-                Messages.T("runtime.operator.fraction_result_out_of_int_range", "'**' 的"), ErrorKind.Value);
+                Messages.T("runtime.operator.fraction_result_out_of_int_range", Messages.T("runtime.operator.pow_fraction_prefix")), ErrorKind.Value);
 
         return k >= 0
             ? MakeFraction(System.Numerics.BigInteger.Pow(x.Num, k), System.Numerics.BigInteger.Pow(x.Den, k))
@@ -289,9 +279,9 @@ internal static partial class BuiltinClasses
         Func<System.Numerics.BigInteger, System.Numerics.BigInteger, System.Numerics.BigInteger,
             System.Numerics.BigInteger, RuntimeValue> f)
     {
-        var na = a is BigFractionVal bfa ? bfa.Num : a is BigIntVal bia ? bia.Value : Operand<IntVal>(a, "大分数运算").Value;
+        var na = a is BigFractionVal bfa ? bfa.Num : a is BigIntVal bia ? bia.Value : Operand<IntVal>(a, Messages.T("runtime.operator.bigfraction_op")).Value;
         var da = a is BigFractionVal bfa2 ? bfa2.Den : 1;
-        var nb = b is BigFractionVal bfb ? bfb.Num : b is BigIntVal bib ? bib.Value : Operand<IntVal>(b, "大分数运算").Value;
+        var nb = b is BigFractionVal bfb ? bfb.Num : b is BigIntVal bib ? bib.Value : Operand<IntVal>(b, Messages.T("runtime.operator.bigfraction_op")).Value;
         var db = b is BigFractionVal bfb2 ? bfb2.Den : 1;
         return f(na, da, nb, db);
     }

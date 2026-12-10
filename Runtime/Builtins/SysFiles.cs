@@ -14,64 +14,64 @@ internal static class SysFiles
         => Fs("DirExists", () => new BoolVal(Directory.Exists(PathOf(a, "DirExists"))));
 
     [Sys("ReadText")]
-    public static RuntimeValue ReadText(RuntimeValue a) => Fs("读文件", () =>
+    public static RuntimeValue ReadText(RuntimeValue a) => Fs(Messages.T("runtime.io.op_read_text"), () =>
     {
         var p = PathOf(a, "ReadText");
-        NeedFile(p, "读文件");
+        NeedFile(p, Messages.T("runtime.io.op_read_text"));
         return new StringVal(File.ReadAllText(p));
     });
 
     [Sys("WriteText")]
-    public static RuntimeValue WriteText(RuntimeValue a, RuntimeValue b) => Fs("写文件", () =>
+    public static RuntimeValue WriteText(RuntimeValue a, RuntimeValue b) => Fs(Messages.T("runtime.io.op_write_text"), () =>
     {
         var p = PathOf(a, "WriteText");
-        NeedParentDir(p, "写文件");
-        File.WriteAllText(p, As<StringVal>(b, "WriteText 的内容").Value);
+        NeedParentDir(p, Messages.T("runtime.io.op_write_text"));
+        File.WriteAllText(p, As<StringVal>(b, Messages.T("runtime.io.arg_content", "WriteText")).Value);
         return VoidVal.Instance;
     });
 
     [Sys("AppendText")]
-    public static RuntimeValue AppendText(RuntimeValue a, RuntimeValue b) => Fs("追加文件", () =>
+    public static RuntimeValue AppendText(RuntimeValue a, RuntimeValue b) => Fs(Messages.T("runtime.io.op_append_text"), () =>
     {
         var p = PathOf(a, "AppendText");
-        NeedParentDir(p, "追加文件");
-        File.AppendAllText(p, As<StringVal>(b, "AppendText 的内容").Value);
+        NeedParentDir(p, Messages.T("runtime.io.op_append_text"));
+        File.AppendAllText(p, As<StringVal>(b, Messages.T("runtime.io.arg_content", "AppendText")).Value);
         return VoidVal.Instance;
     });
 
     [Sys("ReadBytes")]
-    public static RuntimeValue ReadBytes(RuntimeValue a) => Fs("读字节", () =>
+    public static RuntimeValue ReadBytes(RuntimeValue a) => Fs(Messages.T("runtime.io.op_read_bytes"), () =>
     {
         var p = PathOf(a, "ReadBytes");
-        NeedFile(p, "读字节");
+        NeedFile(p, Messages.T("runtime.io.op_read_bytes"));
         return BytesList(File.ReadAllBytes(p));
     });
 
     [Sys("WriteBytes")]
-    public static RuntimeValue WriteBytes(RuntimeValue a, RuntimeValue b) => Fs("写字节", () =>
+    public static RuntimeValue WriteBytes(RuntimeValue a, RuntimeValue b) => Fs(Messages.T("runtime.io.op_write_bytes"), () =>
     {
         var p = PathOf(a, "WriteBytes");
-        NeedParentDir(p, "写字节");
-        File.WriteAllBytes(p, BytesOf(b, "WriteBytes 的内容"));
+        NeedParentDir(p, Messages.T("runtime.io.op_write_bytes"));
+        File.WriteAllBytes(p, BytesOf(b, Messages.T("runtime.io.arg_content", "WriteBytes")));
         return VoidVal.Instance;
     });
 
     [Sys("ReadTextTask")]
-    public static RuntimeValue ReadTextTask(RuntimeValue a) => new WaitableVal(FsAsync("读文件", async () =>
+    public static RuntimeValue ReadTextTask(RuntimeValue a) => new WaitableVal(FsAsync(Messages.T("runtime.io.op_read_text"), async () =>
     {
         var p = PathOf(a, "ReadTextTask");
-        NeedFile(p, "读文件");
+        NeedFile(p, Messages.T("runtime.io.op_read_text"));
         return new StringVal(await File.ReadAllTextAsync(p));
     }));
 
     [Sys("WriteTextTask")]
     public static RuntimeValue WriteTextTask(RuntimeValue a, RuntimeValue b)
     {
-        var text = As<StringVal>(b, "WriteTextTask 的内容").Value;
-        return new WaitableVal(FsAsync("写文件", async () =>
+        var text = As<StringVal>(b, Messages.T("runtime.io.arg_content", "WriteTextTask")).Value;
+        return new WaitableVal(FsAsync(Messages.T("runtime.io.op_write_text"), async () =>
         {
             var p = PathOf(a, "WriteTextTask");
-            NeedParentDir(p, "写文件");
+            NeedParentDir(p, Messages.T("runtime.io.op_write_text"));
             await File.WriteAllTextAsync(p, text);
             return VoidVal.Instance;
         }));
@@ -80,39 +80,39 @@ internal static class SysFiles
     [Sys("AppendTextTask")]
     public static RuntimeValue AppendTextTask(RuntimeValue a, RuntimeValue b)
     {
-        var text = As<StringVal>(b, "AppendTextTask 的内容").Value;
-        return new WaitableVal(FsAsync("追加文件", async () =>
+        var text = As<StringVal>(b, Messages.T("runtime.io.arg_content", "AppendTextTask")).Value;
+        return new WaitableVal(FsAsync(Messages.T("runtime.io.op_append_text"), async () =>
         {
             var p = PathOf(a, "AppendTextTask");
-            NeedParentDir(p, "追加文件");
+            NeedParentDir(p, Messages.T("runtime.io.op_append_text"));
             await File.AppendAllTextAsync(p, text);
             return VoidVal.Instance;
         }));
     }
 
     [Sys("ReadBytesTask")]
-    public static RuntimeValue ReadBytesTask(RuntimeValue a) => new WaitableVal(FsAsync("读字节", async () =>
+    public static RuntimeValue ReadBytesTask(RuntimeValue a) => new WaitableVal(FsAsync(Messages.T("runtime.io.op_read_bytes"), async () =>
     {
         var p = PathOf(a, "ReadBytesTask");
-        NeedFile(p, "读字节");
+        NeedFile(p, Messages.T("runtime.io.op_read_bytes"));
         return BytesList(await File.ReadAllBytesAsync(p));
     }));
 
     [Sys("WriteBytesTask")]
     public static RuntimeValue WriteBytesTask(RuntimeValue a, RuntimeValue b)
     {
-        var bytes = BytesOf(b, "WriteBytesTask 的内容");
-        return new WaitableVal(FsAsync("写字节", async () =>
+        var bytes = BytesOf(b, Messages.T("runtime.io.arg_content", "WriteBytesTask"));
+        return new WaitableVal(FsAsync(Messages.T("runtime.io.op_write_bytes"), async () =>
         {
             var p = PathOf(a, "WriteBytesTask");
-            NeedParentDir(p, "写字节");
+            NeedParentDir(p, Messages.T("runtime.io.op_write_bytes"));
             await File.WriteAllBytesAsync(p, bytes);
             return VoidVal.Instance;
         }));
     }
 
     [Sys("DeletePath")]
-    public static RuntimeValue DeletePath(RuntimeValue a) => Fs("删除", () =>
+    public static RuntimeValue DeletePath(RuntimeValue a) => Fs(Messages.T("runtime.io.op_delete"), () =>
     {
         var p = PathOf(a, "DeletePath");
         if (Directory.Exists(p))
@@ -129,17 +129,17 @@ internal static class SysFiles
     });
 
     [Sys("CreateDir")]
-    public static RuntimeValue CreateDir(RuntimeValue a) => Fs("建目录", () =>
+    public static RuntimeValue CreateDir(RuntimeValue a) => Fs(Messages.T("runtime.io.op_mkdir"), () =>
     {
         Directory.CreateDirectory(PathOf(a, "CreateDir"));
         return VoidVal.Instance;
     });
 
     [Sys("ListDir")]
-    public static RuntimeValue ListDir(RuntimeValue a) => Fs("列目录", () =>
+    public static RuntimeValue ListDir(RuntimeValue a) => Fs(Messages.T("runtime.io.op_list_dir"), () =>
     {
         var p = PathOf(a, "ListDir");
-        if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.dir_op_failed", "列目录", p), ErrorKind.Io);
+        if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.dir_op_failed", Messages.T("runtime.io.op_list_dir"), p), ErrorKind.Io);
 
         var entries = new Dictionary<RuntimeValue, RuntimeValue>();
         foreach (var d in Directory.EnumerateDirectories(p)) entries[new StringVal(Path.GetFileName(d))] = new BoolVal(true);
@@ -148,61 +148,61 @@ internal static class SysFiles
     });
 
     [Sys("PathSize")]
-    public static RuntimeValue PathSize(RuntimeValue a) => Fs("看文件大小", () =>
+    public static RuntimeValue PathSize(RuntimeValue a) => Fs(Messages.T("runtime.io.op_path_size"), () =>
     {
         var p = PathOf(a, "PathSize");
-        NeedFile(p, "看文件大小");
+        NeedFile(p, Messages.T("runtime.io.op_path_size"));
         return PluginKit.Narrow(new FileInfo(p).Length);
     });
 
     [Sys("PathTime")]
-    public static RuntimeValue PathTime(RuntimeValue a) => Fs("看修改时间", () =>
+    public static RuntimeValue PathTime(RuntimeValue a) => Fs(Messages.T("runtime.io.op_path_time"), () =>
     {
         var p = PathOf(a, "PathTime");
-        NeedFile(p, "看修改时间");
+        NeedFile(p, Messages.T("runtime.io.op_path_time"));
         return new StringVal(File.GetLastWriteTime(p).ToString("yyyy-MM-dd HH:mm:ss"));
     });
 
     [Sys("CopyPath")]
-    public static RuntimeValue CopyPath(RuntimeValue a, RuntimeValue b) => Fs("复制", () =>
+    public static RuntimeValue CopyPath(RuntimeValue a, RuntimeValue b) => Fs(Messages.T("runtime.io.op_copy"), () =>
     {
         var src = PathOf(a, "CopyPath");
         var dst = PathOf(b, "CopyPath");
-        NeedFile(src, "复制");
+        NeedFile(src, Messages.T("runtime.io.op_copy"));
         if (Directory.Exists(dst)) throw new RuntimeException(Messages.T("runtime.io.copy_target_is_directory", dst), ErrorKind.Io);
-        NeedParentDir(dst, "复制");
+        NeedParentDir(dst, Messages.T("runtime.io.op_copy"));
         File.Copy(src, dst, overwrite: true);
         return VoidVal.Instance;
     });
 
     [Sys("MovePath")]
-    public static RuntimeValue MovePath(RuntimeValue a, RuntimeValue b) => Fs("移动", () =>
+    public static RuntimeValue MovePath(RuntimeValue a, RuntimeValue b) => Fs(Messages.T("runtime.io.op_move"), () =>
     {
         var src = PathOf(a, "MovePath");
         var dst = PathOf(b, "MovePath");
-        NeedFile(src, "移动");
-        NeedParentDir(dst, "移动");
+        NeedFile(src, Messages.T("runtime.io.op_move"));
+        NeedParentDir(dst, Messages.T("runtime.io.op_move"));
         File.Move(src, dst, overwrite: true);
         return VoidVal.Instance;
     });
 
     [Sys("CurrentDir")]
     public static RuntimeValue CurrentDir(RuntimeValue _)
-        => Fs("读当前目录", () => new StringVal(Directory.GetCurrentDirectory()));
+        => Fs(Messages.T("runtime.io.op_current_dir"), () => new StringVal(Directory.GetCurrentDirectory()));
 
     [Sys("ChDir")]
-    public static RuntimeValue ChDir(RuntimeValue a) => Fs("切目录", () =>
+    public static RuntimeValue ChDir(RuntimeValue a) => Fs(Messages.T("runtime.io.op_chdir"), () =>
     {
         var p = PathOf(a, "ChDir");
-        if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.dir_op_failed", "切换工作目录", p), ErrorKind.Io);
+        if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.dir_op_failed", Messages.T("runtime.io.op_change_dir"), p), ErrorKind.Io);
         Directory.SetCurrentDirectory(p);
         return VoidVal.Instance;
     });
 
     [Sys("SplitLines")]
-    public static RuntimeValue SplitLines(RuntimeValue a) => Fs("按行切", () =>
+    public static RuntimeValue SplitLines(RuntimeValue a) => Fs(Messages.T("runtime.io.op_split_lines"), () =>
     {
-        var text = As<StringVal>(a, "SplitLines 的内容").Value;
+        var text = As<StringVal>(a, Messages.T("runtime.io.arg_content", "SplitLines")).Value;
         var lines = new List<RuntimeValue>();
         if (text.Length > 0)
         {
@@ -217,22 +217,22 @@ internal static class SysFiles
     });
 
     [Sys("PathClean")]
-    public static RuntimeValue PathClean(RuntimeValue a) => Fs("规整路径", () =>
+    public static RuntimeValue PathClean(RuntimeValue a) => Fs(Messages.T("runtime.io.op_path_clean"), () =>
         new StringVal(Path.TrimEndingDirectorySeparator(PathOf(a, "PathClean"))));
 
     [Sys("PathJoin")]
-    public static RuntimeValue PathJoin(RuntimeValue a, RuntimeValue b) => Fs("拼路径", () =>
+    public static RuntimeValue PathJoin(RuntimeValue a, RuntimeValue b) => Fs(Messages.T("runtime.io.op_path_join"), () =>
         new StringVal(Path.Combine(PathOf(a, "PathJoin"), PathOf(b, "PathJoin"))));
 
     [Sys("PathDir")]
-    public static RuntimeValue PathDir(RuntimeValue a) => Fs("取目录名", () =>
+    public static RuntimeValue PathDir(RuntimeValue a) => Fs(Messages.T("runtime.io.op_path_dir"), () =>
         new StringVal(Path.GetDirectoryName(PathOf(a, "PathDir")) ?? ""));
 
     [Sys("PathBase")]
-    public static RuntimeValue PathBase(RuntimeValue a) => Fs("取文件名", () =>
+    public static RuntimeValue PathBase(RuntimeValue a) => Fs(Messages.T("runtime.io.op_path_base"), () =>
         new StringVal(Path.GetFileName(PathOf(a, "PathBase"))));
 
     [Sys("PathExt")]
-    public static RuntimeValue PathExt(RuntimeValue a) => Fs("取扩展名", () =>
+    public static RuntimeValue PathExt(RuntimeValue a) => Fs(Messages.T("runtime.io.op_path_ext"), () =>
         new StringVal(Path.GetExtension(PathOf(a, "PathExt"))));
 }

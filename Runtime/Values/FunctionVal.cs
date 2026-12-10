@@ -22,26 +22,14 @@ public record FunctionVal : ObjectVal
     public static RuntimeValue PlaceholderBody(string what)
         => throw new RuntimeException(Messages.T("runtime.function.body_not_callable", what));
 
-    public static FunctionVal From(Func<RuntimeValue, RuntimeValue> f)
-        => new(null!, (_, a) => f(a));
-
     public static FunctionVal Direct(Func<RuntimeValue, RuntimeValue> f)
         => new(null!, (_, a) => f(a)) { Body = f };
 
     public static FunctionVal Direct(Func<RuntimeValue, RuntimeValue, RuntimeValue> f)
-        => Direct(a1 => Partial(a2 => f(a1, a2)));
+        => Direct(a1 => Direct(a2 => f(a1, a2)));
 
     public static FunctionVal Direct(Func<RuntimeValue, RuntimeValue, RuntimeValue, RuntimeValue> f)
-        => Direct(a1 => Partial(a2 => Partial(a3 => f(a1, a2, a3))));
-
-    public static FunctionVal From(Func<RuntimeValue, RuntimeValue, RuntimeValue> f)
-        => From(a1 => Partial(a2 => f(a1, a2)));
-
-    public static FunctionVal From(Func<RuntimeValue, RuntimeValue, RuntimeValue, RuntimeValue> f)
-        => From(a1 => Partial(a2 => Partial(a3 => f(a1, a2, a3))));
-
-    private static FunctionVal Partial(Func<RuntimeValue, RuntimeValue> f)
-        => new(null!, (_, a) => f(a)) ;
+        => Direct(a1 => Direct(a2 => Direct(a3 => f(a1, a2, a3))));
 
     public FunctionVal Prepend(FunctionVal prefix) => this switch
     {

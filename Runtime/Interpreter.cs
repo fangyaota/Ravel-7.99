@@ -95,8 +95,8 @@ public partial class Interpreter
         }
 
         throw new RuntimeException(
-            "找不到 lib/predefined.rav（别名与控制流都在那里）。搜过:"
-            + string.Join(" ", ModuleSearchPath.Defaults), ErrorKind.Io);
+            Messages.T("runtime.module.predefined_not_found",
+                       string.Join(" ", ModuleSearchPath.Defaults)), ErrorKind.Io);
     }
 
     public RuntimeValue Interpret(Program p)
@@ -162,10 +162,10 @@ public partial class Interpreter
         => prop as PropertyVal ?? throw NotAProperty(prop, what, owner);
 
     private static RuntimeException NotAProperty(RuntimeValue prop, string what, string owner)
-        => new($"'{owner}' 标了 by，但它的值不是 property（{prop.Type} 上没有 {what}）");
+        => new(Messages.T("runtime.eval.by_value_not_property", owner, prop.Type, what));
 
     internal static T As<T>(RuntimeValue v, string what) where T : RuntimeValue
-        => v as T ?? throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what, ArgNames.Of(typeof(T)), v.Type), ErrorKind.Type);
+        => BuiltinClasses.Arg<T>(v, what);
 
     internal static string Show(RuntimeValue v) => v.ToString();
 }

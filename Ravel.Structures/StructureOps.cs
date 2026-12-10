@@ -4,10 +4,14 @@ internal abstract class StructureOps
 {
 
     [ClassProperty("IsConst", ReadOnly = true)]
-    public static RuntimeValue IsConstMember(RuntimeValue self) => new BoolVal(StructureFreeze.IsConst(self));
+    public static RuntimeValue IsConstMember(RuntimeValue self) => IsConstOf(self);
 
     [ClassMethod("!")]
-    public static RuntimeValue Freeze(RuntimeValue self) => StructureFreeze.Bang(self);
+    public static RuntimeValue Freeze(RuntimeValue self) => BangOf(self);
+
+    internal static RuntimeValue IsConstOf(RuntimeValue self) => new BoolVal(StructureFreeze.IsConst(self));
+
+    internal static RuntimeValue BangOf(RuntimeValue self) => StructureFreeze.Bang(self);
 
     [ClassMethod("IsEmpty")]
     public static RuntimeValue IsEmpty(RuntimeValue self) => new BoolVal(Items(self).Count == 0);

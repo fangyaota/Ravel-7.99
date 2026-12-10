@@ -8,7 +8,7 @@ internal static class ReflectModule
     [RavelFn("Type")]
     public static RuntimeValue Type(RuntimeValue name)
     {
-        var n = PluginKit.Text(name, "Reflect.Type 的类型名").Value;
+        var n = PluginKit.Text(name, Messages.T("runtime.reflect.arg_type_name", "Reflect.Type")).Value;
         var t = System.Type.GetType(n, throwOnError: false)
                 ?? AppDomain.CurrentDomain.GetAssemblies()
                     .Select(a => a.GetType(n, throwOnError: false))
@@ -22,7 +22,7 @@ internal static class ReflectModule
     [RavelFn("New")]
     public static RuntimeValue New(RuntimeValue t, RuntimeValue args)
     {
-        var type = TypeOf(t, "Reflect.New 的类型").DotNetType;
+        var type = TypeOf(t, Messages.T("runtime.what.type_of", "Reflect.New")).DotNetType;
         var argv = Args(args);
         var ctors = type.GetConstructors()
             .Where(c => c.GetParameters().Length == argv.Length).ToList();
@@ -31,19 +31,19 @@ internal static class ReflectModule
                 Messages.T("runtime.reflect.ctor_count", type.Name, argv.Length,
                            ArityList(type.GetConstructors().Select(c => c.GetParameters().Length))),
                 ErrorKind.Argument);
-        return TryEach(ctors, c => c.Invoke(argv), "构造 " + type.Name);
+        return TryEach(ctors, c => c.Invoke(argv), Messages.T("runtime.reflect.construct", type.Name));
     }
 
     [RavelFn("Call")]
     public static RuntimeValue Call(RuntimeValue obj, RuntimeValue name, RuntimeValue args)
     {
-        var n = PluginKit.Text(name, "Reflect.Call 的名字").Value;
+        var n = PluginKit.Text(name, Messages.T("runtime.reflect.arg_method_name", "Reflect.Call")).Value;
         var argv = Args(args);
 
         if (obj is DotNetTypeVal tv) return CallStatic(tv.DotNetType, n, argv);
 
         var target = PluginKit.ToNet(obj);
-        if (target is null) throw PluginKit.Fail(Messages.T("reflect.call_needs_target", n));
+        if (target is null) throw PluginKit.Fail(Messages.T("runtime.reflect.call_needs_target", n));
         return CallInstance(target.GetType(), target, n, argv);
     }
 
@@ -111,19 +111,19 @@ internal static class ReflectModule
 
     private static RuntimeException NoMember(Type type, string name, int n, bool static_)
     {
-        var scope = static_ ? "静态" : "实例";
+        var scope = Messages.T(static_ ? "runtime.reflect.scope_static" : "runtime.reflect.scope_instance");
         var arities = type.GetMethods(BindingFlags.Public | (static_ ? BindingFlags.Static : BindingFlags.Instance))
             .Where(m => m.Name == name).Select(m => m.GetParameters().Length).ToList();
         var more = arities.Count > 0
-            ? $"有这个名字,但参数个数对不上。它有的是:{ArityList(arities)}"
-            : $"没有这个名字。用 `Reflect.Type \"…\" |> .Members ()` 或 `t.Members ()` 列一下有什么";
+            ? Messages.T("runtime.reflect.no_member_arity_mismatch", ArityList(arities))
+            : Messages.T("runtime.reflect.no_member_missing");
         return PluginKit.Fail(Messages.T("runtime.reflect.no_member", type.Name, n, scope, name, more), ErrorKind.Attribute);
     }
 
     private static string ArityList(IEnumerable<int> arities)
     {
-        var xs = arities.Distinct().OrderBy(x => x).Select(x => x + " 个").ToList();
-        return xs.Count == 0 ? "（一个都没有）" : string.Join(" / ", xs);
+        var xs = arities.Distinct().OrderBy(x => x).Select(x => Messages.T("runtime.reflect.arity_count", x)).ToList();
+        return xs.Count == 0 ? Messages.T("runtime.reflect.arity_none") : string.Join(" / ", xs);
     }
 
     private static DotNetTypeVal TypeOf(RuntimeValue v, string what) => v switch

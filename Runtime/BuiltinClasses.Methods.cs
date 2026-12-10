@@ -11,19 +11,12 @@ internal static partial class BuiltinClasses
 
     }
 
-    internal static string TextArg(RuntimeValue a, string what) => a switch
-    {
-        StringVal s => s.Value,
-        CharVal c => c.Value.ToString(),
-        _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", " string 或 char 参数", a.Type), ErrorKind.Argument),
-    };
-
     internal static bool CanBeKey(ObjectVal t) => t is ClassVal c && c.IsValueLike;
 
     internal static PropertyVal DefaultProperty()
-        => new(EmptyFunction(), FunctionVal.From(_ => VoidVal.Instance));
+        => new(EmptyFunction(), FunctionVal.Direct(_ => VoidVal.Instance));
 
-    internal static FunctionVal EmptyFunction() => FunctionVal.From(_ => VoidVal.Instance);
+    internal static FunctionVal EmptyFunction() => FunctionVal.Direct(_ => VoidVal.Instance);
 
     private static RuntimeValue Rebind(RuntimeValue value, Scope dst) => value switch
     {

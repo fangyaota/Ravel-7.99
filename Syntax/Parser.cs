@@ -84,32 +84,40 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         _pos++;
     }
 
-    public static bool DeclaresWarn(string source) => Declares(source, "--warn");
+    public static bool DeclaresWarn(string source) => Declares(source, "--warn", valueForm: false);
 
-    public static bool DeclaresNoLower(string source)
+    public static bool DeclaresNoLower(string source) => Declares(source, "--no-lower", valueForm: true);
+
+    // "--no-lower" 允许 "--no-lower=false" 取值形式，历史实现因此只看行首前缀；
+    // "--warn" 之类只认空格分隔的开关，历史实现要求 "#program" 后接空格。
+    // 两者准入条件不同，故按 valueForm 保留各自口径，不能互相收窄。
+    private static bool IsProgramLine(string line, bool valueForm)
+        => valueForm
+            ? line.StartsWith("#program", StringComparison.Ordinal)
+            : line == "#program" || line.StartsWith("#program ");
+
+    private static bool Declares(string source, string name, bool valueForm)
     {
         foreach (var line in HeaderLines(source))
         {
-            if (!line.StartsWith("#program", StringComparison.Ordinal)) continue;
-            var rest = line["#program".Length..].Trim();
-            if (rest.StartsWith("--no-lower=", StringComparison.Ordinal))
-                return rest["--no-lower=".Length..].Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
-            if (rest.StartsWith("--no-lower", StringComparison.Ordinal)
-                && (rest.Length == "--no-lower".Length || char.IsWhiteSpace(rest["--no-lower".Length])))
+            if (!IsProgramLine(line, valueForm)) continue;
+            var rest = line["#program".Length..];
+
+            if (!valueForm)
+            {
+                foreach (var part in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    if (part == name || part == name + "=true") return true;
+                continue;
+            }
+
+            var body = rest.Trim();
+            if (body.StartsWith(name + "=", StringComparison.Ordinal))
+                return body[(name.Length + 1)..].Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
+            if (body.StartsWith(name, StringComparison.Ordinal)
+                && (body.Length == name.Length || char.IsWhiteSpace(body[name.Length])))
                 return true;
         }
 
-        return false;
-    }
-
-    private static bool Declares(string source, string name)
-    {
-        foreach (var line in HeaderLines(source))
-        {
-            if (line != "#program" && !line.StartsWith("#program ")) continue;
-            foreach (var part in line["#program".Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                if (part == name || part == name + "=true") return true;
-        }
         return false;
     }
 
@@ -147,20 +155,37 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
 
     private bool StartsPrimary() => StartsPrimaryAt(0);
 
-    private bool GluedToPrev(int off = 0)
+    // 唯一的紧贴判定：token[i] 与前一个 token 在同一行且列号首尾相接。
+    // 越界返回 false（历史上 AdjacentToPrevious 在越界时会抛，但所有调用点都在已有前一项处）。
+    private bool GluedAt(int i)
     {
-        int i = _pos + off;
         if (i <= 0 || i >= tokens.Count) return false;
         var t = tokens[i];
         var p = tokens[i - 1];
         return t.Line == p.Line && t.Column == p.Column + p.Length;
     }
 
+    private bool GluedToPrev(int off = 0) => GluedAt(_pos + off);
+
+    // 引号算符 '±（Lexer 产出 Identifier token，词素带前导单引号）。
+    private bool IsQuoteSign() => Check(TokenType.Identifier) && Peek().Lexeme is "'-" or "'+";
+
     private bool StartsPrefixArg()
     {
         if (Check(TokenType.Minus) || Check(TokenType.Plus)) return !GluedToPrev() && GluedToPrev(1);
-        return Check(TokenType.Identifier) && Peek().Lexeme is "'-" or "'+" && GluedToPrev(1);
+        return IsQuoteSign() && GluedToPrev(1);
     }
+
+    // 表达式收尾的唯一入口：重置洞计数 → 解析 → 可选跳换行 → 可选去糖。
+    private Expression ParseHoleExpression(bool skipNewlines = true, bool desugar = true)
+    {
+        _holeCount = 0;
+        var e = ParseExpression();
+        if (skipNewlines) SkipNewlines();
+        return desugar ? DesugarHolesIfAny(e) : e;
+    }
+
+    private Expression DesugarHolesIfAny(Expression e) => HasHoles(e) ? DesugarHoles(e) : e;
 
     private bool StartsPrimaryAt(int off)
         => TypeAt(off) is TokenType.Number or TokenType.String or TokenType.Char or TokenType.Identifier
@@ -213,29 +238,84 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         }
     }
 
-    private int ScanDepthZero(int from, Func<Token, bool> hit, bool stopAtNewline = false)
+    // 括号行走的唯一实现：按 ()[]{} 维护深度，供 6 处预扫共用。
+    // depth 传入起点之前已处于的层数；StopAtNewline 时任何换行（含 ';' 生成的 Newline）都终止。
+    private enum BracketStep
     {
-        var depth = 0;
-        for (var i = from; i < tokens.Count; i++)
+        Token,
+        Open,
+        Close,
+        Unbalanced,
+        Newline,
+        Eof,
+    }
+
+    private struct BracketWalk
+    {
+        private readonly List<Token> _tokens;
+        private readonly bool _stopAtNewline;
+        private int _index;
+        private int _depth;
+        private BracketStep _step;
+
+        public BracketWalk(List<Token> tokens, int from, int depth, bool stopAtNewline)
         {
-            var t = tokens[i];
+            _tokens = tokens;
+            _stopAtNewline = stopAtNewline;
+            _index = from - 1;
+            _depth = depth;
+            _step = BracketStep.Token;
+        }
+
+        public int Index => _index;
+        public int Depth => _depth;
+        public BracketStep Step => _step;
+        public Token Current => _tokens[_index];
+
+        public bool MoveNext()
+        {
+            if (++_index >= _tokens.Count)
+            {
+                _step = BracketStep.Eof;
+                return false;
+            }
+
+            var t = _tokens[_index];
             switch (t.Type)
             {
                 case TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace:
-                    depth++;
-                    break;
+                    _depth++;
+                    _step = BracketStep.Open;
+                    return true;
                 case TokenType.RightParen or TokenType.RightBracket or TokenType.RightBrace:
-                    if (depth == 0) return -1;
-                    depth--;
-                    break;
+                    if (_depth == 0)
+                    {
+                        _step = BracketStep.Unbalanced;
+                        return false;
+                    }
+
+                    _depth--;
+                    _step = BracketStep.Close;
+                    return true;
                 case TokenType.EndOfFile:
-                    return -1;
-                case TokenType.Newline when stopAtNewline:
-                    return -1;
+                    _step = BracketStep.Eof;
+                    return false;
+                case TokenType.Newline when _stopAtNewline:
+                    _step = BracketStep.Newline;
+                    return false;
                 default:
-                    if (depth == 0 && hit(t)) return i;
-                    break;
+                    _step = BracketStep.Token;
+                    return true;
             }
+        }
+    }
+
+    private int ScanDepthZero(int from, Func<Token, bool> hit, bool stopAtNewline = false)
+    {
+        var walk = new BracketWalk(tokens, from, 0, stopAtNewline);
+        while (walk.MoveNext())
+        {
+            if (walk.Step == BracketStep.Token && walk.Depth == 0 && hit(walk.Current)) return walk.Index;
         }
 
         return -1;

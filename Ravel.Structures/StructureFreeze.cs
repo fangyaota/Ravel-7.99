@@ -4,7 +4,7 @@ internal static class StructureFreeze
 {
     public static bool IsConst(RuntimeValue value) => value is StructureVal { Const: true };
 
-    public static RuntimeValue Bang(RuntimeValue self) => IsConst(self) ? self : Copy(self);
+    public static RuntimeValue Bang(RuntimeValue self) => FreezeKit.Bang(self, IsConst, Copy);
 
     private static RuntimeValue Copy(RuntimeValue value) => value switch
     {
@@ -26,9 +26,5 @@ internal static class StructureFreeze
         return copy;
     }
 
-    public static void NeedMutable(RuntimeValue self, string what)
-    {
-        if (IsConst(self))
-            throw PluginKit.Fail(Messages.T("runtime.container.frozen", what), ErrorKind.Access);
-    }
+    public static void NeedMutable(RuntimeValue self, string what) => FreezeKit.NeedMutable(self, IsConst, what);
 }

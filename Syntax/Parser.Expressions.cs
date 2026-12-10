@@ -26,7 +26,7 @@ public partial class Parser
         {
             BumpExprDepth();
             var right = ParsePipe(policy);
-            if (HasHoles(right)) right = DesugarHoles(right);
+            right = DesugarHolesIfAny(right);
             return new PipeExpr(left, right) { Line = left.Line, Column = left.Column };
         }
 
@@ -184,7 +184,7 @@ public partial class Parser
         _pos++;
         BumpExprDepth();
         right = ParsePipe(policy);
-        if (HasHoles(right)) right = DesugarHoles(right);
+        right = DesugarHolesIfAny(right);
         return true;
     }
 
@@ -244,7 +244,7 @@ public partial class Parser
         if ((Check(TokenType.Bang) || Check(TokenType.Minus) || Check(TokenType.Plus))
             && TypeAt(1) == TokenType.Dot) return false;
 
-        if (Check(TokenType.Identifier) && Peek().Lexeme is "'-" or "'+")
+        if (IsQuoteSign())
         {
             BumpExprDepth();
             var bop = tokens[_pos++];

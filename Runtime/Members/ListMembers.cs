@@ -33,10 +33,7 @@ internal sealed class ListMembers : ContainerMembers
     [ClassMethod("At")]
     private static RuntimeValue At(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is RangeVal)
-            throw new RuntimeException(
-                Messages.T("runtime.call.needs_argument_type", "At ", Messages.T("runtime.what.subscript"), arg),
-                ErrorKind.Argument);
+        Slices.NeedIndex(arg);
 
         var lst = Indexed(self, arg, "list.At");
         return lst.Elements[((IntVal)arg).Value];
@@ -49,7 +46,7 @@ internal sealed class ListMembers : ContainerMembers
             throw new RuntimeException(Messages.T("runtime.shared.slice_needs_range", arg.Type), ErrorKind.Argument);
 
         var lst = (ListVal)self;
-        var (from, to, reverse) = StringMembers.SliceBounds(rng, lst.Elements.Count, "list.Slice", clamp: true);
+        var (from, to, reverse) = Slices.Bounds(rng, lst.Elements.Count, "list.Slice", clamp: true);
         var part = lst.Elements.GetRange(from, to - from);
         if (reverse) part.Reverse();
         return new ListVal([.. part]);
@@ -72,7 +69,7 @@ internal sealed class ListMembers : ContainerMembers
         ContainerFreeze.NeedMutable(self, "list.Insert");
         var lst = Indexed(self, arg, "list.Insert", allowEnd: true);
         var idx = ((IntVal)arg).Value;
-        return FunctionVal.From(v =>
+        return FunctionVal.Direct(v =>
         {
             lst.Elements.Insert(idx, v);
             return VoidVal.Instance;
@@ -85,7 +82,7 @@ internal sealed class ListMembers : ContainerMembers
         ContainerFreeze.NeedMutable(self, "list.Set");
         var lst = Indexed(self, arg, "list.Set");
         var idx = ((IntVal)arg).Value;
-        return FunctionVal.From(v =>
+        return FunctionVal.Direct(v =>
         {
             ContainerFreeze.NeedMutable(self, "list.Set");
             lst.Elements[idx] = v;

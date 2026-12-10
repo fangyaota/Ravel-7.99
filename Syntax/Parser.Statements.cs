@@ -157,10 +157,7 @@ public partial class Parser
 
         var name = Consume(TokenType.Identifier, Messages.T("parse.parser.needs_variable_name"));
         Consume(TokenType.BindArrow, Messages.T("parse.parser.needs_bind_arrow"));
-        _holeCount = 0;
-        var monad = ParseExpression();
-        SkipNewlines();
-        if (HasHoles(monad)) monad = DesugarHoles(monad);
+        var monad = ParseHoleExpression();
         SkipNewlines();
         return new BindStatement(name.Lexeme, monad) { Line = name.Line, Column = name.Column };
     }
@@ -230,7 +227,7 @@ public partial class Parser
         if (!Check(TokenType.Newline) && !Check(TokenType.RightBrace) && !IsAtEnd())
             value = ParseExpression();
         SkipNewlines();
-        if (value is not null && HasHoles(value)) value = DesugarHoles(value);
+        if (value is not null) value = DesugarHolesIfAny(value);
         _returnUsed[^1] = true;
 
         var fn = new IdentifierExpr("__return") { Line = kw.Line, Column = kw.Column };
@@ -305,7 +302,7 @@ public partial class Parser
             return ParseIncDec(expr);
 
         SkipNewlines();
-        if (HasHoles(expr)) expr = DesugarHoles(expr);
+        expr = DesugarHolesIfAny(expr);
         return new ExpressionStatement(expr) { Line = expr.Line, Column = expr.Column };
     }
 
@@ -357,12 +354,9 @@ public partial class Parser
         }
         else
 
-            throw new InvalidOperationException("引擎内部:解构后面既不是 '=' 也不是 ':='");
+            throw new InvalidOperationException(Messages.T("parse.parser.internal_destructure_needs_assign"));
 
-        _holeCount = 0;
-        var value = ParseExpression();
-        SkipNewlines();
-        if (HasHoles(value)) value = DesugarHoles(value);
+        var value = ParseHoleExpression();
 
         if (assign && attrs.Count > 0)
             throw FailAt("parse.pattern.modifier_in_destructuring", at);

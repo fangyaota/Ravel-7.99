@@ -223,13 +223,13 @@ public record GraphVal : StructureVal
 
     public RuntimeValue Need(RuntimeValue v, string what)
     {
-        var k = PluginKit.Key(v, what + " 的顶点");
+        var k = PluginKit.Key(v, Messages.T("structures.graph.what_vertex", what));
         return Has(k) ? k : throw PluginKit.Fail(Messages.T("structures.graph.no_vertex", what, k), ErrorKind.Key);
     }
 
     public RuntimeValue AddVertex(RuntimeValue v)
     {
-        var k = PluginKit.Key(v, $"{Kind}.AddVertex 的顶点");
+        var k = PluginKit.Key(v, Messages.T("structures.graph.what_add_vertex", Kind));
         Ensure(k);
         return k;
     }

@@ -1,0 +1,50 @@
+# Ravel i18n 增量键 —— 第四批:cjk-b
+# 范围:Syntax/Lowering.cs(28 处写死的中文文案)
+# 待并入 i18n/zh.toml(本文件不进构建;i18n/ 之外的 .toml 不参与嵌入资源,见 Messages.Embedded)
+#
+# 为什么单独一个 [lowering] 段:
+#   这 28 处不是 throw 时直接拼的字符串,而是降糖期**造进 AST** 的错误消息片段
+#   (Lit/Str/new StringLiteral),运行时由 string 拼接 + 类型转换才成型,报错点落在
+#   解构/参数类型检查上,源码位置却在 Lowering。它们彼此成句,和 [parse.*] 那批
+#   "解析期抛异常"的文案不是一条路径,放一段更好核对(整段可以一次性并进 zh.toml)。
+#
+# 为什么有"半句"键:下面是**片段**,不是整句 ——
+#   param_needs / param_needs_named / slot_wants 结尾带一个空格,后面紧跟运行时
+#   求值的类型名(TypeName(...));sep_got = "，得到 " 前后都要接东西;
+#   wants_key = "要键 " 后面跟键值,no_such_key = "，可这一份上没有" 收尾。
+#   这些空格/全角逗号是输出的一部分,改动即破坏逐字节一致。
+#
+# 复用而未新建:
+#   "，得到 " 一处 5 个调用点(362/413/415/426/564) 共用 sep_got,不另造近义键;
+#   "这一格要的是 " 一处 3 个调用点(410/421/563) 共用 slot_wants;
+#   "参数 {0} 需要 " 一处 3 个调用点(360/411/563) 共用 param_needs
+#   (带引号的变体 361 单独一条 param_needs_named —— 引号是文案的一部分)。
+
+[lowering]
+# —— 内部断言:引擎不该走到,但一旦走到用户会看到 ——
+internal_statement = "Lowering 没认这条语句:{0}"
+internal_expression = "Lowering 没认这个节点:{0}"
+internal_pattern = "引擎内部:Lowering 里有个模式没接分支 —— {0}"
+
+# —— 参数/槽位的类型不符 ——
+param_needs = "参数 {0} 需要 "
+param_needs_named = "参数 '{0}' 需要 "
+slot_wants = "这一格要的是 "
+sep_got = "，得到 "
+sep_open = "（"
+sep_close = "）"
+
+# —— 模式里的 |> 条件、守卫条件 ——
+tail_condition_named = "'{0}' 没过 `|>` 后面那个条件"
+tail_condition_whole = "这一整块没过 `|>` 后面那个条件"
+guard_failed = "'{0}' 这一格的条件没过 —— 这一支不收这个值"
+
+# —— 结构类模式:成员 / 字典 / 列表 ——
+member_missing = "要求成员 '{0}'，可这一份上没有"
+dict_expected = "要的是字典（按 `键 -> 模式` 拆的那种），得到 "
+key_not_keyable = "这一项的键当不了键（要按值比的：数 / 串 / 字符 / 布尔 / `()`），得到 "
+wants_key = "要键 "
+no_such_key = "，可这一份上没有"
+seq_expected = "要的是能按顺序取的东西（list / set / dict / 字符串 / Generator…），得到 "
+list_empty_expected = "要的是空的，可这一串还有东西"
+nth_missing = "要第 {0} 格，可这一串已经到底了"

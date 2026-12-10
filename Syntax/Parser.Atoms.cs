@@ -323,7 +323,7 @@ public partial class Parser
         }
 
         var nm = FirstIdentName(saveAt, _pos)
-            ?? throw new InvalidOperationException("引擎内部:守卫那一格找不到可绑的名字");
+            ?? throw new InvalidOperationException(Messages.T("parse.parser.internal_guard_bind_missing"));
         DeclareParam(@params, new Parameter(nm, ObjectType(at)));
         return guard;
     }
@@ -350,7 +350,7 @@ public partial class Parser
         var inner = ParseExpression();
         Consume(TokenType.RightParen, Messages.T("parse.parser.expression_needs_close_paren"));
 
-        return HasHoles(inner) ? DesugarHoles(inner) : inner;
+        return DesugarHolesIfAny(inner);
     }
 
     private Expression ParseBrace()
@@ -458,6 +458,13 @@ public partial class Parser
             { Line = name.Line, Column = name.Column };
     }
 
+    private static Expression GuardText(string param, Token at)
+        => Call(Call(new MemberAccess(Ident("System", at), "GetExceptionText")
+                     { Line = at.Line, Column = at.Column },
+                     new StringLiteral("parse.parser.arg_guard_rejected") { Line = at.Line, Column = at.Column }, at),
+                new ListLiteral([new StringLiteral(param) { Line = at.Line, Column = at.Column }])
+                { Line = at.Line, Column = at.Column }, at);
+
     private BlockExpr PrependGuard(BlockExpr body, Expression guard, string param, Token at)
     {
 
@@ -474,7 +481,7 @@ public partial class Parser
 
         var rejected = Call(Ident("reject", at),
                             Call(Ident("TypeError", at),
-                                 new StringLiteral(Messages.T("parse.parser.arg_guard_rejected", param)) { Line = at.Line, Column = at.Column },
+                                 GuardText(param, at),
                                  at), at);
         var gated = Call(Call(checkedOk, AsBlock(new NumberLiteral("0") { Line = at.Line, Column = at.Column }, at), at),
                          AsBlock(rejected, at), at);
@@ -486,9 +493,7 @@ public partial class Parser
 
     private BlockExpr ParseShorthandBody(Token at)
     {
-        _holeCount = 0;
-        var e = ParseExpression();
-        if (HasHoles(e)) e = DesugarHoles(e);
+        var e = ParseHoleExpression(skipNewlines: false);
         return Block([new ExpressionStatement(e) { Line = e.Line, Column = e.Column }], at);
     }
 
@@ -600,7 +605,7 @@ public partial class Parser
 
         if (list.Count == 0)
 
-            throw new InvalidOperationException("引擎内部:块里一条语句都没有");
+            throw new InvalidOperationException(Messages.T("parse.parser.internal_empty_block"));
 
         return list;
     }

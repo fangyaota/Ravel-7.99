@@ -59,7 +59,7 @@ public record ControlFrame(ControlKind Kind, RList<RuntimeValue> Args, RuntimeVa
     {
         var v = Args.At(i);
         return v as T ?? throw new RuntimeException(
-            $"{owner} 的第 {i + 1} 个参数需要{ArgNames.Of(typeof(T))}，得到 {v.Type}", ErrorKind.Type);
+            Messages.T("runtime.what.param_needs", owner, i + 1, BuiltinClasses.TypeName(typeof(T)), v.Type), ErrorKind.Type);
     }
 }
 
@@ -67,17 +67,17 @@ internal static class ArgNames
 {
     public static string Of(Type t) => t switch
     {
-        _ when t == typeof(BlockVal) => "代码块",
-        _ when t == typeof(StringVal) => " string",
-        _ when t == typeof(IntVal) => " int",
-        _ when t == typeof(RealVal) => "实数",
-        _ when t == typeof(CharVal) => "字符",
-        _ when t == typeof(ListVal) => " list",
-        _ when t == typeof(DictVal) => " dict",
-        _ when t == typeof(ObjectVal) => "对象",
-        _ when t == typeof(BoolVal) => " bool",
-        _ when t == typeof(ClassVal) => "类",
-        _ when t == typeof(FunctionVal) => "函数",
-        _ => "值",
+        _ when t == typeof(BlockVal) => "block",
+        _ when t == typeof(StringVal) => "string",
+        _ when t == typeof(IntVal) => "int",
+        _ when t == typeof(RealVal) => "real",
+        _ when t == typeof(CharVal) => "char",
+        _ when t == typeof(ListVal) => "list",
+        _ when t == typeof(DictVal) => "dict",
+        _ when t == typeof(ObjectVal) => "object",
+        _ when t == typeof(BoolVal) => "bool",
+        _ when t == typeof(ClassVal) => "class",
+        _ when t == typeof(FunctionVal) => "function",
+        _ => "value",
     };
 }

@@ -70,7 +70,7 @@ public partial class Parser
         if (attrs is { Count: > 0 })
             return (attrs[0], Previous().Line, Previous().Column);
 
-        throw new InvalidOperationException("引擎内部:定义处既没有标识符、也没有可以当名字的修饰符");
+        throw new InvalidOperationException(Messages.T("parse.parser.internal_defined_name_missing"));
     }
 
     private (Expression? Type, bool AutoName) ParseDefinitionSign()
@@ -90,7 +90,7 @@ public partial class Parser
             return (type, false);
         }
 
-        throw new InvalidOperationException("引擎内部:定义符既不是 '::=' '::' ':=' ':' 也不是类型注解");
+        throw new InvalidOperationException(Messages.T("parse.parser.internal_definition_sign_unknown"));
     }
 
     private void RequireAfterTypeAnnotation()
@@ -101,15 +101,13 @@ public partial class Parser
 
     private Expression ParseDefinitionValue(List<string>? attrs, Expression? typeAnnotation)
     {
-        _holeCount = 0;
-        var value = ParseExpression();
-        SkipNewlines();
+        var value = ParseHoleExpression(desugar: false);
 
         if (value is HoleExpr && attrs?.Contains(Attr.By) == true)
             value = EmptyProperty(value);
 
         var bare = value is HoleExpr && typeAnnotation != null && attrs?.Contains(Attr.By) != true;
-        if (!bare && HasHoles(value)) value = DesugarHoles(value);
+        if (!bare) value = DesugarHolesIfAny(value);
         SkipNewlines();
         return value;
     }
@@ -143,12 +141,10 @@ public partial class Parser
         }
         var define = Match(TokenType.ColonEqual);
         if (!define) Consume(TokenType.Equal, Messages.T("parse.parser.needs_equal_or_colon_equal"));
-        _holeCount = 0;
-        var value = ParseExpression();
-        SkipNewlines();
+        var value = ParseHoleExpression(desugar: false);
 
         if (value is HoleExpr) value = EmptyProperty(value);
-        if (HasHoles(value)) value = DesugarHoles(value);
+        value = DesugarHolesIfAny(value);
         return new SlotAssign(path, value, define) { Line = path.Line, Column = path.Column };
     }
 
@@ -156,10 +152,7 @@ public partial class Parser
     {
         var nameToken = Consume(TokenType.Identifier, Messages.T("parse.parser.needs_variable_name"));
         Consume(TokenType.Equal, Messages.T("parse.parser.needs_equal"));
-        _holeCount = 0;
-        var value = ParseExpression();
-        SkipNewlines();
-        if (HasHoles(value)) value = DesugarHoles(value);
+        var value = ParseHoleExpression();
         if (nameToken.Lexeme == "_")
             return new ExpressionStatement(value) { Line = nameToken.Line, Column = nameToken.Column };
 

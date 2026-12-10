@@ -7,8 +7,6 @@ internal static partial class BuiltinClasses
 {
     private const int MaxJsonDepth = 64;
 
-    internal static string TextOf(RuntimeValue a, string what) => TextArg(a, what);
-
     internal static JToken ToJson(RuntimeValue v, int depth = 0)
     {
         if (depth > MaxJsonDepth)
@@ -113,19 +111,19 @@ internal static partial class BuiltinClasses
 
     internal static List<string> KeysOf(JsonVal j) => j.Token is JObject o
         ? [.. o.Properties().Select(p => p.Name)]
-        : throw new RuntimeException(Messages.T("runtime.json.needs_kind", "Json.Keys", "对象", j.Token.Type), ErrorKind.Type);
+        : throw new RuntimeException(Messages.T("runtime.json.needs_kind", "Json.Keys", Messages.T("runtime.what.type_object"), j.Token.Type), ErrorKind.Type);
 
     internal static JObject ObjOf(RuntimeValue s, string what) => ((JsonVal)s).Token as JObject
-        ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", $"Json.{what}", "对象", ((JsonVal)s).Token.Type), ErrorKind.Type);
+        ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", $"Json.{what}", Messages.T("runtime.what.type_object"), ((JsonVal)s).Token.Type), ErrorKind.Type);
 
     internal static JArray ArrOf(RuntimeValue s, string what) => ((JsonVal)s).Token as JArray
-        ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", $"Json.{what}", "数组", ((JsonVal)s).Token.Type), ErrorKind.Type);
+        ?? throw new RuntimeException(Messages.T("runtime.json.needs_kind", $"Json.{what}", Messages.T("runtime.what.array"), ((JsonVal)s).Token.Type), ErrorKind.Type);
 
     internal static int InRange(RuntimeValue s, int i, string what)
     {
         var n = ((JArray)((JsonVal)s).Token).Count;
         if (i < 0 || i >= n)
-            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", what, $"索引 {i}", n), ErrorKind.Index);
+            throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", what, Messages.T("runtime.what.index", i), n), ErrorKind.Index);
         return i;
     }
 

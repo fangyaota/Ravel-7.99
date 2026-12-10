@@ -9,8 +9,7 @@ internal static class ContainerFreeze
         _ => false,
     };
 
-    public static RuntimeValue Bang(RuntimeValue self)
-        => IsConst(self) ? self : Copy(self);
+    public static RuntimeValue Bang(RuntimeValue self) => FreezeKit.Bang(self, IsConst, Copy);
 
     private static RuntimeValue Copy(RuntimeValue value) => value switch
     {
@@ -20,9 +19,5 @@ internal static class ContainerFreeze
         _ => value,
     };
 
-    public static void NeedMutable(RuntimeValue self, string what)
-    {
-        if (IsConst(self))
-            throw new RuntimeException(Messages.T("runtime.container.frozen", what), ErrorKind.Access);
-    }
+    public static void NeedMutable(RuntimeValue self, string what) => FreezeKit.NeedMutable(self, IsConst, what);
 }

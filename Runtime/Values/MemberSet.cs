@@ -43,7 +43,7 @@ internal sealed class MemberSet : IMemberSet
             {
                 if (m.GetCustomAttribute<ClassCtorAttribute>() is not null)
                 {
-                    set.Ctor ??= FunctionVal.From(arg => ClassRegistry.Call(m, [arg]));
+                    set.Ctor ??= FunctionVal.Direct(arg => ClassRegistry.Call(m, [arg]));
                     continue;
                 }
 
@@ -157,7 +157,7 @@ internal sealed class MemberSet : IMemberSet
             var put = _setters.TryGetValue(name, out var setterMethod)
                 ? ClassRegistry.Bind(owner, setterMethod, name)
                 : spec.ReadOnly
-                    ? FunctionVal.From(_ => throw new RuntimeException(
+                    ? FunctionVal.Direct(_ => throw new RuntimeException(
                         Messages.T("runtime.builtin.property_requires_setter"), ErrorKind.Argument))
                     : acc;
             var slot = new Variable(name, new PropertyVal(acc, put));

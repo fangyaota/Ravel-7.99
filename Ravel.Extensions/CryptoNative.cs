@@ -82,16 +82,14 @@ internal static class CryptoNative
         return n;
     }
 
-    private static RuntimeValue Crypt(string what, Func<RuntimeValue> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (Exception ex) when (ex is CryptographicException or ArgumentException or NotSupportedException
-                                   or PlatformNotSupportedException)
-        {
-            throw Fail(Messages.T("ext.crypto.operation_failed", what, ex.Message), ErrorKind.Io);
-        }
-    }
+    private static readonly GuardRule[] Faults =
+    [
+        GuardRule.Keyed(IsFault, ErrorKind.Io, "ext.crypto.operation_failed"),
+    ];
+
+    private static bool IsFault(Exception ex)
+        => ex is CryptographicException or ArgumentException or NotSupportedException
+            or PlatformNotSupportedException;
+
+    private static RuntimeValue Crypt(string what, Func<RuntimeValue> body) => Guarded(what, body, Faults);
 }

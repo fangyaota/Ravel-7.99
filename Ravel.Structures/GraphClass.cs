@@ -19,10 +19,10 @@ internal class GraphMethods
         };
 
     [ClassProperty("IsConst", ReadOnly = true)]
-    public static RuntimeValue IsConstMember(RuntimeValue self) => new BoolVal(StructureFreeze.IsConst(self));
+    public static RuntimeValue IsConstMember(RuntimeValue self) => StructureOps.IsConstOf(self);
 
     [ClassMethod("!")]
-    public static RuntimeValue Freeze(RuntimeValue self) => StructureFreeze.Bang(self);
+    public static RuntimeValue Freeze(RuntimeValue self) => StructureOps.BangOf(self);
 
     [ClassMethod("AddVertex")]
     public static RuntimeValue AddVertex(RuntimeValue self, RuntimeValue v)

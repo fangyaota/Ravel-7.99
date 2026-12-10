@@ -43,8 +43,8 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
         if (!IsBounded())
             throw new RuntimeException(
                 IsWhole()
-                    ? $"整条数轴数不出个数（{this} —— 它谁都在里头，但没有起手那一头）"
-                    : $"无限长的区间数不出个数（{this} —— 用 Take 取前几个）",
+                    ? Messages.T("runtime.range.whole_has_no_count", this)
+                    : Messages.T("runtime.range.unbounded_has_no_count", this),
                 ErrorKind.Value);
         var (first, last, up) = Walk();
         if (up ? first > last : first < last) return BigInteger.Zero;

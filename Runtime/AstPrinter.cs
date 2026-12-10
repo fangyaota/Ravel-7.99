@@ -81,7 +81,7 @@ internal static class AstPrinter
     }
 
     private static Exception Unknown(object node)
-        => new InvalidOperationException($"AstPrinter 不认识 {node.GetType().Name} 这个节点");
+        => new InvalidOperationException(Messages.T("runtime.eval.ast_unknown_node", node.GetType().Name));
 
     private static string Pad(int indent) => new(' ', indent * Step);
 

@@ -7,17 +7,12 @@ using static Ravel.Runtime.PluginKit;
 [RavelModule("Native")]
 internal static class ZipNative
 {
-    private static readonly Dictionary<int, ZipArchive> Opened = [];
-    private static int _next;
-
     [RavelFn("ZipOpen")]
     public static RuntimeValue ZipOpen(RuntimeValue path) => Io(Messages.T("ext.zip.op_open"), () =>
     {
         var p = PathOf(path, "ZipOpen");
         NeedFile(p, Messages.T("ext.zip.op_open"));
-        var id = ++_next;
-        Opened[id] = ZipFile.Open(p, ZipArchiveMode.Read);
-        return IntVal.Of(id);
+        return IntVal.Of(HandleKit<ZipArchive>.Add(ZipFile.Open(p, ZipArchiveMode.Read)));
     });
 
     [RavelFn("ZipCreate")]
@@ -25,9 +20,7 @@ internal static class ZipNative
     {
         var p = PathOf(path, "ZipCreate");
         NeedParentDir(p, Messages.T("ext.zip.op_create"));
-        var id = ++_next;
-        Opened[id] = new ZipArchive(File.Create(p), ZipArchiveMode.Create);
-        return IntVal.Of(id);
+        return IntVal.Of(HandleKit<ZipArchive>.Add(new ZipArchive(File.Create(p), ZipArchiveMode.Create)));
     });
 
     [RavelFn("ZipList")]
@@ -91,17 +84,12 @@ internal static class ZipNative
     [RavelFn("ZipClose")]
     public static RuntimeValue ZipClose(RuntimeValue handle) => Io(Messages.T("ext.zip.op_close"), () =>
     {
-        if (Opened.Remove(Int(handle, Messages.T("ext.zip.arg_handle", "ZipClose")), out var archive)) archive.Dispose();
+        if (HandleKit<ZipArchive>.Remove(Int(handle, Messages.T("ext.zip.arg_handle", "ZipClose")), out var archive)) archive.Dispose();
         return Void;
     });
 
     private static ZipArchive Connection(RuntimeValue h, string what)
-    {
-        var id = Int(h, Messages.T("ext.zip.arg_handle", what));
-        return Opened.TryGetValue(id, out var a)
-            ? a
-            : throw Fail(Messages.T("ext.zip.closed", id));
-    }
+        => HandleKit<ZipArchive>.Get(Int(h, Messages.T("ext.zip.arg_handle", what)));
 
     private static ZipArchiveEntry Entry(RuntimeValue h, RuntimeValue name, string what)
     {
@@ -120,16 +108,11 @@ internal static class ZipNative
 
     private static RuntimeValue SizeOf(long n) => Narrow(n);
 
-    private static RuntimeValue Io(string what, Func<RuntimeValue> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
-                                   or NotSupportedException or ArgumentException)
-        {
-            throw Fail(Messages.T("ext.zip.operation_failed", what, ex.Message), ErrorKind.Io);
-        }
-    }
+    private static readonly GuardRule[] IoFaults =
+    [
+        GuardRule.Keyed(ex => ex is IOException or InvalidDataException or UnauthorizedAccessException
+            or NotSupportedException or ArgumentException, ErrorKind.Io, "ext.zip.operation_failed"),
+    ];
+
+    private static RuntimeValue Io(string what, Func<RuntimeValue> body) => Guarded(what, body, IoFaults);
 }

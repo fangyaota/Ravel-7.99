@@ -98,29 +98,30 @@ public partial class Parser
 
     private (bool Arrow, bool Newline) ScanBraceBody()
     {
-        int depth = 1;
+        var walk = new BracketWalk(tokens, _pos, 1, stopAtNewline: false);
         bool arrow = false, newline = false, statement = false;
-        for (int i = _pos; i < tokens.Count; i++)
+        while (walk.MoveNext())
         {
-            var t = tokens[i];
-            if (t.Type == TokenType.EndOfFile) break;
-            switch (t.Type)
+            switch (walk.Step)
             {
-                case TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace:
-                    depth++;
-                    break;
-                case TokenType.RightParen or TokenType.RightBracket or TokenType.RightBrace:
-                    if (--depth == 0) return (arrow && !statement, newline);
-                    break;
-                case TokenType.Newline:
-                    newline = true;
-
-                    if (depth == 1 && t.Lexeme == ";") statement = true;
-                    break;
-                case TokenType.DictArrow when depth == 1:
-                    arrow = true;
-                    break;
+                case BracketStep.Open:
+                    continue;
+                case BracketStep.Close when walk.Depth == 0:
+                    return (arrow && !statement, newline);
+                case BracketStep.Close:
+                    continue;
+                case BracketStep.Eof:
+                    return (arrow, newline);
             }
+
+            var t = walk.Current;
+            if (t.Type == TokenType.Newline)
+            {
+                newline = true;
+
+                if (walk.Depth == 1 && t.Lexeme == ";") statement = true;
+            }
+            else if (t.Type == TokenType.DictArrow && walk.Depth == 1) arrow = true;
         }
 
         return (arrow, newline);

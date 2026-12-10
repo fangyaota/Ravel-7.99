@@ -211,7 +211,7 @@ readonly UrlDecode := (s: string) => {
     Utf8Text out
 }
 
-readonly HtmlEscape := (s: string) => {
+readonly Escape := (s: string quote: bool) => {
     out := ""
     i := 0
     n := s.Length ()
@@ -220,8 +220,8 @@ readonly HtmlEscape := (s: string) => {
         (c == '&') { out += "&amp;"; } {
             (c == '<') { out += "&lt;"; } {
                 (c == '>') { out += "&gt;"; } {
-                    (c == '"') { out += "&quot;"; } {
-                        (c == '\'') { out += "&#39;"; } {
+                    (quote && c == '"') { out += "&quot;"; } {
+                        (quote && c == '\'') { out += "&#39;"; } {
                             out += (string c)
                         }
                     }
@@ -232,3 +232,7 @@ readonly HtmlEscape := (s: string) => {
     }
     out
 }
+
+readonly HtmlEscape := (s: string) => { Escape s true; }
+
+readonly TextEscape := (s: string) => { Escape s false; }

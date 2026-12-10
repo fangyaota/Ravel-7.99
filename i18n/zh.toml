@@ -1,5 +1,5 @@
-
 #中文
+
 [parse.compile]
 
 [parse.lexer]
@@ -41,7 +41,6 @@ return_bind_outside_do = "意外的 ':<'，仅允许出现在 do 表达式内"
 return_outside_function = "意外的 'return'，仅允许出现在函数体内"
 slot_read_not_statement = "槽的读取要求作为表达式使用"
 unused_label = "标签 '{0}' 未被使用"
-
 need_lvalue = "此处要求左值"
 annotation_needs_type_name = "注解需要一个类型名，或者括号里的表达式"
 arg_guard_rejected = "实参不满足 '{0}' 的守卫"
@@ -78,6 +77,12 @@ paren_arg_needs_close = "括号实参没有收尾的 ')'"
 pattern_needs_arrow = "模式后需要 '=>'"
 set_element_needs_close_brace = "集合元素后需要 '}'"
 ternary_needs_else = "`if` 后面要跟 `else` —— 三元写成 `a if 条件 else b`;只想挑一支跑,就写 `cond { } { }`"
+
+internal_guard_bind_missing = "引擎内部:守卫那一格找不到可绑的名字"
+internal_empty_block = "引擎内部:块里一条语句都没有"
+internal_defined_name_missing = "引擎内部:定义处既没有标识符、也没有可以当名字的修饰符"
+internal_definition_sign_unknown = "引擎内部:定义符既不是 '::=' '::' ':=' ':' 也不是类型注解"
+internal_destructure_needs_assign = "引擎内部:解构后面既不是 '=' 也不是 ':='"
 [parse.pattern]
 dict_entries_then_object_members = "意外的集合与字典混写"
 empty_brace_pattern = "意外的空模式"
@@ -88,21 +93,31 @@ object_members_then_dict_entries = "意外的模式混用"
 place_requires_assignment = "位置模式要求使用 '='"
 rest_not_last = "'..' 仅允许作为最后一项"
 wildcard_cannot_be_annotated = "通配符 '_' 不允许带类型注解"
-
 dict_key_needs_arrow = "字典项的键后面需要 '->'"
 expected_pattern = "模式里要写一个名字、`_`、`..名字`、还是一个字面量（`1` / \"看\" / `()` / `true`）"
 list_needs_close_bracket = "列表模式末尾需要 ']'"
 needs_close_brace = "模式末尾需要 '}'"
 rest_needs_name = "'..' 后面要跟个名字（`..rest` —— 名字自己起）"
 unclosed_paren = "模式括号没闭上"
+
 [parse.strip]
 
 [runtime.builtin]
 assert_requires_bool = "assert 要求布尔条件，得到 {0}"
 property_requires_getter = "property 要求提供 getter，得到 {0}"
 property_requires_setter = "property 需要 setter 函数"
-
 assertion_failed = "断言失败：{0}"
+arg_function = "一个函数"
+arg_message = "{0} 的消息"
+arg_module_name = "{0} 的模块名"
+arg_type = "一个类型"
+arg_string = "一个字符串"
+arg_list = "一个列表"
+unknown_text_key = "没有这条错误文案：{0}"
+reject_type = "这一格要的是 {0}，得到 {1}"
+
+arg_path_string = "一个路径字符串"
+arg_class_or_interface = "一个类或接口"
 [runtime.call]
 default_continuation_not_callable = "无法调用空的续延"
 function_not_invoked = "函数 {0} 未被调用"
@@ -112,9 +127,11 @@ not_a_function = "{0} 并非可调用的值"
 type_has_no_constructor = "类型 {0} 没有构造器"
 type_not_constructible = "类型 {0} 不能作为构造器调用"
 wrong_block_count = "true/false 要求两个代码块，得到 {0}"
-
 needs_argument = "{0} 需要{1}"
+
+param_type_mismatch = "参数 '{0}' 需要 {1}，得到 {2}"
 [runtime.class]
+parent_cycle = "类的父链里出现了环：{0}"
 bigfraction_denominator_needs_int = "大分数需要整数分母"
 bigfraction_zero_denominator = "大分数的分母不能为零"
 char_codepoint_out_of_range = "char：码位 {0} 超出范围（0..65535）"
@@ -140,18 +157,29 @@ sealed = "{0} 已被密封"
 sort_incomparable_types = "排序时元素类型不一致"
 type_annotation_not_type = "'{0}' 的类型注解必须是类型，得到 {1}"
 type_is_interface = "接口上不允许再附加代码块"
-
 bad_signature = "{0} 的签名无效"
 what_type = "类型"
+bad_signature_why_arity = " 要收 1~3 个实参（现在 {0} 个）"
+bad_signature_why_params = " 的参数要么是开头的 Interpreter，要么是 RuntimeValue"
+bad_signature_why_return = " 要返回 RuntimeValue"
+
+body_needs_parent_or_block = "`某个类` 后面要跟一个父类（`某个类 (父类) {{ … }}`）或一个代码块（`某个类 {{ … }}`），得到 {0}"
+sealed_not_inheritable = "`{0}` 被 seal 了 —— 不能再被继承"
+sealed_not_inheritable_chain = "`{0}` 被 seal 了 —— 不能再被继承（`{1}` 就在它的链上）"
+function_label = "函数 {0}"
+method_takes_no_args = "类方法 {0}.{1} 不收实参(它只有 self)—— 多给了 {2}"
+call_requires_interpreter = "'{0}' 要在解释器里调用"
 [runtime.compile]
 crashed = "编译 {0} 失败：{1}：{2}"
 failed = "{0} 没编过：\n{1}"
 
+arg_source = "{0} 的源码"
+arg_out_path = "{0} 的输出路径"
+arg_extra_refs = "{0} 的额外引用"
 [runtime.dict]
 key_not_found = "给定的键不在字典中：{0}"
 merge_needs_dict = "运算符 '+' 的右侧要求一个 dict，得到 {0}"
 not_a_pair = "{0}需要 pair 类型的实参，得到 {1}"
-parent_cycle = "类的父链里出现了环：{0}"
 
 [runtime.eval]
 assignment_target_invalid = "赋值左侧要求变量或字段，得到 {0}"
@@ -159,8 +187,14 @@ by_target_not_property = "'{0}' 并非 by 属性"
 compound_assignment_no_own_members = "复合赋值要求对象具备自身成员，得到 {0}"
 compound_assignment_target_invalid = "复合赋值的目标要求变量，得到 {0}"
 definition_used_as_expression = "定义语句不允许作为表达式使用"
-
 by_needs_property = "'by' {0}要求对象属性，得到 {1}"
+
+by_read = "读取"
+by_write = "赋值"
+unhandled_node_kind = "引擎内部:节点类型没接状态机 —— {0}"
+ast_unknown_node = "AstPrinter 不认识 {0} 这个节点"
+unhandled_control_kind = "未处理的 ControlKind: {0}"
+by_value_not_property = "'{0}' 标了 by，但它的值不是 property（{1} 上没有 {2}）"
 [runtime.function]
 body_not_callable = "{0} 的 Body 不应被直接调用"
 only_for_functions = "{0} 只适用于函数，{1} 不适用"
@@ -170,10 +204,12 @@ set_scope_needs_scope = "setScope 要求 Scope 实参，得到 {0}"
 builtin_registered_twice = "内置函数 '{0}' 被重复注册"
 class_value_needs_runtime_value = "ClassValue 仅允许标注在 RuntimeValue 字段上"
 conversion_failed = "无法将 {0} 转换为 {1}"
+conversion_failed_context = "无法将 {0} 转换为 {1}：{2}"
 no_registered_converter = "{1} 缺少已注册的转换器"
 ravel_function_not_callable = ".NET 代码无法调用 Ravel 函数"
 unsupported_implements = "Implements 仅支持 IValue"
 value_not_convertible = "该值无法转换为 .NET 值"
+builtin_label = "内置函数 '{0}'"
 
 [runtime.io]
 byte_out_of_range = "{0} 的第 {1} 项并非字节"
@@ -191,8 +227,41 @@ operation_failed = "{0} 失败：{1}"
 parent_dir_not_found = "未找到父目录：{1}"
 path_is_directory = "{1} 为目录，并非文件"
 process_start_failed = "进程启动失败"
-
 dir_op_failed = "{0}失败：未找到该目录：{1}"
+arg_command = "{0} 的命令"
+arg_content = "{0} 的内容"
+arg_default = "{0} 的默认值"
+arg_target = "{0} 的目标"
+arg_value = "{0} 的值"
+op_append_text = "追加文件"
+op_chdir = "切目录"
+op_change_dir = "切换工作目录"
+op_copy = "复制"
+op_current_dir = "读当前目录"
+op_delete = "删除"
+op_delete_env = "删环境变量"
+op_list_dir = "列目录"
+op_mkdir = "建目录"
+op_move = "移动"
+op_path_base = "取文件名"
+op_path_clean = "规整路径"
+op_path_dir = "取目录名"
+op_path_ext = "取扩展名"
+op_path_join = "拼路径"
+op_path_size = "看文件大小"
+op_path_time = "看修改时间"
+op_read_bytes = "读字节"
+op_read_env = "读环境变量"
+op_read_text = "读文件"
+op_run_cmd = "跑命令"
+op_set_env = "设环境变量"
+op_split_lines = "按行切"
+op_write_bytes = "写字节"
+op_write_text = "写文件"
+
+arg_name = "{0} 的名字"
+arg_row = "{0} 的行"
+arg_col = "{0} 的列"
 [runtime.json]
 count_not_applicable = "Json.Count 无法用于 {0}，此处要求对象或数组"
 extract_unknown_integer = "Json.Extract: 认不出的整数 {0}"
@@ -203,6 +272,7 @@ parse_error = "Json 第 {0} 行第 {1} 列无法解析"
 trailing_content = "Json 首个值之后存在多余内容"
 value_not_representable = "Json：{0} 无法表示为 JSON，只收 dict / list / 数值 / 字符串 / 布尔 / ()"
 needs_kind = "{0} 要求{1}，得到 {2}"
+
 [runtime.list]
 index_needs_int = "{0} 要求 int 实参"
 
@@ -212,14 +282,16 @@ internal_field_not_writable = "internal 字段 '{0}' 不允许从外部写入"
 no_field = "对象没有字段 '{0}'"
 unknown_method = "{0} 未包含方法 '{1}'"
 value_type_has_no_members = "{0} 为值类型，成员 {1} 不允许赋值"
-
 field_private = "字段 '{0}' 是私有的"
 field_protected = "字段 '{0}' 是受保护的"
+
+key_not_default = "Key: {0} 没有默认的键（只有按值比的那些有：数 / 串 / 字符 / 布尔 / `()`）。要拿它当键，就在类里写一条 Key，交回一个值类型的键"
 [runtime.module]
 ambiguous_import = "using 存在歧义：{1} 均匹配"
 circular_import = "检测到循环引用：{0}"
 file_not_found = "找不到文件：{0}"
 
+predefined_not_found = "找不到 lib/predefined.rav（别名与控制流都在那里）。搜过:{0}"
 [runtime.operator]
 colon_needs_type = "':' 的右边必须是类型，得到 {0}"
 divide_by_zero = "运算符 '{0}' 的除数为零"
@@ -237,6 +309,15 @@ unsupported_between = "'{0}' 不支持 {1} 与 {2} 之间"
 unsupported_operand = "运算符 '{0}' 不支持 {1} 操作数"
 value_out_of_int_range = "{0} 超出 int 范围（int 是 32 位）"
 
+side_left = "左"
+side_right = "右"
+operand_side_needs_type_module = "'{0}' 的{1}边得是个类型，得到模块 '{2}'"
+operand_side_needs_type_instance = "'{0}' 的{1}边得是个类型，得到 {2} 的实例"
+fraction_op = "分数运算"
+bigfraction_op = "大分数运算"
+pow_fraction_prefix = "'**' 的"
+bigint_rotate_unsupported = "运算符 '{0}' 不支持 bigint：循环移位要在**固定宽度**上转，而 bigint 没有宽度（要移就用 '{1}'）"
+int_operator_missing = "int 声称有运算符 '{0}',但那张表里没有"
 [runtime.pair]
 
 [runtime.range]
@@ -247,6 +328,10 @@ infinite_endpoint_not_boundable = "端点无法取值为无穷"
 unbounded_has_no_last = "无界区间无末项"
 whole_has_no_first = "全区间无首项"
 
+unbounded_has_no_count = "无限长的区间数不出个数（{0} —— 用 Take 取前几个）"
+unbounded_has_no_table = "无限长的区间铺不成表（{0}）—— 用 Take 取前几个"
+whole_has_no_count = "整条数轴数不出个数（{0} —— 它谁都在里头，但没有起手那一头）"
+whole_has_no_table = "整条数轴铺不成表（{0} —— 它谁都在里头，但没有起手那一头）"
 [runtime.reflect]
 call_needs_target = "Reflect.Call 需要非空的 .NET 目标，Void 取不到实例类型：{0}"
 type_not_found = "找不到 .NET 类型 '{0}'"
@@ -257,6 +342,15 @@ bind_mismatch = "{0} 的实参不匹配：{1}"
 no_member = "{0} 上没有 {1} 个参数的{2}成员 '{3}'（{4}）"
 not_type = "{0} 必须是 DotNetType"
 args_not_list = "参数表必须是 list，得到 {0}"
+arg_method_name = "{0} 的名字"
+arg_type_name = "{0} 的类型名"
+arity_count = "{0} 个"
+arity_none = "（一个都没有）"
+construct = "构造 {0}"
+no_member_arity_mismatch = "有这个名字,但参数个数对不上。它有的是:{0}"
+no_member_missing = "没有这个名字。用 `Reflect.Type \"…\" |> .Members ()` 或 `t.Members ()` 列一下有什么"
+scope_instance = "实例"
+scope_static = "静态"
 
 [runtime.scope]
 already_defined = "'{0}' 已被定义"
@@ -266,11 +360,14 @@ readonly_redefine = "只读变量 '{0}' 不允许重新定义"
 undefined_variable = "未定义的变量 '{0}'"
 value_members_read_only = "值类型的成员表是只读的"
 variable_unreadable = "变量 '{0}' 无法读取"
-
 value_members_write = "值类型的成员表是只读的：不能{0} '{1}'"
 shadows_member = "'{0}' 为{1}，不允许遮蔽"
 verb_define = "定义"
 verb_replace = "改写"
+
+member_without_slot = "成员表列出了 '{0}',却查不到它的槽"
+member_suffix = " 的成员"
+inherited_member = "继承得到的成员"
 [runtime.seq]
 pipe_lhs_not_function = "运算符 '<|' 的左侧要求函数，得到 {0}"
 
@@ -282,20 +379,34 @@ callback_must_return_bool = "{0} 的函数必须返回 bool，得到 {1}"
 extreme_on_empty = "{0}：空序列无法取 {1}"
 find_no_match = "Find：没有满足条件的元素"
 method_needs_sequence = "序列方法只适用于 list / set / dict / pair，得到 {0}"
-
 sequence_empty = "{0}：{1}为空"
+
 [runtime.string]
 slice_both_unbounded = "切片的两个端点均未提供"
 split_empty_separator = "分隔符不允许为空"
-
 search_not_found = "{0} 未找到 {1}"
+
 [runtime.task]
 failed = "任务失败：{0}"
 handle_not_ready = "句柄尚未就绪"
 wait_any_empty_handles = "WaitAny 要求至少一个句柄"
+arg_element = "{0} 的元素"
+arg_handle = "{0} 的句柄"
+arg_handles = "{0} 的句柄表"
+cancelled = "那个活儿被取消了({0})"
 
 [runtime.time]
 parse_format_mismatch = "ParseTime 无法解析 '{0}'"
+arg_format = "{0} 的格式串"
+arg_ms = "{0} 的毫秒数"
+arg_parts = "{0} 的 parts"
+arg_text = "{0} 的文本"
+op_format_time = "格式化时间"
+op_make_time = "拼时间"
+op_now_ms = "取当前时间"
+op_parse_time = "解析时间"
+op_sleep = "等待"
+op_time_parts = "拆时间"
 
 [runtime.value]
 float_suffix_needs_int = "后缀 '{0}' 只能用于整数：{1} 是小数"
@@ -303,9 +414,14 @@ int_suffix_out_of_range = "'{0}i' 超出 int 范围"
 unknown_operator = "'{0}' 并非运算符"
 unknown_unary_operator = "未知的一元运算符：{0}"
 
+continuation_default = "<续延 default>"
+waitable = "<等待句柄>"
+module_label = "模块 '{0}'"
+type_label = "类型 '{0}'"
 [runtime.shared]
 slice_needs_range = "Slice 要求区间实参，得到 {0}"
 index_out_of_range = "{0}：{1} 超出范围，长度为 {2}"
+
 [structures.deque]
 
 [structures.graph]
@@ -317,11 +433,12 @@ distance_disconnected = "Distance：{0} 到 {1} 不连通"
 negative_weight = "{0}.AddEdge：权重不能为负数"
 no_vertex = "{0}：图里没有顶点 {1}"
 needs_directed = "{0} 需要有向图，得到 {1}"
-
 what_from = "{0} 的起点"
 what_to = "{0} 的终点"
 what_vertex = "{0} 的顶点"
 what_weight = "{0} 的权重"
+
+what_add_vertex = "{0}.AddVertex 的顶点"
 [structures.heap]
 
 [structures.ops]
@@ -336,7 +453,6 @@ key_missing = "SortedDict.Get：键不存在：{0}"
 
 [structures.stack]
 
-
 [http]
 bad_content_length = "Content-Length 不合法：'{0}'"
 body_truncated = "请求正文没读全：要 {0} 字节，只读到 {1} 字节"
@@ -345,7 +461,6 @@ bad_header = "头的名字或值里不允许出现 CR/LF：{0}: {1}"
 
 [xml]
 too_deep = "XML 嵌套太深，超过 {0} 层"
-
 
 [parse.warn]
 bare_unit_arg_swallowed = "这一格的 `()` 被后面的运算符吃进**实参**里了（`f () > 1` 读成的是 `f (() > 1)`）—— 要拿调用结果去算就给它加括号：`(f ()) > 1`"
@@ -404,7 +519,6 @@ tail_skipped_slow = "(跳过 {0} 条 # slow)"
 tail_updated = "(更新 {0} 条期望)"
 tests_dir_missing = "找不到 tests/ 目录,试过这些位置:"
 too_many = "挑出 {0} 个文件,超过上限 {1} —— 把词写窄一点,或者删掉一些测试"
-
 
 [ext.net]
 arg_bytes = "{0} 的字节"
@@ -576,7 +690,6 @@ clamp_needs_range = "Clamp 的第二个实参要是个区间（如 `Math.Clamp x
 nan_no_sign = "Sign 的 NaN 没有符号"
 sign_needs_number = "Sign 需要数值参数，得到 {0}"
 
-
 [gen]
 arg = "{0} 的第 {1} 个实参"
 ctor_arg = "{0} 的构造器参数"
@@ -597,7 +710,31 @@ string_name = "字符串名称"
 string_separator = "字符串分隔符"
 subscript = "下标实参"
 type_of = "{0} 的类型"
+numeric = "数值实参"
+integer = "整数实参"
+element_of = "{0} 的第 {1} 个元素"
+const_needs_static_readonly = "常量 {0}.{1} 要是 static readonly RuntimeValue（现在 {2}）"
+parent_of = "类 {0} 的父类"
 
+container_argument =  "一个容器（list / set / dict / 栈 / 队列 / 堆 …）"
+int_param =  " int 参数"
+net_type_needs =  "{0} 得是个类型（`Reflect.Type \"…\"` 交回的那种，或者 `.AsObject ()` 包回来的），得到 {1}"
+pair_argument =  " pair 类型的实参"
+param_needs =  "{0} 的第 {1} 个参数需要{2}，得到 {3}"
+text_argument =  " string 或 char 参数"
+type_block =  "代码块"
+type_bool =  " bool"
+type_char =  "字符"
+type_class =  "类"
+type_dict =  " dict"
+type_function =  "函数"
+type_int =  " int"
+type_list =  " list"
+type_object =  "对象"
+type_real =  "实数"
+type_string =  " string"
+type_value =  "值"
+references_element = "references 的元素"
 [structure]
 key_of = "{0} 的键"
 ctor_arg = "{0} 的构造参数"
@@ -607,9 +744,34 @@ stack = "栈"
 set = "集合"
 heap = "堆"
 
-[runtime.what]
-numeric = "数值实参"
-integer = "整数实参"
-element_of = "{0} 的第 {1} 个元素"
-const_needs_static_readonly = "常量 {0}.{1} 要是 static readonly RuntimeValue（现在 {2}）"
-parent_of = "类 {0} 的父类"
+[runtime.interface]
+class_not_interface = "`interface` 后面只能跟接口（一个要求：`interface 某接口 {{ … }}`）或一张要求表（`interface [A B] {{ … }}`）—— {0} 是个类；要给某个类实现接口就写成 `某个接口 那个类 {{ … }}`"
+impl_body = "实现体"
+impl_needs_class = "造实现要写成 `某个接口 那个类 {{ … }}`（接口后面跟一个**类对象**），得到 {0}"
+instance_outside_impl = "`instance` 只在实现体的槽里有效：此刻没有正在被服务的实例（它指的是「这一次调用在服务谁」，离开那次调用就没有了）"
+instance_read_only = "`instance` 是只读的：它由引擎指到这一次服务的实例，不能赋值"
+needs_block_or_interface = "`interface` 后面要跟一个代码块（`interface {{ … }}`）、一个接口（一个要求，`interface 某接口 {{ … }}`）或一张要求表（`interface [A B] {{ … }}`），得到 {0}"
+
+
+[runtime.handle]
+closed = "这个句柄已经关了（Close () 过，或者压根没开成）：句柄 {0}"
+
+[lowering]
+internal_statement = "Lowering 没认这条语句:{0}"
+internal_expression = "Lowering 没认这个节点:{0}"
+internal_pattern = "引擎内部:Lowering 里有个模式没接分支 —— {0}"
+param_needs = "参数 {0} 需要 {1}，得到 {2}"
+param_needs_named = "参数 '{0}' 需要 {1}，得到 {2}"
+slot_wants = "这一格要的是 {0}，得到 {1}"
+slot_literal = "这一格要的是 {0}，得到 {1}（{2}）"
+slot_literal_plain = "这一格要的是 {0}，得到 {1}"
+tail_condition_named = "'{0}' 没过 `|>` 后面那个条件"
+tail_condition_whole = "这一整块没过 `|>` 后面那个条件"
+guard_failed = "'{0}' 这一格的条件没过 —— 这一支不收这个值"
+member_missing = "要求成员 '{0}'，可这一份上没有"
+dict_expected = "要的是字典（按 `键 -> 模式` 拆的那种），得到 {0}"
+key_not_keyable = "这一项的键当不了键（要按值比的：数 / 串 / 字符 / 布尔 / `()`），得到 {0}"
+no_such_key = "要键 {0}，可这一份上没有"
+seq_expected = "要的是能按顺序取的东西（list / set / dict / 字符串 / Generator…），得到 {0}"
+list_empty_expected = "要的是空的，可这一串还有东西"
+nth_missing = "要第 {0} 格，可这一串已经到底了"

@@ -8,25 +8,20 @@ using static Ravel.Runtime.PluginKit;
 [RavelModule("Native")]
 internal static class SqliteNative
 {
-    private static readonly Dictionary<int, SqliteConnection> Opened = [];
-    private static int _next;
-
     [RavelFn("SqliteOpen")]
     public static RuntimeValue Open(RuntimeValue path) => Io(Messages.T("ext.sqlite.op_open"), () =>
     {
         var p = PathOf(path, "SqliteOpen");
         var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = p }.ToString());
         conn.Open();
-        var id = ++_next;
-        Opened[id] = conn;
-        return IntVal.Of(id);
+        return IntVal.Of(HandleKit<SqliteConnection>.Add(conn));
     });
 
     [RavelFn("SqliteClose")]
     public static RuntimeValue Close(RuntimeValue handle) => Io(Messages.T("ext.sqlite.op_close"), () =>
     {
         var id = Int(handle, Messages.T("ext.sqlite.arg_handle", "SqliteClose"));
-        if (Opened.Remove(id, out var conn))
+        if (HandleKit<SqliteConnection>.Remove(id, out var conn))
         {
 
             SqliteConnection.ClearPool(conn);
@@ -75,12 +70,7 @@ internal static class SqliteNative
     });
 
     private static SqliteConnection Connection(RuntimeValue h, string what)
-    {
-        var id = Int(h, Messages.T("ext.sqlite.arg_handle", what));
-        return Opened.TryGetValue(id, out var c)
-            ? c
-            : throw Fail(Messages.T("ext.sqlite.closed", id), ErrorKind.Value);
-    }
+        => HandleKit<SqliteConnection>.Get(Int(h, Messages.T("ext.sqlite.arg_handle", what)));
 
     private static SqliteCommand Command(RuntimeValue handle, RuntimeValue sql, RuntimeValue args)
     {
@@ -121,32 +111,19 @@ internal static class SqliteNative
         _ => new StringVal(o.ToString() ?? ""),
     };
 
-    private static RuntimeValue Sql(string what, Func<RuntimeValue> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (SqliteException ex)
-        {
-            throw Fail(Messages.T("ext.sqlite.operation_failed", what, ex.Message), ErrorKind.Value);
-        }
-        catch (InvalidOperationException ex)
-        {
-            throw Fail(Messages.T("ext.sqlite.operation_failed", what, ex.Message), ErrorKind.Value);
-        }
-    }
+    private static readonly GuardRule[] SqlFaults =
+    [
+        GuardRule.Keyed(ex => ex is SqliteException or InvalidOperationException, ErrorKind.Value,
+            "ext.sqlite.operation_failed"),
+    ];
 
-    private static RuntimeValue Io(string what, Func<RuntimeValue> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (Exception ex) when (ex is SqliteException or IOException or InvalidOperationException
-                                   or ArgumentException or UnauthorizedAccessException)
-        {
-            throw Fail(Messages.T("ext.sqlite.operation_failed", what, ex.Message), ErrorKind.Io);
-        }
-    }
+    private static readonly GuardRule[] IoFaults =
+    [
+        GuardRule.Keyed(ex => ex is SqliteException or IOException or InvalidOperationException
+            or ArgumentException or UnauthorizedAccessException, ErrorKind.Io, "ext.sqlite.operation_failed"),
+    ];
+
+    private static RuntimeValue Sql(string what, Func<RuntimeValue> body) => Guarded(what, body, SqlFaults);
+
+    private static RuntimeValue Io(string what, Func<RuntimeValue> body) => Guarded(what, body, IoFaults);
 }

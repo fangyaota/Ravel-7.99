@@ -8,13 +8,13 @@ internal static class SysTask
     [Sys("WaitAny")]
     public static RuntimeValue WaitAny(RuntimeValue a)
     {
-        var list = As<ListVal>(a, "WaitAny 的句柄表");
+        var list = As<ListVal>(a, Messages.T("runtime.task.arg_handles", "WaitAny"));
         if (list.Elements.Count == 0)
             throw new RuntimeException(Messages.T("runtime.task.wait_any_empty_handles"), ErrorKind.Argument);
 
         var jobs = new Task<RuntimeValue>[list.Elements.Count];
         for (var i = 0; i < jobs.Length; i++)
-            jobs[i] = As<WaitableVal>(list.Elements[i], "WaitAny 的元素").Job;
+            jobs[i] = As<WaitableVal>(list.Elements[i], Messages.T("runtime.task.arg_element", "WaitAny")).Job;
 
         var done = Task.WaitAny(jobs);
         return list.Elements[done];
@@ -23,7 +23,7 @@ internal static class SysTask
     [Sys("HandleValue")]
     public static RuntimeValue HandleValue(RuntimeValue a)
     {
-        var h = As<WaitableVal>(a, "HandleValue 的句柄");
+        var h = As<WaitableVal>(a, Messages.T("runtime.task.arg_handle", "HandleValue"));
         if (!h.Job.IsCompleted)
             throw new RuntimeException(Messages.T("runtime.task.handle_not_ready"), ErrorKind.Value);
 
@@ -32,7 +32,7 @@ internal static class SysTask
             TaskStatus.RanToCompletion => h.Job.Result,
             TaskStatus.Faulted => throw Unwrap(h.Job.Exception!),
             _ => throw new RuntimeException(
-                $"那个活儿被取消了({h.Job.Status})", ErrorKind.Io),
+                Messages.T("runtime.task.cancelled", h.Job.Status), ErrorKind.Value),
         };
     }
 
@@ -55,7 +55,7 @@ internal static class SysTask
     [Sys("Sleepable")]
     public static RuntimeValue Sleepable(RuntimeValue a)
     {
-        var ms = BuiltinClasses.IntArg(a, "Sleepable 的毫秒数");
+        var ms = BuiltinClasses.IntArg(a, Messages.T("runtime.time.arg_ms", "Sleepable"));
         return new WaitableVal(ms <= 0
             ? Task.FromResult<RuntimeValue>(VoidVal.Instance)
             : Task.Delay(ms).ContinueWith(_ => (RuntimeValue)VoidVal.Instance));

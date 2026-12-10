@@ -21,20 +21,20 @@ internal static partial class BuiltinClasses
         foreach (var e in ErrorClasses) e.Type.ClassBody = ExceptionBody();
         BuiltinCtor(Json, MakeCaster(CastToJson));
 
-        BuiltinCtor(Function, FunctionVal.From(v => v is VoidVal
+        BuiltinCtor(Function, FunctionVal.Direct(v => v is VoidVal
             ? EmptyFunction()
-            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "function ", "一个函数", v.Type), ErrorKind.Type)));
+            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "function ", Messages.T("runtime.builtin.arg_function"), v.Type), ErrorKind.Argument)));
         BuiltinCtor(List, MakeDefaultCaster(List));
 
-        BuiltinCtor(Continuation, FunctionVal.From(val => val switch
+        BuiltinCtor(Continuation, FunctionVal.Direct(val => val switch
         {
             VoidVal => ContinuationVal.Default,
             ContinuationVal c => c,
             FunctionVal f => new ContinuationVal((Frame?)null, f),
-            _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Continuation ", "一个函数", val.Type), ErrorKind.Type),
+            _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Continuation ", Messages.T("runtime.builtin.arg_function"), val.Type), ErrorKind.Argument),
         }));
 
-        BuiltinCtor(Pair, FunctionVal.From(k => FunctionVal.From(v => (RuntimeValue)BuiltinClasses.MakePair(k, v))));
+        BuiltinCtor(Pair, FunctionVal.Direct(k => FunctionVal.Direct(v => (RuntimeValue)BuiltinClasses.MakePair(k, v))));
         BuiltinCtor(Set, MakeDefaultCaster(Set));
         BuiltinCtor(Dict, MakeDefaultCaster(Dict));
 
@@ -46,7 +46,7 @@ internal static partial class BuiltinClasses
     internal static FunctionVal? IntCaster;
 
     internal static FunctionVal MakeCaster(Func<RuntimeValue, RuntimeValue> cast)
-        => FunctionVal.From(cast);
+        => FunctionVal.Direct(cast);
 
     private static FunctionVal MakeDefaultCaster(ObjectVal type)
         => MakeCaster(_ => throw new RuntimeException(Messages.T("runtime.call.type_not_constructible", type.DisplayName), ErrorKind.Type));
@@ -141,7 +141,7 @@ internal static partial class BuiltinClasses
     {
 
         if (val is IntVal i)
-            return FunctionVal.From(d =>
+            return FunctionVal.Direct(d =>
                 d is not IntVal dd ? throw new RuntimeException(Messages.T("runtime.class.fraction_denominator_needs_int"), ErrorKind.Type)
                 : dd.Value != 0 ? new FractionVal(i.Value, dd.Value)
                 : throw new RuntimeException(Messages.T("runtime.class.fraction_zero_denominator"), ErrorKind.ZeroDivision));
@@ -161,7 +161,7 @@ internal static partial class BuiltinClasses
     {
         static System.Numerics.BigInteger GetBi(RuntimeValue v) => v is IntVal i ? i.Value : ((BigIntVal)v).Value;
         if (val is IntVal || val is BigIntVal)
-            return FunctionVal.From(d =>
+            return FunctionVal.Direct(d =>
                 d is not (IntVal or BigIntVal) ? throw new RuntimeException(Messages.T("runtime.class.bigfraction_denominator_needs_int"), ErrorKind.Type)
                 : GetBi(d).IsZero ? throw new RuntimeException(Messages.T("runtime.class.bigfraction_zero_denominator"), ErrorKind.ZeroDivision)
                 : new BigFractionVal(GetBi(val), GetBi(d)));

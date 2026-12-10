@@ -7,7 +7,9 @@ public abstract record RuntimeValue
 {
     public abstract ObjectVal Type { get; }
 
-    internal string KindName => this is ModuleVal m ? $"模块 '{m.Label}'" : $"类型 '{Type.DisplayName}'";
+    internal string KindName => this is ModuleVal m
+        ? Messages.T("runtime.value.module_label", m.Label)
+        : Messages.T("runtime.value.type_label", Type.DisplayName);
 
     public bool IsClosure => this is FunctionVal and not (BoolVal or ClassVal);
 

@@ -114,16 +114,11 @@ internal static class TerminalNative
         Out = new AnsiConsoleOutput(Console.Out),
     });
 
-    private static RuntimeValue Bad(string what, Func<RuntimeValue> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException
-                                   or IOException or NotSupportedException)
-        {
-            throw Fail(Messages.T("ext.terminal.operation_failed", what, ex.Message));
-        }
-    }
+    private static readonly GuardRule[] Faults =
+    [
+        GuardRule.Keyed(ex => ex is InvalidOperationException or ArgumentException or IOException
+            or NotSupportedException, ErrorKind.Value, "ext.terminal.operation_failed"),
+    ];
+
+    private static RuntimeValue Bad(string what, Func<RuntimeValue> body) => Guarded(what, body, Faults);
 }

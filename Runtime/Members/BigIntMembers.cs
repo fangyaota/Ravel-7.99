@@ -44,10 +44,10 @@ internal sealed class BigIntMembers : NumericOpsMembers
     [ClassOp("<<<")]
     private static RuntimeValue RotateLeft(RuntimeValue a, RuntimeValue b)
         => throw new RuntimeException(
-            "运算符 '<<<' 不支持 bigint：循环移位要在**固定宽度**上转，而 bigint 没有宽度（要移就用 '<<'）", ErrorKind.Type);
+            Messages.T("runtime.operator.bigint_rotate_unsupported", "<<<", "<<"), ErrorKind.Type);
 
     [ClassOp(">>>")]
     private static RuntimeValue RotateRight(RuntimeValue a, RuntimeValue b)
         => throw new RuntimeException(
-            "运算符 '>>>' 不支持 bigint：循环移位要在**固定宽度**上转，而 bigint 没有宽度（要移就用 '>>'）", ErrorKind.Type);
+            Messages.T("runtime.operator.bigint_rotate_unsupported", ">>>", ">>"), ErrorKind.Type);
 }

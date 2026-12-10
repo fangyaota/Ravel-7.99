@@ -227,7 +227,7 @@ internal static partial class BuiltinClasses
             new Scope());
 
     internal static void SetCtor(ClassVal cls, System.Reflection.MethodInfo factory)
-        => BuiltinCtor(cls, FunctionVal.From(arg => ClassRegistry.Call(factory, [arg])));
+        => BuiltinCtor(cls, FunctionVal.Direct(arg => ClassRegistry.Call(factory, [arg])));
 
     internal static void BuiltinCtor(ObjectVal type, RuntimeValue caster)
         => type.ClassBody = PresetCtor(caster);
@@ -264,11 +264,10 @@ internal static partial class BuiltinClasses
 
         BuiltinCtor(Type, new NativeClosure("_", Object, (scope, param) => param switch
         {
-            ObjectVal { IsClass: true } parent => FunctionVal.From(body => Install(scope, parent, body)),
+            ObjectVal { IsClass: true } parent => FunctionVal.Direct(body => Install(scope, parent, body)),
             FunctionVal => Install(scope, Object, param),
             _ => throw new RuntimeException(
-                "`某个类` 后面要跟一个父类（`某个类 (父类) { … }`）或一个代码块（`某个类 { … }`）"
-                + $"，得到 {param.Type}", ErrorKind.Argument),
+                Messages.T("runtime.class.body_needs_parent_or_block", param.Type), ErrorKind.Argument),
         }));
     }
 
@@ -290,8 +289,10 @@ internal static partial class BuiltinClasses
 
         if (SealedAncestor(parent) is { } seal)
             throw new RuntimeException(
-                $"`{seal.DisplayName}` 被 seal 了 —— 不能再被继承"
-                + (parent == seal ? "" : $"（`{parent.DisplayName}` 就在它的链上）"), ErrorKind.Access);
+                parent == seal
+                    ? Messages.T("runtime.class.sealed_not_inheritable", seal.DisplayName)
+                    : Messages.T("runtime.class.sealed_not_inheritable_chain", seal.DisplayName, parent.DisplayName),
+                ErrorKind.Access);
 
         var pieces = BodyPieces(body);
         var blk = pieces[0];

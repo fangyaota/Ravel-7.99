@@ -24,7 +24,7 @@ public partial class Interpreter
                 if (cf.Declared is { } decls && cf.Args.Count < decls.Count
                     && decls[cf.Args.Count] is { } d && !Accepts(arg, d.Type))
                 {
-                    Reject(sink, null, $"参数 '{d.Name}' 需要 {d.Type}，得到 {arg.Type}");
+                    Reject(sink, null, Messages.T("runtime.call.param_type_mismatch", d.Name, d.Type, arg.Type));
                     return;
                 }
 
@@ -54,7 +54,7 @@ public partial class Interpreter
 
                 if (!Accepts(arg, nc.ParamType))
                 {
-                    Reject(sink, null, $"参数 '{nc.ParamName}' 需要 {nc.ParamType}，得到 {arg.Type}");
+                    Reject(sink, null, Messages.T("runtime.call.param_type_mismatch", nc.ParamName, nc.ParamType, arg.Type));
                     return;
                 }
                 var ncScope = _top.Scope.Push();

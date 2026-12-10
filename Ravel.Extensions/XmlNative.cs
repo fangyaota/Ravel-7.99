@@ -78,17 +78,11 @@ internal static class XmlNative
         return e;
     }
 
-    private static RuntimeValue Bad(string what, Func<RuntimeValue> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (Exception ex) when (ex is XmlException or FormatException or ArgumentException
-                                   or InvalidOperationException)
-        {
+    private static readonly GuardRule[] Faults =
+    [
+        GuardRule.Keyed(ex => ex is XmlException or FormatException or ArgumentException
+            or InvalidOperationException, ErrorKind.Value, "ext.xml.operation_failed"),
+    ];
 
-            throw Fail(Messages.T("ext.xml.operation_failed", what, ex.Message));
-        }
-    }
+    private static RuntimeValue Bad(string what, Func<RuntimeValue> body) => Guarded(what, body, Faults);
 }

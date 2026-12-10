@@ -46,8 +46,8 @@ internal static class RangeMembers
         if (!r.IsBounded())
             throw new RuntimeException(
                 r.IsWhole()
-                    ? $"整条数轴铺不成表（{r} —— 它谁都在里头，但没有起手那一头）"
-                    : $"无限长的区间铺不成表（{r}）—— 用 Take 取前几个",
+                    ? Messages.T("runtime.range.whole_has_no_table", r)
+                    : Messages.T("runtime.range.unbounded_has_no_table", r),
                 ErrorKind.Value);
         var (first, last, up) = r.Walk();
         var out_ = new List<RuntimeValue>();

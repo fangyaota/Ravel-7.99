@@ -1,7 +1,7 @@
 namespace Ravel.Runtime;
 
 public sealed record BuiltinMethodVal(Func<RuntimeValue, RuntimeValue, RuntimeValue> Impl)
-    : FunctionVal(null!, (_, self) => FunctionVal.From(arg => Impl(self, arg))), ISelfBinding
+    : FunctionVal(null!, (_, self) => FunctionVal.Direct(arg => Impl(self, arg))), ISelfBinding
 {
     public Func<Interpreter, RuntimeValue, RuntimeValue, RuntimeValue>? WithInterp { get; init; }
 

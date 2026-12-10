@@ -38,14 +38,14 @@ public class Scope(Scope? parent = null)
         if (TableOf is { } owner && _vars?.ContainsKey(name) != true
             && owner.MemberScope.LookupField(name) is not null)
             throw new RuntimeException(
-                Messages.T("runtime.scope.shadows_member", name, " " + owner.Type + " 的成员"));
+                Messages.T("runtime.scope.shadows_member", name, " " + owner.Type + Messages.T("runtime.scope.member_suffix")));
 
         if (!BuiltinClasses.Booting && _vars?.ContainsKey(name) != true)
         {
             var pinnedSlot = LookupField(name);
             if (pinnedSlot is not null && pinnedSlot.HasAttr(Attr.NoShadow))
                 throw new RuntimeException(
-                    Messages.T("runtime.scope.shadows_member", name, "继承得到的成员"), ErrorKind.Access);
+                    Messages.T("runtime.scope.shadows_member", name, Messages.T("runtime.scope.inherited_member")), ErrorKind.Access);
         }
         var v = new Variable(name, initialValue) { Site = site };
         (_vars ??= [])[name] = v;

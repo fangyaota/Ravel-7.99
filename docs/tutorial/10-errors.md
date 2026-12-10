@@ -94,3 +94,57 @@ try: 直接拒收
 ### 10.6 静默不跑的那一类
 
 单块 `cond { … }` 静默不跑，值是一个待调函数，机制见 4.1。
+
+### 10.7 哪一类错进哪一个类
+
+引擎抛错时给每个错误贴一个种类，种类决定它变成哪个异常类，`try` 的 handler 就是按这个类挑的。
+
+```ravel
+print (try { [1 2].At 5; } (e: IndexError) => { "IndexError"; })
+print (try { [1 2].At "a"; } (e: ArgumentError) => { "ArgumentError"; })
+print (try { 1 + "a"; } (e: TypeError) => { "TypeError"; })
+print (try { System.Env "RAVEL_NO_SUCH_VAR"; } (e: KeyError) => { "KeyError"; })
+print (try { System.MakeTime {"year" -> 1970 "month" -> 13}; } (e: ValueError) => { "ValueError"; })
+```
+
+```text
+IndexError
+ArgumentError
+TypeError
+KeyError
+ValueError
+```
+
+分法是这样的：
+
+- 名字不存在进 `NameError`，字典里没有这个键、环境变量没设进 `KeyError`，下标越界进 `IndexError`。
+- 实参类型不对进 `ArgumentError`；参与运算的值类型不对进 `TypeError`。
+- 打不开、断了、超时这类外部资源出错进 `IoError`；值域不对（除零除外）进 `ValueError`。
+- 被取消的任务进 `ValueError`，不是 `IoError`：取消不是外部故障。
+- 除零进 `ZeroDivisionError`，`assert` 失败进 `AssertionError`，往只读的地方写进 `AccessError`。
+
+坑：纯计算的函数（`TimeParts`、`FormatTime` 这类）不套 `IoError`；以前的版本里它们里的参数错误会被标成 `IoError`，写 `(e: ArgumentError)` 接不到。
+
+### 10.8 自己拼一条错话
+
+引擎的文案都在 `i18n/zh.toml` 里，键是固定的。库和用户代码要报同一种错时，不用另写一句中文，可以用 `System.GetExceptionText` 按同样的键取文案：第一个实参是键，第二个是填进 `{0}`、`{1}` 的值列表。
+
+```ravel
+print (System.GetExceptionText "runtime.builtin.assertion_failed" ["x 要大于 0"])
+print (System.GetExceptionText "runtime.what.element_of" ["xs" 2])
+```
+
+```text
+断言失败：x 要大于 0
+xs 的第 2 个元素
+```
+
+键不存在时报错，不会把键名当文案交出来；第二个实参不是列表也报错。
+
+```ravel
+print (try { System.GetExceptionText "nope.nope" []; } (e: Exception) => { string e; })
+```
+
+```text
+没有这条错误文案：nope.nope
+```

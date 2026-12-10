@@ -47,7 +47,7 @@ internal static class ClassRegistry
         var takesSelf = ps.Length > 0 && ps[0].ParameterType == typeof(Interpreter);
         var arity = ps.Length - (takesSelf ? 1 : 0);
         if (arity is < 1 or > 3 || ps.Skip(takesSelf ? 1 : 0).Any(p => p.ParameterType != typeof(RuntimeValue)))
-            throw new InvalidOperationException(Messages.T("runtime.class.bad_signature", $"函数 {m.Name}"));
+            throw new InvalidOperationException(Messages.T("runtime.class.bad_signature", Messages.T("runtime.class.function_label", m.Name)));
 
         if (takesSelf && self is null)
             throw new InvalidOperationException(Messages.T("runtime.class.interpreter_required", m.Name));
@@ -88,7 +88,7 @@ internal static class ClassRegistry
     {
         var acc = Fn(self, m);
         if (m.GetCustomAttribute<RavelPropertyAttribute>() is { ReadOnly: true })
-            return new PropertyVal(acc, FunctionVal.From(_ => throw new RuntimeException(Messages.T("runtime.builtin.property_requires_setter"), ErrorKind.Argument)));
+            return new PropertyVal(acc, FunctionVal.Direct(_ => throw new RuntimeException(Messages.T("runtime.builtin.property_requires_setter"), ErrorKind.Argument)));
         return new PropertyVal(acc, acc);
     }
 
@@ -107,16 +107,16 @@ internal static class ClassRegistry
                 1 => (Interpreter i, RuntimeValue s, RuntimeValue a) => a is VoidVal
                     ? Call(m, [i, s])
                     : throw new RuntimeException(
-                        $"类方法 {cls.DisplayName}.{name} 不收实参(它只有 self)—— 多给了 {a.Type}",
+                        Messages.T("runtime.class.method_takes_no_args", cls.DisplayName, name, a.Type),
                         ErrorKind.Argument),
                 2 => (Interpreter i, RuntimeValue s, RuntimeValue a) => Call(m, [i, s, a]),
                 _ => (Interpreter i, RuntimeValue s, RuntimeValue a)
-                    => FunctionVal.From(b => Call(m, [i, s, a, b])),
+                    => FunctionVal.Direct(b => Call(m, [i, s, a, b])),
             };
 
             return new BuiltinMethodVal((s, a) => withInterp(
                     Interpreter.Current ?? throw new RuntimeException(
-                        $"'{name}' 要在解释器里调用", ErrorKind.Error), s, a))
+                        Messages.T("runtime.class.call_requires_interpreter", name), ErrorKind.Error), s, a))
             {
                 Name = name,
                 WithInterp = withInterp,
@@ -129,10 +129,10 @@ internal static class ClassRegistry
             1 => (s, a) => a is VoidVal
                 ? Call(m, [s])
                 : throw new RuntimeException(
-                    $"类方法 {cls.DisplayName}.{name} 不收实参(它只有 self)—— 多给了 {a.Type}",
+                    Messages.T("runtime.class.method_takes_no_args", cls.DisplayName, name, a.Type),
                     ErrorKind.Argument),
             2 => (s, a) => Call(m, [s, a]),
-            _ => (s, a) => FunctionVal.From(b => Call(m, [s, a, b])),
+            _ => (s, a) => FunctionVal.Direct(b => Call(m, [s, a, b])),
         })
         { Name = name };
     }

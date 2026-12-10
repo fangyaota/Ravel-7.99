@@ -9,15 +9,14 @@ internal static class SysCmd
 {
 
     [Sys("Cmd")]
-    public static RuntimeValue RunCmd(RuntimeValue a)
-        => Fs("跑命令", () => RunCmdCore(a).GetAwaiter().GetResult());
+    public static RuntimeValue RunCmd(RuntimeValue a) => Await(Messages.T("runtime.io.op_run_cmd"), () => RunCmdCore(a));
 
     [Sys("CmdTask")]
-    public static RuntimeValue CmdTask(RuntimeValue a) => new WaitableVal(FsAsync("跑命令", () => RunCmdCore(a)));
+    public static RuntimeValue CmdTask(RuntimeValue a) => new WaitableVal(FsAsync(Messages.T("runtime.io.op_run_cmd"), () => RunCmdCore(a)));
 
     private static async Task<RuntimeValue> RunCmdCore(RuntimeValue a)
     {
-        var command = As<StringVal>(a, "cmd 的命令").Value;
+        var command = As<StringVal>(a, Messages.T("runtime.io.arg_command", "cmd")).Value;
         var windows = OperatingSystem.IsWindows();
         var psi = new System.Diagnostics.ProcessStartInfo
         {
@@ -55,7 +54,7 @@ internal static class SysCmd
     [Sys("Open")]
     public static RuntimeValue Open(RuntimeValue a)
     {
-        var target = As<StringVal>(a, "Open 的目标").Value;
+        var target = As<StringVal>(a, Messages.T("runtime.io.arg_target", "Open")).Value;
 
         if (!Uri.TryCreate(target, UriKind.Absolute, out var uri) || uri.IsFile)
         {

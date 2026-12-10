@@ -5,7 +5,7 @@ internal static class Structure
     public static List<RuntimeValue> Seed(RuntimeValue arg, string what) => arg switch
     {
         VoidVal => [],
-        _ => PluginKit.Elements(arg, $"{what} 的构造参数"),
+        _ => PluginKit.Elements(arg, Messages.T("structure.ctor_arg", what)),
     };
 
     private static readonly IComparer<RuntimeValue> Order = Comparer<RuntimeValue>.Create(

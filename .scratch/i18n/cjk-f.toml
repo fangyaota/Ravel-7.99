@@ -1,0 +1,57 @@
+# Ravel i18n 增量键 —— 第六批:cjk-f
+# 范围(只这六个文件,共 12 处):
+#   Runtime/Builtins/NetBridge.cs     :77
+#   Runtime/Builtins/PluginApi.cs     :68
+#   Runtime/Builtins/SysKit.cs        :8 :30
+#   Runtime/Builtins/SysOutput.cs     :90 :91
+#   Runtime/Builtins/SysReflection.cs :33
+#   Ravel.Compile/CompileModule.cs    :13 :14 :24 :82 :83
+# 待并入 i18n/zh.toml(本文件不进构建;i18n/ 之外的 .toml 不参与嵌入资源,见 Messages.Embedded)
+#
+# 全是 what / 期望类型片段,不是整句:它们被塞进别的模板里当实参,例如
+#   runtime.call.needs_argument_type = "{0}需要{1}，得到 {2}"
+#   runtime.io.op_read_text / runtime.io.file_not_found 等
+# 所以键值原样保留片段形态(不带句号、不带"不能""失败"这类收尾词);
+# 一旦补成整句,外层模板拼出来的串就变了,逐字节比对必然失败。
+#
+# 段选择说明(全部沿用 zh.toml 已有段,没有新建段):
+#   [runtime.builtin] —— "一个X" 这种"这一格要的是什么"的裸类型描述已在
+#        arg_type = "一个类型" / arg_function = "一个函数",本批两条同款续进去。
+#   [runtime.io]      —— "{0} 的X" 参数命名族:arg_command / arg_content /
+#        arg_default / arg_target / arg_value。本批 arg_name 与 SysOutput 的
+#        arg_row / arg_col 续进去(控制台光标也走 Sys 的 io 面)。
+#   [runtime.compile] —— CompileModule 原有的 crashed / failed 就在这段。
+#
+# 复用而未新建(zh.toml 已有逐字节相同的模板,再定义一遍就是撞键):
+#   NetBridge.cs:77  $"{what} 的第 {i + 1} 个元素" → runtime.what.element_of
+#                    = "{0} 的第 {1} 个元素" —— 同文件外的 PluginApi.cs:120
+#                    本来就是这么调的,这里是同一句、同一层语义。
+#   PluginApi.cs:68  默认值 "类型" → runtime.class.what_type("类型") ——
+#                    BuiltinClasses.ClassOf 的兜底本来就取这个键。
+#
+# 唯一一处签名动了(行为不变):PluginKit.ClassOf 的默认值没法写成
+# Messages.T(默认实参必须是编译期常量),所以 `string what = "类型"` 改成
+# `string? what = null`,调用处 `what ?? Messages.T("runtime.class.what_type")`。
+# 传 null 与传 "类型" 渲染出来是同一个串,且 BuiltinClasses.ClassOf 内层也还有
+# 同样的 ?? 兜底,两条路都落到同一个键上。
+
+[runtime.builtin]
+# SysKit.cs:8 —— PathOf 的期望类型(runtime.call.needs_argument_type 的 {1})
+arg_path_string = "一个路径字符串"
+# SysReflection.cs:33 —— Sys.Seal 的期望类型(同上,{1})
+arg_class_or_interface = "一个类或接口"
+
+[runtime.io]
+# SysKit.cs:30 —— EnvName 的 what 片段;what 是 "Env.Xxx" 这类函数名,不是文案
+arg_name = "{0} 的名字"
+# SysOutput.cs:90 / :91 —— CursorTo 的行 / 列;what 是 "CursorTo"
+arg_row = "{0} 的行"
+arg_col = "{0} 的列"
+
+[runtime.compile]
+# CompileModule.cs:13 —— Compile.Cs 的源码;名称保留在实参里
+arg_source = "{0} 的源码"
+# CompileModule.cs:14 与 :24 —— 同一句,共用一个键
+arg_out_path = "{0} 的输出路径"
+# CompileModule.cs:82 与 :83 —— 同一句,共用一个键
+arg_extra_refs = "{0} 的额外引用"

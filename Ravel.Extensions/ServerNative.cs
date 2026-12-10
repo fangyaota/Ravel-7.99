@@ -29,9 +29,8 @@ internal static class ServerNative
         public int PendingBody;
     }
 
-    private static readonly Dictionary<int, Listener> Listeners = [];
-    private static readonly Dictionary<int, Conn> Conns = [];
-    private static int _next;
+    // 监听器和连接共用一个号段：Close(handle) 只看号，两个桶的号必须互不重复
+    private static readonly HandleIds Ids = new();
 
     private static DictVal Gone => new([]);
 
@@ -58,8 +57,7 @@ internal static class ServerNative
             MaxBody = maxBody,
         };
         listener.Tcp.Start(backlog);
-        var id = ++_next;
-        Listeners[id] = listener;
+        var id = HandleKit<Listener>.Add(Ids, listener);
         var bound = ((IPEndPoint)listener.Tcp.LocalEndpoint).Port;
         var scheme = listener.Cert is null ? "http" : "https";
         return new DictVal(new Dictionary<RuntimeValue, RuntimeValue>
@@ -79,7 +77,7 @@ internal static class ServerNative
     {
         while (true)
         {
-            if (!Listeners.TryGetValue(id, out var l) || l.Closed) return Gone;
+            if (!HandleKit<Listener>.TryGet(id, out var l) || l.Closed) return Gone;
 
             TcpClient client;
             try
@@ -115,8 +113,7 @@ internal static class ServerNative
                 tls = true;
             }
 
-            var connId = ++_next;
-            Conns[connId] = new Conn { Client = client, Stream = stream, MaxBody = l.MaxBody };
+            var connId = HandleKit<Conn>.Add(Ids, new Conn { Client = client, Stream = stream, MaxBody = l.MaxBody });
             var peer = client.Client.RemoteEndPoint?.ToString() ?? "";
             return new DictVal(new Dictionary<RuntimeValue, RuntimeValue>
             {
@@ -133,7 +130,7 @@ internal static class ServerNative
 
     private static async Task<RuntimeValue> Read(int id, int idleMs)
     {
-        if (!Conns.TryGetValue(id, out var c) || c.Closed) return Gone;
+        if (!HandleKit<Conn>.TryGet(id, out var c) || c.Closed) return Gone;
 
         try
         {
@@ -231,7 +228,7 @@ internal static class ServerNative
     {
         var connArg = Opt(resp, "conn") ?? throw Fail(Messages.T("ext.http.conn_required"), ErrorKind.Argument);
         var id = Int(connArg, Messages.T("ext.http.arg_conn", "HttpAnswer"));
-        if (!Conns.TryGetValue(id, out var c) || c.Closed)
+        if (!HandleKit<Conn>.TryGet(id, out var c) || c.Closed)
             throw Fail(Messages.T("ext.http.conn_gone"), ErrorKind.Io);
 
         var status = OptInt(resp, "status", 200);
@@ -281,8 +278,8 @@ internal static class ServerNative
 
     private static void Close(int id)
     {
-        if (Conns.Remove(id, out var c)) Dispose(c);
-        else if (Listeners.Remove(id, out var l)) DisposeListen(l);
+        if (HandleKit<Conn>.Remove(id, out var c)) Dispose(c);
+        else if (HandleKit<Listener>.Remove(id, out var l)) DisposeListen(l);
     }
 
     private static void Dispose(Conn c)

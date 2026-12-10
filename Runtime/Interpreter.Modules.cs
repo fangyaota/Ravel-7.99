@@ -34,7 +34,7 @@ public partial class Interpreter
     {
         var refs = new List<string>();
         var rv = _global.TryLookup("ReferencesPath");
-        if (rv?.Value is ListVal lv) refs.AddRange(lv.Elements.Select(e => As<StringVal>(e, "references 的元素").Value));
+        if (rv?.Value is ListVal lv) refs.AddRange(lv.Elements.Select(e => As<StringVal>(e, Messages.T("runtime.what.references_element")).Value));
         refs.AddRange(ModuleSearchPath.Defaults);
 
         var hits = new List<(string Written, string Full)>();

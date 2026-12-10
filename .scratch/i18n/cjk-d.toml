@@ -1,0 +1,31 @@
+# Ravel i18n 增量键 —— cjk-d
+# 范围(只这两个文件):Runtime/Builtins/ClassRegistry.cs、Ravel.Structures/Values.cs
+# 待并入 i18n/zh.toml(本文件不进构建;i18n/ 之外的 .toml 不参与嵌入资源)
+#
+# 段选择说明:
+#   [runtime.class] 续进 zh.toml 已有段 —— ClassRegistry 的文案本来就在这一段
+#                   (bad_signature / method_bad_signature / interpreter_required)。
+#   [structures.graph] 续进 zh.toml 已有段 —— Values.cs 这两处是图顶点(Vertex)的
+#                   定位碎片,同段已有同形的 what_from / what_to / what_vertex / what_weight;
+#                   没有用 [structure],那是通用结构参数(key_of / ctor_arg)的段,放这里会被
+#                   图和别的结构共用,丢掉了"顶点"这个语义。
+#
+# 复用而未新建(zh.toml 已有完全相同的模板,再定义一遍就是撞键):
+#   Values.cs:226  what + " 的顶点"  → structures.graph.what_vertex = "{0} 的顶点"
+#                 (GraphClass.cs 里已有 6 处正是这么调的:Message.T(…what_vertex, "Neighbors"))
+#
+# 这三条都是"整句在同一处组装"的碎片,不是半句拼接:
+#   :50  只作 bad_signature 的 what 实参(同 SysRegistry.cs:24 的 builtin_label 用法)
+#   :110/:132 与 :119 是成句的错误文案,直接一条键。
+
+[runtime.class]
+# ClassRegistry.cs:50 —— `函数 {m.Name}`,作为 runtime.class.bad_signature 的 {0}(what 实参)
+function_label = "函数 {0}"
+# ClassRegistry.cs:110 与 :132 —— 同一句,共用一个键
+method_takes_no_args = "类方法 {0}.{1} 不收实参(它只有 self)—— 多给了 {2}"
+# ClassRegistry.cs:119
+call_requires_interpreter = "'{0}' 要在解释器里调用"
+
+[structures.graph]
+# Values.cs:232 —— `{Kind}.AddVertex 的顶点`;Kind 是结构名(List/Set/…),不是文案
+what_add_vertex = "{0}.AddVertex 的顶点"

@@ -15,7 +15,7 @@ internal static partial class BuiltinClasses
 
         _ when v.MemberScope.LookupField("ToList")?.Value is BuiltinMethodVal m
               && m.Impl(v, VoidVal.Instance) is ListVal l => [.. l.Elements],
-        _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", "一个容器（list / set / dict / 栈 / 队列 / 堆 …）", v.Type), ErrorKind.Argument),
+        _ => throw BadArg(what + " ", Messages.T("runtime.what.container_argument"), v.Type),
     };
 
     internal static ListVal SortByKey(IEnumerable<RuntimeValue> xs, Func<RuntimeValue, RuntimeValue> key)
@@ -40,7 +40,7 @@ internal static partial class BuiltinClasses
     internal static int IntArg(RuntimeValue a, string what)
         => a is IntVal i
             ? i.Value
-            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", " int 参数", a.Type), ErrorKind.Argument);
+            : throw BadArg(what + " ", Messages.T("runtime.what.int_param"), a.Type);
 
     internal static bool Less(RuntimeValue a, RuntimeValue b)
     {

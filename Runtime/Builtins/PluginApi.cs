@@ -40,6 +40,21 @@ public sealed class RavelClassAttribute(string name) : Attribute
     public string? Implements { get; init; }
 }
 
+public readonly record struct GuardRule(Func<Exception, bool> Fault, ErrorKind Kind, Func<string, Exception, string> Message)
+{
+    public static GuardRule Keyed(Func<Exception, bool> fault, ErrorKind kind, string key)
+        => new(fault, kind, (what, ex) => Messages.T(key, what, ex.Message));
+
+    internal static GuardRule? Of(GuardRule[] rules, Exception ex)
+    {
+        if (ex is RuntimeException or ExitException or SyntaxException) return null;
+        foreach (var rule in rules)
+            if (rule.Fault(ex))
+                return rule;
+        return null;
+    }
+}
+
 public static class PluginKit
 {
     public static int Compare(RuntimeValue a, RuntimeValue b)
@@ -50,7 +65,7 @@ public static class PluginKit
 
     public static RuntimeValue Key(RuntimeValue k, string _what) => k;
 
-    public static ClassVal ClassOf(string name, string what = "类型") => BuiltinClasses.ClassOf(name, what);
+    public static ClassVal ClassOf(string name, string? what = null) => BuiltinClasses.ClassOf(name, what ?? Messages.T("runtime.class.what_type"));
 
     public static ClassVal New(string name) => BuiltinClasses.New(name);
 
@@ -143,6 +158,14 @@ public static class PluginKit
         => NetBridge.Register(target, conv);
 
     public static RuntimeValue Guarded(string what, Func<RuntimeValue> body) => SysKit.Fs(what, body);
+
+    public static RuntimeValue Guarded(string what, Func<RuntimeValue> body, GuardRule[] rules)
+        => SysKit.Guarded(what, body, rules);
+
+    public static Task<RuntimeValue> GuardedAsync(string what, Func<Task<RuntimeValue>> body, GuardRule[] rules)
+        => SysKit.GuardedAsync(what, body, rules);
+
+    public static RuntimeValue Await(Task<RuntimeValue> task) => task.GetAwaiter().GetResult();
 }
 
 internal static class PluginLoader

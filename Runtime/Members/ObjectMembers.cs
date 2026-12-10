@@ -29,8 +29,7 @@ internal static class ObjectMembers
         => BuiltinClasses.CanBeKey(self.Type)
             ? self
             : throw new RuntimeException(
-                $"Key: {self.Type} 没有默认的键（只有按值比的那些有：数 / 串 / 字符 / 布尔 / `()`）。"
-                + "要拿它当键，就在类里写一条 Key，交回一个值类型的键", ErrorKind.Type);
+                Messages.T("runtime.member.key_not_default", self.Type), ErrorKind.Type);
 
     [ClassMethod("ToDot")]
     private static RuntimeValue ToDot(RuntimeValue self) => new DotNetVal(NetBridge.ToNet(self));

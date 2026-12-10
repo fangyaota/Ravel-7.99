@@ -19,10 +19,7 @@ internal static class StringMembers
     [ClassMethod("At")]
     private static RuntimeValue At(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is RangeVal)
-            throw new RuntimeException(
-                Messages.T("runtime.call.needs_argument_type", "At ", Messages.T("runtime.what.subscript"), arg),
-                ErrorKind.Argument);
+        Slices.NeedIndex(arg);
         var v = ((StringVal)self).Value;
         var i = BuiltinClasses.IntArg(arg, "s.At");
         if (i < 0 || i >= v.Length)
@@ -75,7 +72,7 @@ internal static class StringMembers
             throw new RuntimeException(Messages.T("runtime.shared.slice_needs_range", arg.Type), ErrorKind.Argument);
 
         var v = ((StringVal)self).Value;
-        var (from, to, reverse) = SliceBounds(rng, v.Length, "s.Slice");
+        var (from, to, reverse) = Slices.Bounds(rng, v.Length, "s.Slice");
         var part = v[from..to];
         if (reverse) part = string.Concat(part.Reverse());
         return new StringVal(part);
@@ -102,7 +99,7 @@ internal static class StringMembers
     private static RuntimeValue Replace(RuntimeValue self, RuntimeValue arg)
     {
         var from = BuiltinClasses.TextArg(arg, "s.Replace");
-        return FunctionVal.From(b => new StringVal(((StringVal)self).Value.Replace(from, BuiltinClasses.TextArg(b, "s.Replace"), StringComparison.Ordinal)));
+        return FunctionVal.Direct(b => new StringVal(((StringVal)self).Value.Replace(from, BuiltinClasses.TextArg(b, "s.Replace"), StringComparison.Ordinal)));
     }
 
     [ClassMethod("Repeat")]
@@ -122,49 +119,5 @@ internal static class StringMembers
         return new ListVal([.. ((StringVal)self).Value
             .Split(sep, StringSplitOptions.None)
             .Select(p => (RuntimeValue)new StringVal(p))]);
-    }
-
-    internal static (int From, int To, bool Reverse) SliceBounds(RangeVal rng, int length, string what, bool clamp = false)
-    {
-
-        System.Numerics.BigInteger first, last;
-        bool up;
-        if (rng.IsBounded())
-        {
-            (first, last, up) = rng.Walk();
-        }
-        else if (RangeVal.Infinite(rng.Start, out _) && RangeVal.Infinite(rng.End, out _))
-        {
-            throw new RuntimeException(Messages.T("runtime.string.slice_both_unbounded"), ErrorKind.Index);
-        }
-        else if (RangeVal.Infinite(rng.End, out _))
-        {
-
-            (first, up) = rng.Head();
-            last = length - 1;
-        }
-        else
-        {
-
-            (last, _) = rng.Head();
-            first = 0;
-            up = true;
-        }
-
-        if (up ? first > last : first < last) return (0, 0, false);
-
-        var lo = System.Numerics.BigInteger.Min(first, last);
-        var hi = System.Numerics.BigInteger.Max(first, last);
-        if (lo < 0 || hi + 1 > length)
-        {
-            if (!clamp)
-                throw new RuntimeException(Messages.T("runtime.shared.index_out_of_range", what, rng, length), ErrorKind.Index);
-
-            lo = System.Numerics.BigInteger.Max(lo, 0);
-            hi = System.Numerics.BigInteger.Min(hi, length - 1);
-            if (lo > hi) return (0, 0, false);
-        }
-
-        return ((int)lo, (int)(hi + 1), !up);
     }
 }

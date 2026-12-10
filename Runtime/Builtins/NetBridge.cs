@@ -74,7 +74,7 @@ internal static class NetBridge
             var elem = target.GetElementType()!;
             var outp = Array.CreateInstance(elem, arr.Length);
             for (var i = 0; i < arr.Length; i++)
-                outp.SetValue(To(arr[i], elem, $"{what} 的第 {i + 1} 个元素"), i);
+                outp.SetValue(To(arr[i], elem, Messages.T("runtime.what.element_of", what, i + 1)), i);
             return outp;
         }
 
@@ -98,7 +98,7 @@ internal static class NetBridge
             try { return Convert.ChangeType(v, target); }
             catch (Exception)
             {
-                throw PluginKit.Fail(Messages.T("runtime.interop.conversion_failed",what,Show(v),target.Name), ErrorKind.Type);
+                throw PluginKit.Fail(Messages.T("runtime.interop.conversion_failed_context", Show(v), target.Name, what), ErrorKind.Type);
             }
         }
 

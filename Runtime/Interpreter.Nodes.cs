@@ -69,7 +69,7 @@ public partial class Interpreter
 
             case DirectiveStatement: if (nf.Count == 0) Return(nf, VoidVal.Instance); break;
 
-            default: throw new InvalidOperationException("引擎内部:节点类型没接状态机 —— " + nf.Node.GetType().Name);
+            default: throw new InvalidOperationException(Messages.T("runtime.eval.unhandled_node_kind", nf.Node.GetType().Name));
         }
     }
 
@@ -241,7 +241,7 @@ public partial class Interpreter
 
         var target = nf.Result(0);
         if (target is not ObjectVal obj)
-            throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", "读取", target.Type), ErrorKind.Type);
+            throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", Messages.T("runtime.eval.by_read"), target.Type), ErrorKind.Type);
 
         var field = obj.Scope.LookupField(ma.Member)
                     ?? BuiltinClasses.TraitSlot(this, obj, ma.Member)?.Slot
@@ -317,7 +317,7 @@ public partial class Interpreter
 
         var target = nf.Result(0);
         if (target is not ObjectVal obj)
-            throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", "赋值", target.Type), ErrorKind.Type);
+            throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", Messages.T("runtime.eval.by_write"), target.Type), ErrorKind.Type);
         var val2 = nf.Result(1);
         if (sa.Define)
         {

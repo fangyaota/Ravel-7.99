@@ -19,6 +19,10 @@ public sealed class Lowering
     private static Expression TypeName(Expression type, AstNode at)
         => Call(Ident("string", at), type);
 
+    private Expression Msg(AstNode at, string key, params Expression[] args)
+        => Call(Call(Member(Ident("System", at), "GetExceptionText"), Str(key)),
+                new ListLiteral([.. args]) { Line = at.Line, Column = at.Column });
+
     private static Expression ValueType(Expression v, AstNode at)
         => Call(Ident("string", at), Call(Ident("typeof", at), v));
 
@@ -95,7 +99,7 @@ public sealed class Lowering
 
         BindStatement b => b with { Monad = Lower(b.Monad) },
 
-        _ => throw new NotSupportedException($"Lowering 没认这条语句:{s.GetType().Name}"),
+        _ => throw new NotSupportedException(Messages.T("lowering.internal_statement", s.GetType().Name)),
     };
 
     private Expression Lower(Expression e) => e switch
@@ -162,7 +166,7 @@ public sealed class Lowering
         NumberLiteral or StringLiteral or CharLiteral or IdentifierExpr
             or VoidLiteral or LiteralExpr or HoleExpr => e,
 
-        _ => throw new NotSupportedException($"Lowering 没认这个节点:{e.GetType().Name}"),
+        _ => throw new NotSupportedException(Messages.T("lowering.internal_expression", e.GetType().Name)),
     };
 
     private static bool IsMemberOperator(string op) => op is
@@ -356,10 +360,9 @@ public sealed class Lowering
     {
         var check = new BinaryExpr(value, ":", typeRef) { Line = at.Line, Column = at.Column };
 
-        var what = pat is { } p
-            ? Lit($"参数 {AstPrinter.Describe(p)} 需要 ", at)
-            : Lit($"参数 '{shownName}' 需要 ", at);
-        var msg = Concat(at, what, TypeName(typeRef, at), Lit("，得到 ", at), ValueType(value, at));
+        var msg = pat is { } p
+            ? Msg(at, "lowering.param_needs", Str(AstPrinter.Describe(p)), TypeName(typeRef, at), ValueType(value, at))
+            : Msg(at, "lowering.param_needs_named", Str(shownName), TypeName(typeRef, at), ValueType(value, at));
         return new ExpressionStatement(If(Not(check, at), Reject(msg, at), at))
         {
             Line = at.Line, Column = at.Column, Synthetic = true,
@@ -384,8 +387,8 @@ public sealed class Lowering
         {
 
             var msg = p is NamePattern { Name: var nm }
-                ? Lit($"'{nm}' 没过 `|>` 后面那个条件", at)
-                : Lit("这一整块没过 `|>` 后面那个条件", at);
+                ? Msg(at, "lowering.tail_condition_named", Str(nm))
+                : Msg(at, "lowering.tail_condition_whole");
             outs.Add(ExprStmt(If(Not(Call(when, source), at), Reject(msg, at), at), at));
         }
 
@@ -406,24 +409,19 @@ public sealed class Lowering
                 {
                     var sameKind = new BinaryExpr(source, ":", Lower(lit.Domain))
                         { Line = at.Line, Column = at.Column };
-                    var head = who is null
-                        ? Concat(at, Lit("这一格要的是 ", at), Lit(lit.Text, at))
-                        : Concat(at, Lit($"参数 {who} 需要 ", at), TypeName(Lower(lit.Domain), at));
                     var msg = who is null
-                        ? Concat(at, head, Lit("，得到 ", at), Call(Ident("string", at), source),
-                                 Lit("（", at), ValueType(source, at), Lit("）", at))
-                        : Concat(at, head, Lit("，得到 ", at), ValueType(source, at));
+                        ? Msg(at, "lowering.slot_literal", Lit(lit.Text, at), Call(Ident("string", at), source),
+                              ValueType(source, at))
+                        : Msg(at, "lowering.param_needs", Str(who), TypeName(Lower(lit.Domain), at), ValueType(source, at));
                     outs.Add(ExprStmt(If(Not(sameKind, at), Reject(msg, at), at), at));
                 }
 
                 if (outerDone && lit.Value is VoidLiteral) return;
 
-                var what = Concat(at, Lit("这一格要的是 ", at), Lit(lit.Text, at));
-                var got = Call(Ident("string", at), source);
                 var eq = new BinaryExpr(source, "==", Lower(lit.Value))
                     { Line = at.Line, Column = at.Column };
                 outs.Add(ExprStmt(If(Not(eq, at),
-                    Reject(Concat(at, what, Lit("，得到 ", at), got), at), at), at));
+                    Reject(Msg(at, "lowering.slot_literal_plain", Lit(lit.Text, at), Call(Ident("string", at), source)), at), at), at));
                 return;
 
             case NamePattern n:
@@ -458,7 +456,7 @@ public sealed class Lowering
 
                     outs.Add(ExprStmt(If(
                         Not(Call(Member(Call0(Member(source, "Fields")), "Contains"), Str(mem)), at),
-                        Reject(Str($"要求成员 '{mem}'，可这一份上没有"), at), at), at));
+                        Reject(Msg(at, "lowering.member_missing", Str(mem)), at), at), at));
                     Bind(item, Member(source, mem), eff, outs);
                 }
                 return;
@@ -466,8 +464,8 @@ public sealed class Lowering
             case DictPattern dd:
                 outs.Add(ExprStmt(If(
                     Not(new BinaryExpr(source, ":", Ident("dict", at)) { Line = at.Line, Column = at.Column }, at),
-                    Reject(Concat(at, Lit("要的是字典（按 `键 -> 模式` 拆的那种），得到 ", at),
-                                 Call(Ident("string", at), Call(Ident("typeof", at), source))), at), at), at));
+                    Reject(Msg(at, "lowering.dict_expected",
+                               Call(Ident("string", at), Call(Ident("typeof", at), source))), at), at), at));
                 foreach (var e in dd.Entries)
                 {
                     var key = Lower(e.Key);
@@ -476,11 +474,10 @@ public sealed class Lowering
                         Or(IsType(key, "IValue", at), IsType(key, "bool", at), at),
                         IsType(key, "void", at), at);
                     outs.Add(ExprStmt(If(Not(keyable, at),
-                        Reject(Concat(at, Lit("这一项的键当不了键（要按值比的：数 / 串 / 字符 / 布尔 / `()`），得到 ", at),
-                                     Call(Ident("string", at), Call(Ident("typeof", at), key))), at), at), at));
+                        Reject(Msg(at, "lowering.key_not_keyable",
+                                   Call(Ident("string", at), Call(Ident("typeof", at), key))), at), at), at));
 
-                    var missing = Concat(at, Lit("要键 ", at), Call(Ident("string", at), key),
-                                             Lit("，可这一份上没有", at));
+                    var missing = Msg(at, "lowering.no_such_key", Call(Ident("string", at), key));
                     outs.Add(ExprStmt(If(Not(Call(Member(source, "ContainsKey"), key), at),
                         Reject(missing, at), at), at));
                     Bind(e.Sub, Call(Member(source, "Get"), key), eff, outs);
@@ -492,19 +489,15 @@ public sealed class Lowering
                 return;
         }
 
-        throw new InvalidOperationException("引擎内部:Lowering 里有个模式没接分支 —— " + p.GetType().Name);
+        throw new InvalidOperationException(Messages.T("lowering.internal_pattern", p.GetType().Name));
     }
 
     private void BindListCursor(ListPattern l, Expression source, AstNode at, List<string>? eff,
                                 List<Statement> outs)
     {
 
-        var notSeq = new BinaryExpr(
-            new StringLiteral("要的是能按顺序取的东西（list / set / dict / 字符串 / Generator…），得到 ")
-                { Line = at.Line, Column = at.Column },
-            "+",
-            Call(Ident("string", at), Call(Ident("typeof", at), source)))
-            { Line = at.Line, Column = at.Column };
+        var notSeq = Msg(at, "lowering.seq_expected",
+                         Call(Ident("string", at), Call(Ident("typeof", at), source)));
         outs.Add(ExprStmt(If(
             Not(new BinaryExpr(source, ":", Ident("IEnumerable", at)) { Line = at.Line, Column = at.Column }, at),
             Reject(notSeq, at), at), at));
@@ -516,7 +509,7 @@ public sealed class Lowering
         if (l.Parts.Count == 0)
         {
             outs.Add(ExprStmt(If(Call0(Member(gid, "MoveNext")),
-                Reject(Str("要的是空的，可这一串还有东西"), at), at), at));
+                Reject(Msg(at, "lowering.list_empty_expected"), at), at), at));
             return;
         }
 
@@ -528,7 +521,7 @@ public sealed class Lowering
             k += 1;
             outs.Add(ExprStmt(If(
                 Not(Call0(Member(gid, "MoveNext")), at),
-                Reject(Str($"要第 {k} 格，可这一串已经到底了"), at), at), at));
+                Reject(Msg(at, "lowering.nth_missing", Num(k.ToString(), at)), at), at), at));
 
             switch (part)
             {
@@ -560,8 +553,9 @@ public sealed class Lowering
                                   List<Statement> outs)
     {
         var isType = new BinaryExpr(source, ":", Lower(want)) { Line = at.Line, Column = at.Column };
-        var msg = Concat(at, Lit(who is null ? "这一格要的是 " : $"参数 {who} 需要 ", at),
-                             TypeName(Lower(want), at), Lit("，得到 ", at), ValueType(source, at));
+        var msg = who is null
+            ? Msg(at, "lowering.slot_wants", TypeName(Lower(want), at), ValueType(source, at))
+            : Msg(at, "lowering.param_needs", Str(who), TypeName(Lower(want), at), ValueType(source, at));
 
         outs.Add(new ExpressionStatement(If(Not(isType, at), Reject(msg, at), at))
         {
@@ -589,7 +583,7 @@ public sealed class Lowering
         if (p.Guard is not { } guard) return;
         var at = p;
         outs.Add(ExprStmt(If(Not(guard, at),
-            Reject(Lit($"'{name}' 这一格的条件没过 —— 这一支不收这个值", at), at), at), at));
+            Reject(Msg(at, "lowering.guard_failed", Str(name)), at), at), at));
     }
 
     private Expression If(Expression cond, Expression then, AstNode at)

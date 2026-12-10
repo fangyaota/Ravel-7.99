@@ -5,7 +5,7 @@ internal static class SysKit
     public static string PathOf(RuntimeValue v, string what)
         => v is StringVal s
             ? s.Value
-            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", "一个路径字符串", v.Type), ErrorKind.Argument);
+            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " ", Messages.T("runtime.builtin.arg_path_string"), v.Type), ErrorKind.Argument);
 
     public static void NeedFile(string p, string what)
     {
@@ -27,44 +27,53 @@ internal static class SysKit
 
     public static string EnvName(RuntimeValue v, string what)
     {
-        var name = Interpreter.As<StringVal>(v, $"{what} 的名字").Value;
+        var name = Interpreter.As<StringVal>(v, Messages.T("runtime.io.arg_name", what)).Value;
         if (name.Length == 0) throw new RuntimeException(Messages.T("runtime.io.env_name_empty"), ErrorKind.Value);
         return name;
     }
 
-    public static RuntimeValue Fs(string what, Func<RuntimeValue> body)
+    public static RuntimeValue Fs(string what, Func<RuntimeValue> body) => Guarded(what, body, FsFaults);
+
+    public static RuntimeValue Pure(string what, Func<RuntimeValue> body) => Guarded(what, body, PureFaults);
+
+    public static Task<RuntimeValue> FsAsync(string what, Func<Task<RuntimeValue>> body)
+        => GuardedAsync(what, body, FsFaults);
+
+    public static RuntimeValue Await(string what, Func<Task<RuntimeValue>> body)
+        => Fs(what, () => PluginKit.Await(body()));
+
+    private static readonly GuardRule[] PureFaults =
+    [
+        new(_ => true, ErrorKind.Value, (what, ex) => Messages.T("runtime.io.native_exception", what, ex.GetType().Name)),
+    ];
+
+    private static readonly GuardRule[] FsFaults =
+    [
+        GuardRule.Keyed(IsFsFault, ErrorKind.Io, "runtime.io.operation_failed"),
+        new(_ => true, ErrorKind.Value, (what, ex) => Messages.T("runtime.io.native_exception", what, ex.GetType().Name)),
+    ];
+
+    public static RuntimeValue Guarded(string what, Func<RuntimeValue> body, GuardRule[] rules)
     {
         try
         {
             return body();
         }
-        catch (Exception ex) when (IsFsFault(ex))
+        catch (Exception ex) when (GuardRule.Of(rules, ex) is { } rule)
         {
-            throw new RuntimeException(Messages.T("runtime.io.operation_failed", what, ex.Message), ErrorKind.Io);
-        }
-
-        catch (Exception ex) when (ex is not RuntimeException and not ExitException and not SyntaxException)
-        {
-            throw new RuntimeException(
-                Messages.T("runtime.io.native_exception",what,ex.GetType().Name), ErrorKind.Value);
+            throw new RuntimeException(rule.Message(what, ex), rule.Kind);
         }
     }
 
-    public static async Task<RuntimeValue> FsAsync(string what, Func<Task<RuntimeValue>> body)
+    public static async Task<RuntimeValue> GuardedAsync(string what, Func<Task<RuntimeValue>> body, GuardRule[] rules)
     {
         try
         {
             return await body();
         }
-        catch (Exception ex) when (IsFsFault(ex))
+        catch (Exception ex) when (GuardRule.Of(rules, ex) is { } rule)
         {
-            throw new RuntimeException(Messages.T("runtime.io.operation_failed", what, ex.Message), ErrorKind.Io);
-        }
-
-        catch (Exception ex) when (ex is not RuntimeException and not ExitException and not SyntaxException)
-        {
-            throw new RuntimeException(
-                Messages.T("runtime.io.native_exception",what,ex.GetType().Name), ErrorKind.Value);
+            throw new RuntimeException(rule.Message(what, ex), rule.Kind);
         }
     }
 

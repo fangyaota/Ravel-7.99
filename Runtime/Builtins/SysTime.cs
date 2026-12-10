@@ -9,10 +9,10 @@ internal static class SysTime
 {
     [Sys("NowMs")]
     public static RuntimeValue NowMs(RuntimeValue _)
-        => Fs("取当前时间", () => new BigIntVal(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+        => new BigIntVal(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
     [Sys("TimeParts")]
-    public static RuntimeValue TimeParts(RuntimeValue a) => Fs("拆时间", () =>
+    public static RuntimeValue TimeParts(RuntimeValue a)
     {
         var t = LocalTime(a, "TimeParts");
         return new DictVal(new Dictionary<RuntimeValue, RuntimeValue>
@@ -27,12 +27,12 @@ internal static class SysTime
 
             [new StringVal("weekday")] = IntVal.Of((int)t.DayOfWeek),
         });
-    });
+    }
 
     [Sys("MakeTime")]
-    public static RuntimeValue MakeTime(RuntimeValue a) => Fs("拼时间", () =>
+    public static RuntimeValue MakeTime(RuntimeValue a) => Pure(Messages.T("runtime.time.op_make_time"), () =>
     {
-        var d = As<DictVal>(a, "MakeTime 的 parts");
+        var d = As<DictVal>(a, Messages.T("runtime.time.arg_parts", "MakeTime"));
         int Part(string k, int dflt) =>
             d.Entries.TryGetValue(new StringVal(k), out var v) && v is IntVal i ? i.Value : dflt;
         var t = new DateTime(Part("year", 1970), Part("month", 1), Part("day", 1),
@@ -42,23 +42,23 @@ internal static class SysTime
     });
 
     [Sys("Sleep")]
-    public static RuntimeValue Sleep(RuntimeValue a) => Fs("等待", () =>
+    public static RuntimeValue Sleep(RuntimeValue a) => Fs(Messages.T("runtime.time.op_sleep"), () =>
     {
-        var ms = BuiltinClasses.IntArg(a, "Sleep 的毫秒数");
+        var ms = BuiltinClasses.IntArg(a, Messages.T("runtime.time.arg_ms", "Sleep"));
         if (ms > 0) Thread.Sleep(ms);
         return VoidVal.Instance;
     });
 
     [Sys("FormatTime")]
-    public static RuntimeValue FormatTime(RuntimeValue a, RuntimeValue b) => Fs("格式化时间", () =>
+    public static RuntimeValue FormatTime(RuntimeValue a, RuntimeValue b) => Pure(Messages.T("runtime.time.op_format_time"), () =>
         new StringVal(LocalTime(a, "FormatTime").ToString(
-            As<StringVal>(b, "FormatTime 的格式串").Value, CultureInfo.InvariantCulture)));
+            As<StringVal>(b, Messages.T("runtime.time.arg_format", "FormatTime")).Value, CultureInfo.InvariantCulture)));
 
     [Sys("ParseTime")]
-    public static RuntimeValue ParseTime(RuntimeValue a, RuntimeValue b) => Fs("解析时间", () =>
+    public static RuntimeValue ParseTime(RuntimeValue a, RuntimeValue b) => Pure(Messages.T("runtime.time.op_parse_time"), () =>
     {
-        var text = As<StringVal>(a, "ParseTime 的文本").Value;
-        var fmt = As<StringVal>(b, "ParseTime 的格式串").Value;
+        var text = As<StringVal>(a, Messages.T("runtime.time.arg_text", "ParseTime")).Value;
+        var fmt = As<StringVal>(b, Messages.T("runtime.time.arg_format", "ParseTime")).Value;
 
         if (!DateTime.TryParseExact(text, fmt, CultureInfo.InvariantCulture,
                                     DateTimeStyles.None, out var t))
@@ -70,6 +70,6 @@ internal static class SysTime
     {
         BigIntVal b => DateTimeOffset.FromUnixTimeMilliseconds((long)b.Value).LocalDateTime,
         IntVal i => DateTimeOffset.FromUnixTimeMilliseconds(i.Value).LocalDateTime,
-        _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", what + " 的毫秒数", " bigint", v.Type), ErrorKind.Type),
+        _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", Messages.T("runtime.time.arg_ms", what), " bigint", v.Type), ErrorKind.Argument),
     };
 }

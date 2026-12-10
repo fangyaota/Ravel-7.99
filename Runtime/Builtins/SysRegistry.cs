@@ -21,7 +21,7 @@ internal static class SysRegistry
             if (m.GetCustomAttribute<SysAttribute>() is not { } attr) continue;
 
             if (!Check(m, out var why))
-                throw new InvalidOperationException(Messages.T("runtime.class.bad_signature", $"内置函数 '{attr.Name}'"));
+                throw new InvalidOperationException(Messages.T("runtime.class.bad_signature", Messages.T("runtime.interop.builtin_label", attr.Name)));
             if (found.Any(f => f.Item1 == attr.Name))
                 throw new InvalidOperationException(Messages.T("runtime.interop.builtin_registered_twice",attr.Name));
 
@@ -37,15 +37,15 @@ internal static class SysRegistry
         var ps = m.GetParameters();
         var first = ps.Length > 0 && ps[0].ParameterType == typeof(Interpreter);
 
-        if (m.ReturnType != typeof(RuntimeValue)) { why = " 要返回 RuntimeValue"; return false; }
+        if (m.ReturnType != typeof(RuntimeValue)) { why = Messages.T("runtime.class.bad_signature_why_return"); return false; }
         if (ps.Skip(first ? 1 : 0).Any(p => p.ParameterType != typeof(RuntimeValue)))
         {
-            why = " 的参数要么是开头的 Interpreter，要么是 RuntimeValue";
+            why = Messages.T("runtime.class.bad_signature_why_params");
             return false;
         }
 
         var arity = ps.Length - (first ? 1 : 0);
-        if (arity is < 1 or > 3) { why = $" 要收 1~3 个实参（现在 {arity} 个）"; return false; }
+        if (arity is < 1 or > 3) { why = Messages.T("runtime.class.bad_signature_why_arity", arity); return false; }
         why = "";
         return true;
     }

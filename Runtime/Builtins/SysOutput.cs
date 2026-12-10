@@ -87,8 +87,8 @@ internal static class SysOutput
     [Sys("CursorTo")]
     public static RuntimeValue CursorTo(RuntimeValue a, RuntimeValue b) => Screen(() =>
     {
-        var r = BuiltinClasses.IntArg(a, "CursorTo 的行");
-        var c = BuiltinClasses.IntArg(b, "CursorTo 的列");
+        var r = BuiltinClasses.IntArg(a, Messages.T("runtime.io.arg_row", "CursorTo"));
+        var c = BuiltinClasses.IntArg(b, Messages.T("runtime.io.arg_col", "CursorTo"));
         Console.SetCursorPosition(Math.Clamp(c, 0, Math.Max(0, SafeWidth() - 1)),
                                   Math.Clamp(r, 0, Math.Max(0, SafeHeight() - 1)));
     });

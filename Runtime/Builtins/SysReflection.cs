@@ -30,7 +30,7 @@ internal static class SysReflection
     public static RuntimeValue Seal(RuntimeValue a)
         => a is ObjectVal o
             ? SetSealed(o)
-            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "seal ", "一个类或接口", a.Type), ErrorKind.Type);
+            : throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "seal ", Messages.T("runtime.builtin.arg_class_or_interface"), a.Type), ErrorKind.Argument);
 
     private static RuntimeValue SetSealed(ObjectVal o)
     {

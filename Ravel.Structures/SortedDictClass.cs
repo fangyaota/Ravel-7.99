@@ -21,13 +21,13 @@ internal static class SortedDictClass
     }
 
     [ClassProperty("IsConst", ReadOnly = true)]
-    public static RuntimeValue IsConstMember(RuntimeValue self) => new BoolVal(StructureFreeze.IsConst(self));
+    public static RuntimeValue IsConstMember(RuntimeValue self) => StructureOps.IsConstOf(self);
 
     [ClassMethod("!")]
-    public static RuntimeValue Freeze(RuntimeValue self) => StructureFreeze.Bang(self);
+    public static RuntimeValue Freeze(RuntimeValue self) => StructureOps.BangOf(self);
 
     [ClassMethod("Set")]
-    public static RuntimeValue Set(RuntimeValue self, RuntimeValue k) => FunctionVal.From(v =>
+    public static RuntimeValue Set(RuntimeValue self, RuntimeValue k) => FunctionVal.Direct(v =>
     {
         StructureFreeze.NeedMutable(self, "SortedDict.Set");
         Val(self).Entries[PluginKit.Key(k, Messages.T("structure.key_of", "SortedDict.Set"))] = v;
@@ -44,7 +44,7 @@ internal static class SortedDictClass
     }
 
     [ClassMethod("GetOr")]
-    public static RuntimeValue GetOr(RuntimeValue self, RuntimeValue k) => FunctionVal.From(dflt =>
+    public static RuntimeValue GetOr(RuntimeValue self, RuntimeValue k) => FunctionVal.Direct(dflt =>
     {
         var key = PluginKit.Key(k, Messages.T("structure.key_of", "SortedDict.GetOr"));
         return Val(self).Entries.TryGetValue(key, out var v) ? v : dflt;

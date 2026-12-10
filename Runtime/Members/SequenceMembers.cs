@@ -93,7 +93,7 @@ internal abstract class SequenceMembers
     [ClassMethod("Join")]
     private static RuntimeValue Join(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not StringVal sep) throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Join ", Messages.T("runtime.what.string_separator"), arg.Type), ErrorKind.Argument);
+        var sep = BuiltinClasses.Arg<StringVal>(arg, "Join ", Messages.T("runtime.what.string_separator"));
         return new StringVal(string.Join(sep.Value, Items(self).Select(x => x.ToString())));
     }
 

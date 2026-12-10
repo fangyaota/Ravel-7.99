@@ -10,8 +10,8 @@ internal static class CompileModule
     [RavelFn("Cs")]
     public static RuntimeValue Cs(RuntimeValue source, RuntimeValue outPath, RuntimeValue extraRefs)
     {
-        var src  = PluginKit.Text(source, "Compile.Cs 的源码").Value;
-        var outp = PluginKit.PathOf(outPath, "Compile.Cs 的输出路径");
+        var src  = PluginKit.Text(source, Messages.T("runtime.compile.arg_source", "Compile.Cs")).Value;
+        var outp = PluginKit.PathOf(outPath, Messages.T("runtime.compile.arg_out_path", "Compile.Cs"));
         var name = Path.GetFileNameWithoutExtension(outp);
 
         var tree = CSharpSyntaxTree.ParseText(src);
@@ -21,7 +21,7 @@ internal static class CompileModule
 
         var comp = CSharpCompilation.Create(name, [tree], References(extraRefs), opts);
 
-        PluginKit.NeedParentDir(outp, "Compile.Cs 的输出路径");
+        PluginKit.NeedParentDir(outp, Messages.T("runtime.compile.arg_out_path", "Compile.Cs"));
 
         EmitResult result;
         var tmp = outp + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -79,8 +79,8 @@ internal static class CompileModule
 
         Add(typeof(RuntimeValue).Assembly.Location);
 
-        foreach (var e in PluginKit.Elements(extraRefs, "Compile.Cs 的额外引用"))
-            Add(PluginKit.PathOf(e, "Compile.Cs 的额外引用"));
+        foreach (var e in PluginKit.Elements(extraRefs, Messages.T("runtime.compile.arg_extra_refs", "Compile.Cs")))
+            Add(PluginKit.PathOf(e, Messages.T("runtime.compile.arg_extra_refs", "Compile.Cs")));
 
         return list;
     }

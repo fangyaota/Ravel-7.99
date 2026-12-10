@@ -14,6 +14,8 @@ public static class Messages
 
     private static readonly bool Strict = Environment.GetEnvironmentVariable("RAVEL_STRICT_I18N") is "1" or "true";
 
+    public static bool Has(string key) => Over.ContainsKey(key) || Zh.ContainsKey(key);
+
     public static string T(string key, params object?[] args)
     {
         if (!Over.TryGetValue(key, out var found) && !Zh.TryGetValue(key, out found))

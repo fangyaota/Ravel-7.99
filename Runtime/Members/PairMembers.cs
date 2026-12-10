@@ -21,11 +21,8 @@ internal sealed class PairMembers : SequenceMembers
     [ClassMethod("At")]
     private static RuntimeValue At(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is RangeVal)
-            throw new RuntimeException(
-                Messages.T("runtime.call.needs_argument_type", "At ", Messages.T("runtime.what.subscript"), arg), ErrorKind.Argument);
-        if (arg is not IntVal i)
-            throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "At ", Messages.T("runtime.what.int_argument"), arg.Type), ErrorKind.Argument);
+        Slices.NeedIndex(arg);
+        var i = BuiltinClasses.Arg<IntVal>(arg, "At ", Messages.T("runtime.what.int_argument"));
 
         var p = (PairVal)self;
         return i.Value switch

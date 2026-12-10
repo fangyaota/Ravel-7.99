@@ -1,0 +1,24 @@
+# System.GetExceptionText:按 zh.toml 的键取文案,列表里的值按顺序填空
+# (键不存在就报错,不会把键名当文案交出来)
+print (System.GetExceptionText "runtime.builtin.assertion_failed" ["x 要大于 0"])
+print (System.GetExceptionText "runtime.what.element_of" ["xs" 2])
+print (System.GetExceptionText "runtime.interop.conversion_failed" ["'abc'" "int"])
+print (System.GetExceptionText "runtime.builtin.property_requires_setter" [])
+
+# assert 可以拿它拼自己的话
+try { assert false (System.GetExceptionText "assertion_failed" []); } (e: Exception) => { print ("A: " + string e); }
+
+# 键不存在 / 参数不是表 / 键不是字符串
+try { System.GetExceptionText "nope.nope" []; } (e: Exception) => { print ("B: " + string e); }
+try { System.GetExceptionText "runtime.builtin.assertion_failed" 5; } (e: Exception) => { print ("C: " + string e); }
+try { System.GetExceptionText 5 []; } (e: Exception) => { print ("D: " + string e); }
+
+# --- expected ---
+# 断言失败：x 要大于 0
+# xs 的第 2 个元素
+# 无法将 'abc' 转换为 int
+# property 需要 setter 函数
+# A: 没有这条错误文案：assertion_failed
+# B: 没有这条错误文案：nope.nope
+# C: GetExceptionText 需要一个列表，得到 Integer
+# D: GetExceptionText 需要一个字符串，得到 Integer

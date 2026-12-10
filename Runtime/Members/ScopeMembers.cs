@@ -17,10 +17,9 @@ internal static class ScopeMembers
     [ClassMethod("Define")]
     private static RuntimeValue Define(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not StringVal name)
-            throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Define ", Messages.T("runtime.what.string_name"), arg.Type), ErrorKind.Argument);
+        var name = BuiltinClasses.Arg<StringVal>(arg, "Define ", Messages.T("runtime.what.string_name"));
         var scope = ((ScopeVal)self).Inner;
-        return FunctionVal.From(value =>
+        return FunctionVal.Direct(value =>
         {
             scope.Define(name.Value, value);
             return VoidVal.Instance;
@@ -30,16 +29,14 @@ internal static class ScopeMembers
     [ClassMethod("Lookup")]
     private static RuntimeValue Lookup(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not StringVal name)
-            throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Lookup ", Messages.T("runtime.what.string_name"), arg.Type), ErrorKind.Argument);
+        var name = BuiltinClasses.Arg<StringVal>(arg, "Lookup ", Messages.T("runtime.what.string_name"));
         return Wrap(((ScopeVal)self).Inner.Lookup(name.Value));
     }
 
     [ClassMethod("Remove")]
     private static RuntimeValue Remove(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not StringVal name)
-            throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", "Remove ", Messages.T("runtime.what.string_name"), arg.Type), ErrorKind.Argument);
+        var name = BuiltinClasses.Arg<StringVal>(arg, "Remove ", Messages.T("runtime.what.string_name"));
         ((ScopeVal)self).Inner.RemoveHere(name.Value);
         return VoidVal.Instance;
     }
@@ -70,12 +67,12 @@ internal static class ScopeMembers
     }
 
     private static Variable PropertyOf(Scope scope, string name)
-        => scope.LookupField(name) ?? throw new InvalidOperationException($"成员表列出了 '{name}',却查不到它的槽");
+        => scope.LookupField(name) ?? throw new InvalidOperationException(Messages.T("runtime.scope.member_without_slot", name));
 
     private static PropertyVal Wrap(Variable vr)
         => new(
-            FunctionVal.From(_ => vr.Value),
-            FunctionVal.From(v =>
+            FunctionVal.Direct(_ => vr.Value),
+            FunctionVal.Direct(v =>
             {
                 vr.Assign(v);
                 return VoidVal.Instance;

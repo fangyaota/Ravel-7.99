@@ -111,26 +111,7 @@ readonly Quote := (s: string) => {
 }
 
 readonly Tree := (root: object children: function label: function) => {
-
-    out := [(label root)]
-
-    sub := (nodes: object prefix: string) => {
-        i := 0
-        while { i < (nodes.Count ()); } {
-            n := nodes.At i
-            i == ((nodes.Count ()) - 1) {
-                out.Add (prefix + "└── " + (label n))
-                sub (children n) (prefix + "    ")
-            } {
-                out.Add (prefix + "├── " + (label n))
-                sub (children n) (prefix + "│   ")
-            }
-            i += 1
-        }
-    }
-
-    sub (children root) ""
-    out.Join "\n"
+    TreeWrap root children label 1000000;
 }
 
 readonly TreeWrap := (root: object children: function label: function width: int) => {

@@ -10,7 +10,7 @@ internal static class SysEnv
         => new ListVal([.. self.ScriptArgs.Select(a => (RuntimeValue)new StringVal(a))]);
 
     [Sys("Env")]
-    public static RuntimeValue GetEnv(RuntimeValue a) => Fs("读环境变量", () =>
+    public static RuntimeValue GetEnv(RuntimeValue a) => Fs(Messages.T("runtime.io.op_read_env"), () =>
     {
         var name = EnvName(a, "Env");
         var v = Environment.GetEnvironmentVariable(name);
@@ -19,25 +19,25 @@ internal static class SysEnv
     });
 
     [Sys("EnvOr")]
-    public static RuntimeValue GetEnvOr(RuntimeValue a, RuntimeValue b) => Fs("读环境变量", () =>
+    public static RuntimeValue GetEnvOr(RuntimeValue a, RuntimeValue b) => Fs(Messages.T("runtime.io.op_read_env"), () =>
     {
         var name = EnvName(a, "EnvOr");
-        var dflt = As<StringVal>(b, "EnvOr 的默认值").Value;
+        var dflt = As<StringVal>(b, Messages.T("runtime.io.arg_default", "EnvOr")).Value;
         return new StringVal(Environment.GetEnvironmentVariable(name) ?? dflt);
     });
 
     [Sys("SetEnv")]
-    public static RuntimeValue SetEnv(RuntimeValue a, RuntimeValue b) => Fs("设环境变量", () =>
+    public static RuntimeValue SetEnv(RuntimeValue a, RuntimeValue b) => Fs(Messages.T("runtime.io.op_set_env"), () =>
     {
         var name = EnvName(a, "SetEnv");
-        var value = As<StringVal>(b, "SetEnv 的值").Value;
+        var value = As<StringVal>(b, Messages.T("runtime.io.arg_value", "SetEnv")).Value;
 
         Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.Process);
         return VoidVal.Instance;
     });
 
     [Sys("UnsetEnv")]
-    public static RuntimeValue UnsetEnv(RuntimeValue a) => Fs("删环境变量", () =>
+    public static RuntimeValue UnsetEnv(RuntimeValue a) => Fs(Messages.T("runtime.io.op_delete_env"), () =>
     {
         Environment.SetEnvironmentVariable(EnvName(a, "UnsetEnv"), null, EnvironmentVariableTarget.Process);
         return VoidVal.Instance;

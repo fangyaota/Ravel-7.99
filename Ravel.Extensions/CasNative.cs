@@ -28,12 +28,12 @@ internal static class CasNative
 
     internal static RuntimeValue Wrap(Entity e) => new CasExprVal(e);
 
-    internal static RuntimeValue Guard(Func<RuntimeValue> f)
-    {
-        try { return f(); }
-        catch (RuntimeException) { throw; }
-        catch (Exception ex) { throw Fail($"Cas: {ex.Message}"); }
-    }
+    private static readonly GuardRule[] Faults =
+    [
+        new(_ => true, ErrorKind.Value, (_, ex) => $"Cas: {ex.Message}"),
+    ];
+
+    internal static RuntimeValue Guard(Func<RuntimeValue> f) => Guarded("Cas", f, Faults);
 
     [RavelFn("Simplify")] public static RuntimeValue Simplify(RuntimeValue s)
         => Guard(() => Wrap(Get(s, "Simplify").Simplify()));

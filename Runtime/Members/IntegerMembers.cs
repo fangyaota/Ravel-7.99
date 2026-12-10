@@ -12,7 +12,7 @@ internal static class IntegerMembers
 
     private static RuntimeValue Op(string symbol, RuntimeValue a, RuntimeValue b)
         => (BuiltinClasses.IntegerOperator(symbol)
-            ?? throw new InvalidOperationException($"int 声称有运算符 '{symbol}',但那张表里没有"))(a, b);
+            ?? throw new InvalidOperationException(Messages.T("runtime.operator.int_operator_missing", symbol)))(a, b);
 
     [ClassMethod("'-")] private static RuntimeValue Neg(RuntimeValue self) => BuiltinClasses.Negate(self);
     [ClassMethod("'+")] private static RuntimeValue Pos(RuntimeValue self) => self;

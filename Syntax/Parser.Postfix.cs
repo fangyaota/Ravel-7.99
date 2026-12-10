@@ -6,7 +6,7 @@ public partial class Parser
 
     private Expression ParseIndexPostfixes(Expression expr)
     {
-        while (AdjacentToPrevious())
+        while (GluedToPrev())
         {
             if (Check(TokenType.LeftBracket) && TypeAt(1) != TokenType.RightBracket)
             {
@@ -96,7 +96,7 @@ public partial class Parser
             fn = new BinaryExpr(fn, "|", ParsePipeIntoClause(policy)) { Line = bar.Line, Column = bar.Column };
         }
 
-        if (HasHoles(fn)) fn = DesugarHoles(fn);
+        fn = DesugarHolesIfAny(fn);
 
         return new CallExpr(fn, left) { Line = left.Line, Column = left.Column };
     }
@@ -171,7 +171,7 @@ public partial class Parser
 
         while (true)
         {
-            if (!AdjacentToPrevious()) break;
+            if (!GluedToPrev()) break;
 
             if (built && Check(TokenType.Dot))
             {
@@ -231,13 +231,6 @@ public partial class Parser
         }
 
         return expr;
-    }
-
-    private bool AdjacentToPrevious()
-    {
-        var prev = Previous();
-        var next = Peek();
-        return prev.Line == next.Line && prev.Column + prev.Length == next.Column;
     }
 
     private Expression ParseIndex(Expression expr)

@@ -9,7 +9,7 @@ public sealed record ContinuationVal(Frame? Captured, FunctionVal? Jump = null)
 
     public bool IsDefault => Captured is null && Jump is null;
 
-    public override string ToString() => IsDefault ? "<续延 default>" : "<continuation>";
+    public override string ToString() => IsDefault ? Messages.T("runtime.value.continuation_default") : "<continuation>";
 
     public override ObjectVal Type => BuiltinClasses.Continuation;
 }

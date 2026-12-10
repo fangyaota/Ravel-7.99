@@ -18,7 +18,7 @@ internal sealed class DictMembers : ContainerMembers
     private static RuntimeValue Assign(RuntimeValue self, RuntimeValue arg)
     {
         ContainerFreeze.NeedMutable(self, "dict.Set");
-        return FunctionVal.From(v =>
+        return FunctionVal.Direct(v =>
         {
             ContainerFreeze.NeedMutable(self, "dict.Set");
             ((DictVal)self).Entries[arg] = v;
@@ -30,8 +30,7 @@ internal sealed class DictMembers : ContainerMembers
     private static RuntimeValue AddPair(RuntimeValue self, RuntimeValue arg)
     {
         ContainerFreeze.NeedMutable(self, "dict.Add");
-        if (arg is not PairVal pair)
-            throw new RuntimeException(Messages.T("runtime.dict.not_a_pair", "dict.Add ", arg.Type), ErrorKind.Argument);
+        var pair = BuiltinClasses.Arg<PairVal>(arg, "dict.Add ", Messages.T("runtime.what.pair_argument"));
         ((DictVal)self).Entries[pair.Key] = pair.Value;
         return VoidVal.Instance;
     }
@@ -59,8 +58,7 @@ internal sealed class DictMembers : ContainerMembers
     [ClassMethod("Contains")]
     private static RuntimeValue ContainsPair(RuntimeValue self, RuntimeValue arg)
     {
-        if (arg is not PairVal pair)
-            throw new RuntimeException(Messages.T("runtime.dict.not_a_pair", "dict.Contains ", arg.Type), ErrorKind.Argument);
+        var pair = BuiltinClasses.Arg<PairVal>(arg, "dict.Contains ", Messages.T("runtime.what.pair_argument"));
         var d = (DictVal)self;
         return new BoolVal(d.Entries.TryGetValue(pair.Key, out var v)
                            && BuiltinClasses.StrictSame(v, pair.Value));
@@ -75,8 +73,8 @@ internal sealed class DictMembers : ContainerMembers
     {
         var d = (DictVal)self;
         return d.Entries.TryGetValue(arg, out var v)
-            ? FunctionVal.From(_ => v)
-            : FunctionVal.From(fallback => fallback);
+            ? FunctionVal.Direct(_ => v)
+            : FunctionVal.Direct(fallback => fallback);
     }
 
     [ClassMethod("Clear")]

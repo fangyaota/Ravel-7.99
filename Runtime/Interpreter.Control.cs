@@ -21,7 +21,7 @@ public partial class Interpreter
             case ControlKind.CallReturn: StepCallReturn(cf); break;
             case ControlKind.CtorApply: StepCtorApply(cf); break;
 
-            default: throw new InvalidOperationException($"未处理的 ControlKind: {cf.Kind}");
+            default: throw new InvalidOperationException(Messages.T("runtime.eval.unhandled_control_kind", cf.Kind));
         }
     }
 
@@ -78,7 +78,8 @@ public partial class Interpreter
             _top = new BlockExecFrame(ast)
             {
                 Parent = cf with { State = new ListVal([new StringVal(full), IntVal.Of(depth)]) },
-                Scope = cf.Scope
+
+                Scope = GlobalScope
             };
             return;
         }
@@ -260,7 +261,7 @@ public partial class Interpreter
                 return;
             }
 
-            throw new RuntimeException(Messages.T("runtime.call.needs_argument", label, "函数实参"), ErrorKind.Argument);
+            throw new RuntimeException(Messages.T("runtime.call.needs_argument", label, Messages.T("runtime.what.function_argument")), ErrorKind.Argument);
         }
 
         if (mode == SeqMode.Fold) StepSeqFold(cf, elems, state, fn);

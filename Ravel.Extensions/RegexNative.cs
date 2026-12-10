@@ -49,22 +49,15 @@ internal static class RegexNative
         return opts;
     }
 
-    private static RuntimeValue Guarded(string pattern, Func<RuntimeValue> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (RegexMatchTimeoutException)
-        {
-            throw Fail(
-                Messages.T("ext.regex.timeout", RegexTimeout.TotalSeconds.ToString("0"), pattern), ErrorKind.Regex);
-        }
-        catch (ArgumentException ex)
-        {
-            throw Fail(Messages.T("ext.regex.bad_pattern", ex.Message), ErrorKind.Regex);
-        }
-    }
+    private static readonly GuardRule[] Faults =
+    [
+        new(ex => ex is RegexMatchTimeoutException, ErrorKind.Regex,
+            (what, _) => Messages.T("ext.regex.timeout", RegexTimeout.TotalSeconds.ToString("0"), what)),
+        new(ex => ex is ArgumentException, ErrorKind.Regex, (_, ex) => Messages.T("ext.regex.bad_pattern", ex.Message)),
+    ];
+
+    private static RuntimeValue Checked(string pattern, Func<RuntimeValue> body)
+        => Guarded(pattern, body, Faults);
 
     private static string Str(RuntimeValue v, string what) => Text(v, what).Value;
 
@@ -76,7 +69,7 @@ internal static class RegexNative
     public static RuntimeValue RegexIsMatch(RuntimeValue p, RuntimeValue t, RuntimeValue f)
     {
         var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexIsMatch"));
-        return Guarded(pattern, () =>
+        return Checked(pattern, () =>
             new BoolVal(Regex.IsMatch(Str(t, Messages.T("ext.regex.arg_text", "RegexIsMatch")), pattern,
                 Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexIsMatch"))), RegexTimeout)));
     }
@@ -85,7 +78,7 @@ internal static class RegexNative
     public static RuntimeValue RegexMatch(RuntimeValue p, RuntimeValue t, RuntimeValue f)
     {
         var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexMatch"));
-        return Guarded(pattern, () =>
+        return Checked(pattern, () =>
         {
             var m = Regex.Match(Str(t, Messages.T("ext.regex.arg_text", "RegexMatch")), pattern,
                 Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexMatch"))), RegexTimeout);
@@ -97,7 +90,7 @@ internal static class RegexNative
     public static RuntimeValue RegexFindAll(RuntimeValue p, RuntimeValue t, RuntimeValue f)
     {
         var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexFindAll"));
-        return Guarded(pattern, () =>
+        return Checked(pattern, () =>
         {
             var found = new List<RuntimeValue>();
             foreach (Match m in Regex.Matches(Str(t, Messages.T("ext.regex.arg_text", "RegexFindAll")), pattern,
@@ -109,10 +102,10 @@ internal static class RegexNative
 
     [RavelFn("RegexReplace")]
     public static RuntimeValue RegexReplace(RuntimeValue p, RuntimeValue t, RuntimeValue f)
-        => FunctionVal.From(r =>
+        => FunctionVal.Direct(r =>
         {
             var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexReplace"));
-            return Guarded(pattern, () =>
+            return Checked(pattern, () =>
                 new StringVal(Regex.Replace(Str(t, Messages.T("ext.regex.arg_text", "RegexReplace")), pattern,
                     Str(r, Messages.T("ext.regex.arg_replacement", "RegexReplace")),
                     Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexReplace"))), RegexTimeout)));
@@ -122,7 +115,7 @@ internal static class RegexNative
     public static RuntimeValue RegexSplit(RuntimeValue p, RuntimeValue t, RuntimeValue f)
     {
         var pattern = Str(p, Messages.T("ext.regex.arg_pattern", "RegexSplit"));
-        return Guarded(pattern, () =>
+        return Checked(pattern, () =>
             new ListVal([.. Regex.Split(Str(t, Messages.T("ext.regex.arg_text", "RegexSplit")), pattern,
                 Flags(Str(f, Messages.T("ext.regex.arg_options", "RegexSplit"))), RegexTimeout)
                 .Select(part => (RuntimeValue)new StringVal(part))]));

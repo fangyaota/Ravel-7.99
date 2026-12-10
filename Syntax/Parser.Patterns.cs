@@ -31,25 +31,13 @@ public partial class Parser
 
     private int SkipBalanced(int off)
     {
-        var depth = 0;
-        while (true)
+        var walk = new BracketWalk(tokens, _pos + off, 0, stopAtNewline: false);
+        while (walk.MoveNext())
         {
-            switch (TypeAt(off))
-            {
-                case TokenType.EndOfFile: return -1;
-                case TokenType.LeftParen:
-                case TokenType.LeftBracket:
-                case TokenType.LeftBrace:
-                    depth++;
-                    break;
-                case TokenType.RightParen:
-                case TokenType.RightBracket:
-                case TokenType.RightBrace:
-                    if (--depth == 0) return off + 1;
-                    break;
-            }
-            off++;
+            if (walk.Step == BracketStep.Close && walk.Depth == 0) return walk.Index - _pos + 1;
         }
+
+        return -1;
     }
 
     private bool EndsThisPart()
@@ -270,7 +258,7 @@ public partial class Parser
         var saveAt = _pos;
         var name = Consume(TokenType.Identifier, Messages.T("parse.pattern.expected_pattern"));
 
-        if (name.Lexeme != "_" && AdjacentToPrevious()
+        if (name.Lexeme != "_" && GluedToPrev()
             && (Check(TokenType.LeftBracket) || Check(TokenType.Dot)))
             return ParsePlacePattern(at, saveAt);
 
@@ -304,7 +292,7 @@ public partial class Parser
         var guard = ParseClimb(Postfix.Bare, 0);
 
         if (FirstIdentName(from, _pos) is not { } nm)
-            throw new InvalidOperationException("引擎内部:守卫那一格找不到可绑的名字");
+            throw new InvalidOperationException(Messages.T("parse.parser.internal_guard_bind_missing"));
         return new NamePattern(nm) { Guard = guard, Line = at.Line, Column = at.Column };
     }
 

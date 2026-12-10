@@ -1,0 +1,25 @@
+# Ravel i18n 增量键:参数校验器统一 + Frame.Arg 模板 + ArgNames 类型名表
+# 待并入 i18n/zh.toml(本文件不进构建,i18n/ 之外的 .toml 不参与嵌入资源)
+# 说明:type_string / type_int / type_list / type_dict / type_bool 的**前导空格是排版**,
+#      它们在 runtime.call.needs_argument_type 的"需要"与 runtime.what.param_needs 的
+#      "需要"后面直接拼接,靠这个空格把中文和拉丁词分开,不要 trim。
+
+[runtime.what]
+container_argument = "一个容器（list / set / dict / 栈 / 队列 / 堆 …）"
+int_param = " int 参数"
+net_type_needs = "{0} 得是个类型（`Reflect.Type \"…\"` 交回的那种，或者 `.AsObject ()` 包回来的），得到 {1}"
+pair_argument = " pair 类型的实参"
+param_needs = "{0} 的第 {1} 个参数需要{2}，得到 {3}"
+text_argument = " string 或 char 参数"
+type_block = "代码块"
+type_bool = " bool"
+type_char = "字符"
+type_class = "类"
+type_dict = " dict"
+type_function = "函数"
+type_int = " int"
+type_list = " list"
+type_object = "对象"
+type_real = "实数"
+type_string = " string"
+type_value = "值"
