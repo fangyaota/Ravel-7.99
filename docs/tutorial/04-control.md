@@ -40,6 +40,25 @@ print "完"
 
 条件块每轮先求一次，为假就收摊。
 
+条件已经是函数时，也能写成方法：
+
+```ravel
+i := 0
+c := () => { i < 3; }
+c.While {
+    print i
+    i += 1
+}
+```
+
+```text
+0
+1
+2
+```
+
+和 `while` 同义：每轮调一次 `c`，为假就停，`break` / `continue` 照常可用；返回值是最后一轮体的值（条件一开始就为假时是 `()`）。
+
 ## 4.3 逐项处理：`Foreach`
 
 要解决的事：把集合里的每一项各交给一个函数跑一次。
@@ -72,7 +91,7 @@ print sum
 4
 ```
 
-这三个名字默认可用，由 `#more-control-flow` 管着；写成 `#more-control-flow false` 之后，`return` 报「未定义的变量 'return'」。
+这三个名字默认可用，由 `#[MoreControlFlow = …]` 管着；写成 `#[MoreControlFlow = false]` 之后，`return` 报「未定义的变量 'return'」。
 
 ## 4.5 三元：`a if c else b`
 

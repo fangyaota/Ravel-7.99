@@ -148,10 +148,10 @@ print (f 1)
 g := (x) => { x * 3; }
 print (7 |> g |> + 1)
 }
-#more-control-flow false
+#[MoreControlFlow = false]
 g := () => { return 1; }
 print ((try { g (); } (e: Exception) => { "1: " + "报错了"; }))
-#more-control-flow true
+#[MoreControlFlow = true]
 h := () => { return 7; }
 print (h ())
 # --- expected ---

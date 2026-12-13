@@ -150,6 +150,7 @@ public partial class Parser
     private static int LoopBodyIndex(Expression expr) => expr switch
     {
         IdentifierExpr { Name: "while" } => 2,
+        MemberAccess { Member: "While" } => 1,
         MemberAccess { Member: "Foreach" } => 1,
         _ => 0,
     };

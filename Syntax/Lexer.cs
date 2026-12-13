@@ -123,15 +123,30 @@ public class Lexer(string source, string? file = null)
     {
         if (c != '#') return false;
 
-        int start = _pos;
+        // #[名字 = 值] 不是注释：后面的东西照常解析。
+        if (_pos + 1 < source.Length && source[_pos + 1] == '[')
+        {
+            int line = _line, col = _col;
+            int start = _pos + 2;
+            int end = start;
+            while (end < source.Length && source[end] != ']' && source[end] != '\n')
+                end++;
+            if (end >= source.Length || source[end] == '\n')
+                throw new SyntaxException(Messages.T("parse.lexer.unterminated_attribute"), new SourceSpot(file, line, col));
+
+            var inner = source[start..end].Trim();
+            int length = end + 1 - _pos;
+            tokens.Add(new Token(TokenType.Directive, inner, line, col, length));
+            _pos = end + 1;
+            _col += length;
+            return true;
+        }
+
+        int at = _pos;
         while (_pos < source.Length && source[_pos] != '\n')
             _pos++;
-        var text = source[start.._pos];
-        if (DirectiveValue(text) is { } value)
-            tokens.Add(new Token(TokenType.Directive, value, _line, _col, text.Length));
-        else
-            Comments.Add((start, _pos - start));
-
+        var text = source[at.._pos];
+        Comments.Add((at, _pos - at));
         _col += text.Length;
         return true;
     }
@@ -203,6 +218,15 @@ public class Lexer(string source, string? file = null)
             if (ch == '\n') { i++; l++; c = 1; continue; }
             if (ch == '#')
             {
+                if (i + 1 < source.Length && source[i + 1] == '[')
+                {
+                    i += 2;
+                    c += 2;
+                    while (i < source.Length && source[i] != ']' && source[i] != '\n') { i++; c++; }
+                    if (i < source.Length && source[i] == ']') { i++; c++; }
+                    continue;
+                }
+
                 while (i < source.Length && source[i] != '\n') { i++; c++; }
                 continue;
             }
@@ -288,23 +312,6 @@ public class Lexer(string source, string? file = null)
 
         ("..", TokenType.DotDot),
     ];
-
-    private static readonly string[] DirectiveNames = ["ignore-types", "more-control-flow"];
-
-    private static string? DirectiveValue(string text)
-    {
-        var body = text[1..].TrimStart();
-        foreach (var name in DirectiveNames)
-        {
-            if (!body.StartsWith(name)) continue;
-            var rest = body[name.Length..];
-            if (rest.Length > 0 && !char.IsWhiteSpace(rest[0])) continue;
-            rest = rest.Trim();
-            if (rest is "true" or "false") return name + " " + rest;
-        }
-
-        return null;
-    }
 
     private bool MatchMultiChar(List<Token> tokens)
     {

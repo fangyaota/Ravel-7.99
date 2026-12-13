@@ -18,7 +18,7 @@ public partial class Interpreter
                 return;
             }
 
-        (_currentModule ?? GlobalModule()).ReferencePaths.Add(path);
+        GlobalModule().ReferencePaths.Add(path);
     }
 
     internal IReadOnlyList<ModuleVal> ResolveReferences(ModuleVal mv)

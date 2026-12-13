@@ -1,4 +1,4 @@
-namespace Ravel;
+﻿namespace Ravel;
 
 using Ravel.Runtime;
 
@@ -42,6 +42,10 @@ public record ExpressionStatement(Expression Expr) : Statement
 }
 
 public record DirectiveStatement(string Text) : Statement;
+
+public record ExpandExpr(Expression Target, Expression Body) : Expression;
+
+public record ExpandStatement(Expression Target, Statement Body) : Statement;
 
 public record BindStatement(string Name, Expression Monad) : Statement;
 

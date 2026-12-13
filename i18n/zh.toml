@@ -2,6 +2,11 @@
 
 [parse.compile]
 
+[parse.include]
+cycle = "逐层插入成环了：{0}"
+not_found = "找不到要插入的文件：{0}"
+too_deep = "插入的层数超过 32 层：{0}"
+
 [parse.lexer]
 char_literal_too_long = "字符字面量超出单个字符"
 dollar_only_in_string = "字符 '$' 仅允许出现在插值字符串内"
@@ -10,15 +15,18 @@ question_only_in_chain = "字符 '?' 不允许单独出现"
 raw_string_indent_too_shallow = "原始字符串的缩进低于结束定界符"
 unexpected_char = "意外的字符 '{0}'"
 unknown_char_escape = "无法识别的字符转义 '\\{0}'"
+unterminated_attribute = "#[ 没有配对的 ']'"
 unterminated_char = "字符字面量未闭合"
 unterminated_interpolation = "字符串插值表达式未闭合"
 unterminated_raw_string = "原始字符串未闭合"
 unterminated_string = "字符串未闭合，缺少结束符 '{0}'"
 
 [parse.parser]
+parse.parser.expand_needs_body = "Expand 后面得跟一个东西"
+parse.parser.expand_needs_name = "Expand 后面要是名字（可以带点），得到 {0}"
 bare_lambda_annotation = "未加括号的 lambda 形参不允许带类型注解"
 comma_not_allowed = "此处不允许出现 ,'"
-unknown_directive = "未知的指令 '#{0}'"
+directive_needs_bool = "指令 '#[{0}]' 需要 true 或 false，得到 '{1}'"
 comprehension_missing_for_clause = "推导式缺少 for 子句"
 do_block_last_not_value = "do 代码块末尾不允许出现 ':<'"
 duplicate_parameter_name = "形参名 '{0}' 重复定义"
@@ -47,7 +55,7 @@ arg_guard_rejected = "实参不满足 '{0}' 的守卫"
 term_operator_definition = "运算符定义"
 bare_inc_dec = "'{0}' 只能跟在变量或字段后面、自己单独成句（`x{0}`）——它是 `x += 1` 的简写，不交回值，所以写不进表达式里（前缀 `{0}x` 也不认）"
 block_needs_close_brace = "代码块末尾需要 '}'"
-break_continue_outside_loop = "'break' / 'continue' 得写在循环里（`while` / `.Foreach`，或者带标签的语句）"
+break_continue_outside_loop = "'break' / 'continue' 得写在循环里（`while` / `.Foreach` / `.While`，或者带标签的语句）"
 comprehension_needs_in = "循环变量后面要跟 `in`"
 context_needs_open_brace = "{0}需要 '{{' 开头"
 describe_eof = "表达式结束"
@@ -128,6 +136,7 @@ type_has_no_constructor = "类型 {0} 没有构造器"
 type_not_constructible = "类型 {0} 不能作为构造器调用"
 wrong_block_count = "true/false 要求两个代码块，得到 {0}"
 needs_argument = "{0} 需要{1}"
+while_needs_bool = "While 的条件需要布尔值，得到 {0}"
 
 param_type_mismatch = "参数 '{0}' 需要 {1}，得到 {2}"
 [runtime.class]
@@ -775,3 +784,10 @@ no_such_key = "要键 {0}，可这一份上没有"
 seq_expected = "要的是能按顺序取的东西（list / set / dict / 字符串 / Generator…），得到 {0}"
 list_empty_expected = "要的是空的，可这一串还有东西"
 nth_missing = "要第 {0} 格，可这一串已经到底了"
+
+[runtime.tree]
+unknown_kind = "没有这种树：{0}"
+missing_field = "树 {0} 缺一格 {1}"
+field_type = "树 {0} 的 {1} 要是 {2}，得到 {3}"
+no_field = "树 {0} 没有 {1} 这一格"
+field_needs_name = "树 {0} 的格子名要是字符串"

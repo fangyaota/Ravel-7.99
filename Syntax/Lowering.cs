@@ -1,4 +1,4 @@
-namespace Ravel;
+﻿namespace Ravel;
 
 using Ravel.Runtime;
 
@@ -97,6 +97,8 @@ public sealed class Lowering
 
         DirectiveStatement => s,
 
+        ExpandStatement ex => ex with { Target = Lower(ex.Target), Body = Statement(ex.Body) },
+
         BindStatement b => b with { Monad = Lower(b.Monad) },
 
         _ => throw new NotSupportedException(Messages.T("lowering.internal_statement", s.GetType().Name)),
@@ -104,6 +106,8 @@ public sealed class Lowering
 
     private Expression Lower(Expression e) => e switch
     {
+
+        ExpandExpr ee => ee with { Target = Lower(ee.Target), Body = Lower(ee.Body) },
 
         BinaryExpr { Op: "or" or "and" } b => Predicate(b),
 

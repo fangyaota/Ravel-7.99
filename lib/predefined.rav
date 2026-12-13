@@ -38,6 +38,7 @@ readonly IoError := System.IoError
 readonly RegexError := System.RegexError
 readonly BaseInterface := System.BaseInterface
 readonly Json := System.Json
+readonly Tree := System.Tree
 
 ReferencesPath: list = []
 
@@ -62,11 +63,7 @@ readonly currentScope := System.CurrentScope
 readonly property := System.Property
 
 readonly while := (c: function body: function) => {
-    again := (x: int) => { x; }
-    callcc (k: function) => { again = k; }
-
-    cond : bool = c ()
-    cond { body (); again 0; } { 0; }
+    c.While body;
 }
 
 using "numbers.rav"

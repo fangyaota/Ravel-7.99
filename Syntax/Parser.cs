@@ -42,83 +42,52 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         => ParseSource(source, fileName, DeclaresMoreControlFlow(source));
 
     public static Program ParseSource(string source, string? fileName, bool moreControlFlow)
-        => new Parser(new Lexer(source, fileName).Tokenize(), fileName, moreControlFlow)
+    {
+        source = Attributes.Expand(source, fileName);
+        var flow = Attributes.DeclaresLeading(source, "MoreControlFlow", moreControlFlow);
+        return new Parser(new Lexer(source, fileName).Tokenize(), fileName, flow)
             .Parse(DeclaresNoLower(source));
+    }
 
     public static Program ParseSourceUnlowered(string source, string? fileName, bool moreControlFlow)
-        => new Parser(new Lexer(source, fileName).Tokenize(), fileName, moreControlFlow).ParseTree();
-
-    private static IEnumerable<string> HeaderLines(string source)
     {
-        foreach (var raw in source.Split('\n'))
-        {
-            var line = raw.Trim();
-            if (line.Length == 0) continue;
-            if (line[0] != '#') yield break;
-            yield return line;
-        }
+        source = Attributes.Expand(source, fileName);
+        var flow = Attributes.DeclaresLeading(source, "MoreControlFlow", moreControlFlow);
+        return new Parser(new Lexer(source, fileName).Tokenize(), fileName, flow).ParseTree();
     }
 
     public static bool DeclaresMoreControlFlow(string source, bool fallback = true)
-    {
-        const string name = "more-control-flow";
-        var on = fallback;
-        foreach (var line in HeaderLines(source))
-        {
-            var body = line[1..].TrimStart();
-            if (!body.StartsWith(name)) continue;
-            var value = body[name.Length..].Trim();
-            if (value == "true") on = true;
-            else if (value == "false") on = false;
-        }
-        return on;
-    }
+        => Attributes.DeclaresLeading(source, "MoreControlFlow", fallback);
+
+    public static bool DeclaresWarn(string source) => Attributes.Declares(source, "Warn", false);
+
+    public static bool DeclaresNoLower(string source) => Attributes.Declares(source, "NoLower", false);
 
     private void TakeDirective()
     {
-        var pair = Peek().Lexeme.Split(' ', 2);
-        var on = pair.Length > 1 && pair[1] == "true";
-        if (pair[0] == "ignore-types") _ignoreTypes = on;
-        else if (pair[0] == "more-control-flow") _moreControlFlow = on;
-        else throw ParseError(Messages.T("parse.parser.unknown_directive", pair[0]));
+        var text = Peek().Lexeme;
+        var eq = text.IndexOf('=');
+        var name = (eq < 0 ? text : text[..eq]).Trim();
+        var value = eq < 0 ? "" : text[(eq + 1)..].Trim();
         _pos++;
-    }
 
-    public static bool DeclaresWarn(string source) => Declares(source, "--warn", valueForm: false);
-
-    public static bool DeclaresNoLower(string source) => Declares(source, "--no-lower", valueForm: true);
-
-    // "--no-lower" 允许 "--no-lower=false" 取值形式，历史实现因此只看行首前缀；
-    // "--warn" 之类只认空格分隔的开关，历史实现要求 "#program" 后接空格。
-    // 两者准入条件不同，故按 valueForm 保留各自口径，不能互相收窄。
-    private static bool IsProgramLine(string line, bool valueForm)
-        => valueForm
-            ? line.StartsWith("#program", StringComparison.Ordinal)
-            : line == "#program" || line.StartsWith("#program ");
-
-    private static bool Declares(string source, string name, bool valueForm)
-    {
-        foreach (var line in HeaderLines(source))
+        switch (name)
         {
-            if (!IsProgramLine(line, valueForm)) continue;
-            var rest = line["#program".Length..];
-
-            if (!valueForm)
-            {
-                foreach (var part in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                    if (part == name || part == name + "=true") return true;
-                continue;
-            }
-
-            var body = rest.Trim();
-            if (body.StartsWith(name + "=", StringComparison.Ordinal))
-                return body[(name.Length + 1)..].Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
-            if (body.StartsWith(name, StringComparison.Ordinal)
-                && (body.Length == name.Length || char.IsWhiteSpace(body[name.Length])))
-                return true;
+            case "Include":
+                return;
+            case "MoreControlFlow":
+            case "IgnoreTypes":
+                if (value is not ("true" or "false"))
+                    throw ParseError(Messages.T("parse.parser.directive_needs_bool", name, value));
+                if (name == "MoreControlFlow") _moreControlFlow = value == "true";
+                else _ignoreTypes = value == "true";
+                return;
+            case "Warn":
+            case "NoLower":
+                return;
+            default:
+                return;
         }
-
-        return false;
     }
 
     public static BlockExpr ParseBlock(string source, string? fileName = null, bool moreControlFlow = true)

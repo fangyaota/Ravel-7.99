@@ -1,0 +1,37 @@
+i := 0
+c := () => { i < 3; }
+r := c.While {
+    print i
+    i += 1;
+}
+print r
+n := 0
+c2 := () => { n < 10; }
+c2.While {
+    n += 1
+    n == 3 { break; } { 0; }
+}
+print n
+s := 0
+j := 0
+c3 := () => { j < 4; }
+c3.While {
+    j += 1
+    j == 2 { continue; } { 0; }
+    s += j;
+}
+print s
+e := () => { false; }
+print (e.While { 0; })
+b := 3 < 5
+try { b.While { 0; }; } (e: Exception) => { print e; }
+
+# --- expected ---
+0
+1
+2
+3
+3
+8
+()
+true/false 要求两个代码块，得到 Void

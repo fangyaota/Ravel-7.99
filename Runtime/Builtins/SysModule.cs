@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 internal static class SysModule
 {
@@ -37,6 +37,7 @@ internal static class SysModule
         DefType(scope, "Object", BuiltinClasses.Object);
 
         DefType(scope, "Ravel", BuiltinClasses.Ravel);
+        DefType(scope, "Tree", BuiltinClasses.Tree);
         DefType(scope, "Function", BuiltinClasses.Function);
         DefType(scope, "Continuation", BuiltinClasses.Continuation);
         DefType(scope, "Void", BuiltinClasses.Void);

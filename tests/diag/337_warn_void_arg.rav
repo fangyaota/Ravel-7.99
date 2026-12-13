@@ -5,13 +5,13 @@
 #
 # **编译期**的一条 —— 开跑之前一次说完,不必等那一行走到(它要是在没走到的分支里,
 # 从前就永远不吭声)。开关两个:命令行 `ravel --warn 脚本.rav`,或者文件头那条
-# `#program --warn`(脚本里写 `System.WarnForgotCall true` 不管用 —— 编译那一趟
+# `#[Warn = true]`(脚本里写 `System.WarnForgotCall true` 不管用 —— 编译那一趟
 # 在它生效之前就过去了;那句管的是**运行期**那条「是不是忘了调用」)。
 #
 # 顶上的 `# warn` 是给**测试运行器**看的标记:警告写的是 stderr,而用例比的是 stdout,
 # 不收进来一条也钉不住(见 GoldenTestRunner)。
 # warn
-#program --warn
+#[Warn = true]
 
 xs := [1 2 3]
 show := (b: bool) => { "拿到 " + string b; }

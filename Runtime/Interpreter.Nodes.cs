@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 public partial class Interpreter
 {
@@ -68,8 +68,42 @@ public partial class Interpreter
             case Assignment a: StepAssign(nf, a.Name, a.Value); break;
 
             case DirectiveStatement: if (nf.Count == 0) Return(nf, VoidVal.Instance); break;
+            case ExpandStatement ex: StepExpand(nf, ex); break;
+            case ExpandExpr ee: StepExpandExpr(nf, ee); break;
 
             default: throw new InvalidOperationException(Messages.T("runtime.eval.unhandled_node_kind", nf.Node.GetType().Name));
+        }
+    }
+
+    private void StepExpandExpr(NodeFrame nf, ExpandExpr ee)
+    {
+        switch (nf.Count)
+        {
+            case 0:
+                PushChild(nf, ee.Target);
+                break;
+            case 1:
+                CallInto(nf, nf.Result(0), Trees.From(ee.Body));
+                break;
+            default:
+                Return(nf, nf.Result(1));
+                break;
+        }
+    }
+
+    private void StepExpand(NodeFrame nf, ExpandStatement ex)
+    {
+        switch (nf.Count)
+        {
+            case 0:
+                PushChild(nf, ex.Target);
+                break;
+            case 1:
+                CallInto(nf, nf.Result(0), Trees.From(ex.Body is ExpressionStatement alone ? alone.Expr : ex.Body));
+                break;
+            default:
+                Return(nf, nf.Result(1));
+                break;
         }
     }
 

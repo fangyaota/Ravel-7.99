@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Text;
 
@@ -64,7 +64,17 @@ internal static class AstPrinter
 
     public static string Block(BlockExpr b) => Fit(BlockInner(b, -1));
 
-    private static string Tail(Statement s) => s is DirectiveStatement ? "" : ";";
+    public static string Source(AstNode node) => node switch
+    {
+        Statement s => Strip(Statement(s, 0)),
+        Expression e => Expr(e, 0),
+        Pattern p => Pattern(p, 0),
+        _ => node.ToString() ?? "",
+    };
+
+    private static string Strip(string s) => s.EndsWith(";", StringComparison.Ordinal) ? s[..^1] : s;
+
+    private static string Tail(Statement s) => s is DirectiveStatement or ExpandStatement ? "" : ";";
 
     private static string BlockInner(BlockExpr b, int indent)
     {
@@ -106,6 +116,8 @@ internal static class AstPrinter
 
         DirectiveStatement dir => dir.Text,
 
+        ExpandStatement ex => "#[Expand = " + Expr(ex.Target, indent) + "]\n" + Pad(Math.Max(indent, 0)) + Statement(ex.Body, Math.Max(indent, 0)),
+
         BindStatement bd => bd.Name + " :< " + Expr(bd.Monad, indent),
         Destructure d => Attrs(d.Attrs) + Pattern(d.Pattern, indent) + (d.Assign ? " = " : " := ") + Expr(d.Value, indent),
         _ => throw Unknown(s),
@@ -113,6 +125,7 @@ internal static class AstPrinter
 
     private static string Expr(Expression e, int indent) => e switch
     {
+        ExpandExpr ee => "#[Expand = " + Expr(ee.Target, indent) + "] " + Expr(ee.Body, indent),
         NumberLiteral n => n.Lexeme,
         StringLiteral s => StringLiteralText(s.Value),
 

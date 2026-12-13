@@ -63,6 +63,7 @@ f.Prepend inj         # 这次调用先跑 inj(拿到调用作用域)
 ```ravel
 cond { A; } { B; }          # 必须两个块
 while (cond) { … }
+cond.While { … }            # 同上，条件写成函数时
 xs.Foreach (x: object) => { … }
 [1 2 3].Chunk 2   # [[1 2] [3]]；另有 Flatten ()/Zip ys/Group f/Frequency ()
 a if c else b               # 挑值，优先级 1
@@ -72,7 +73,7 @@ try { … } (e: Exception) => { … }
 @loop while (true) { break; }
 ```
 
-`return`/`break`/`continue` 由 `#more-control-flow` 控制，默认开；写 `#more-control-flow false` 关掉后它们退回普通名字。
+`return`/`break`/`continue` 由 `#[MoreControlFlow = …]` 控制，默认开；写 `#[MoreControlFlow = false]` 关掉后它们退回普通名字。
 
 ## 14.6 函数与洞
 
@@ -136,7 +137,8 @@ ravel ast -s -o <目录>  # 去糖后的源码
 ```
 
 ```ravel
-#more-control-flow false
-#ignore-types true
-#program --no-lower=true
+#[MoreControlFlow = false]
+#[IgnoreTypes = true]
+#[NoLower = true]
+#[Include = "lib/radix.rav"]
 ```

@@ -1,4 +1,4 @@
-namespace Ravel;
+﻿namespace Ravel;
 
 using System.Linq;
 using Ravel.Runtime;
@@ -90,7 +90,7 @@ public partial class Parser
         var e = ParseClimb(policy, 0);
         if (!policy.Args) return e;
 
-        if (_moreControlFlow && e is IdentifierExpr { Name: "while" })
+        if (_moreControlFlow && e is IdentifierExpr { Name: "while" } or MemberAccess { Member: "While" })
             return ParsePostfixRest(e, policy.WithBlocks);
 
         while (Check(TokenType.LeftBrace))
@@ -227,6 +227,15 @@ public partial class Parser
 
     private Expression ParseCall(Postfix policy)
     {
+        if (Check(TokenType.Directive) && Attributes.TrySplit(Peek().Lexeme, out var aName, out var aValue)
+            && aName == "Expand")
+        {
+            var at = Peek();
+            TakeDirective();
+            var target = DottedName(aValue, at);
+            var body = ParseExpression(policy);
+            return new ExpandExpr(target, body) { Line = at.Line, Column = at.Column };
+        }
 
         if (policy.Args && Check(TokenType.Minus) && BarePatternLambdaAhead(1))
             return ParseBarePatternLambda();

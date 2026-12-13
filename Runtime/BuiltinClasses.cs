@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
@@ -35,6 +35,8 @@ internal static partial class BuiltinClasses
     public static readonly ClassVal Exception;
 
     public static readonly ClassVal Json;
+
+    public static readonly ClassVal Tree;
 
     public static readonly ClassVal DotNetObject;
 
@@ -86,6 +88,7 @@ internal static partial class BuiltinClasses
 
         foreach (var e in ErrorClasses) e.Type = New(e.Name);
         Json = New("Json");
+        Tree = New("Tree");
         DotNetObject = New("DotNetObject");
         DotNetType = New("DotNetType");
 
@@ -121,6 +124,7 @@ internal static partial class BuiltinClasses
 
         foreach (var e in ErrorClasses) Link(e.Type, Exception, Type);
         Link(Json, Object, Type);
+        Link(Tree, Object, Type);
 
         Link(DotNetObject, Object, Type);
         Link(DotNetType, Object, Type);
@@ -191,6 +195,7 @@ internal static partial class BuiltinClasses
         Property.Members = PropertyMembers.Set;
 
         Json.Members = JsonMembers.Set;
+        Tree.Members = MemberSet.Combine(ObjectOperatorMembers.Set, TreeMembers.Set);
         DotNetObject.Members = DotNetObjectMembers.Set;
         DotNetType.Members = DotNetTypeMembers.Set;
 

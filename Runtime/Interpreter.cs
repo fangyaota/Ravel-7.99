@@ -48,7 +48,6 @@ public partial class Interpreter
     private readonly Dictionary<string, ModuleVal> _moduleByPath = [];
     private ModuleVal? _globalModule;
     private readonly Dictionary<string, List<string>> _refsByPath = [];
-    private ModuleVal? _currentModule;
     private readonly HashSet<string> _loaded = [];
     private readonly Stack<string> _loading = new();
     internal readonly HashSet<Scope> UnsafeScopes = [];
@@ -103,12 +102,18 @@ public partial class Interpreter
     {
         SawScopedUse = false;
 
-        if (WarnForgotCall || DeclaresWarnIn(p.Source)) ReportCompileWarnings(p.Statements, p.Source);
+        var restoreWarn = WarnForgotCall;
+        if (!WarnForgotCall && DeclaresWarnIn(p.Source)) WarnForgotCall = true;
+        if (WarnForgotCall) ReportCompileWarnings(p.Statements, p.Source);
 
         var prev = _current;
         _current = this;
         try { return RunStack(p); }
-        finally { _current = prev; }
+        finally
+        {
+            _current = prev;
+            WarnForgotCall = restoreWarn;
+        }
     }
 
     [System.ThreadStatic] private static Interpreter? _current;

@@ -7,9 +7,9 @@
 # 两条边界都在下面钉着:**块的最后一条不收**(`if { x: int; }` 正是靠它当条件)。
 #
 # **编译期**的一条 —— 开跑之前一次说完。开关:命令行 `ravel --warn 脚本.rav`,
-# 或文件头那条 `#program --warn`(`System.WarnForgotCall true` 管的是**运行期**那条)。
+# 或文件头那条 `#[Warn = true]`(`System.WarnForgotCall true` 管的是**运行期**那条)。
 # warn
-#program --warn
+#[Warn = true]
 
 x := 5
 

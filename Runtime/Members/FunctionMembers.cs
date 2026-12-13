@@ -38,6 +38,10 @@ internal static class FunctionMembers
         return VoidVal.Instance;
     }
 
+    [ClassProperty("While")]
+    private static RuntimeValue While(RuntimeValue self)
+        => new ControlFunction(ControlKind.While, 2, RList<RuntimeValue>.Empty.Add(self));
+
     [ClassMethod("Prepend")]
     private static RuntimeValue Prepend(RuntimeValue self, RuntimeValue arg)
     {

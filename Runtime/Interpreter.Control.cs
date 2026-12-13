@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 public partial class Interpreter
 {
@@ -21,6 +21,8 @@ public partial class Interpreter
             case ControlKind.CallReturn: StepCallReturn(cf); break;
             case ControlKind.CtorApply: StepCtorApply(cf); break;
             case ControlKind.Ravel: StepRavel(cf); break;
+            case ControlKind.While: StepWhile(cf); break;
+            case ControlKind.TreeEval: StepTreeEval(cf); break;
 
             default: throw new InvalidOperationException(Messages.T("runtime.eval.unhandled_control_kind", cf.Kind));
         }
@@ -55,6 +57,51 @@ public partial class Interpreter
         }
 
         Return(cf, cf.State);
+    }
+
+    private void StepTreeEval(ControlFrame cf)
+    {
+        var tree = cf.Arg<TreeVal>(0, "Evaluate");
+        if (cf.Count == 0)
+        {
+            _top = RentNode(Trees.ToNode(tree), cf);
+            return;
+        }
+
+        Return(cf, cf.Result(0));
+    }
+
+    private void StepWhile(ControlFrame cf)
+    {
+        var cond = cf.Arg<RuntimeValue>(0, "While");
+        var action = cf.Arg<RuntimeValue>(1, "While");
+
+        var state = cf.State as ListVal;
+        var phase = state == null ? 0 : ((IntVal)state.Elements[0]).Value;
+        var last = state == null ? VoidVal.Instance : state.Elements[1];
+
+        if (phase == 0)
+        {
+            if (cf.Count > 0) last = cf.Last;
+
+            var next = cf with { State = new ListVal([IntVal.Of(1), last]), Results = RList<RuntimeValue>.Empty };
+            _top = next;
+            CallInto(next, cond, VoidVal.Instance);
+            return;
+        }
+
+        if (cf.Last is not BoolVal b)
+            throw new RuntimeException(Messages.T("runtime.call.while_needs_bool", cf.Last.Type), ErrorKind.Type);
+
+        if (!b.Value)
+        {
+            Return(cf, last);
+            return;
+        }
+
+        var again = cf with { State = new ListVal([IntVal.Of(0), last]), Results = RList<RuntimeValue>.Empty };
+        _top = again;
+        CallInto(again, action, VoidVal.Instance);
     }
 
     private void StepCallCC(ControlFrame cf)
