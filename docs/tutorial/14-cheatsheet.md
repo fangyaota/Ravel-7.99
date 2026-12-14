@@ -4,14 +4,13 @@
 
 ```ravel
 x := 1                 # 定义
-x : int = 1            # 带类型的定义(等价写法)
-x : int                # 只声明，值是 default int
+x : int = 1            # 带类型的定义
+x : int                # 类型判定：值为 int 时得 true，不绑定名字
 x = 2                  # 写回已有变量
 x += 1                 # 复合写回：+= -= *= /= %=
 [x y] := [1 2]         # 解构定义
-[a b] = pair           # 解构写回
+[a b] = p              # 解构写回（p 是一个 pair）
 y ::= 1                # 类体里的字段定义
-init := 1              # 构造器的名字是 init
 ```
 
 `:=` 只在当前作用域找重名；外层同名变量不会被覆盖，会新开一个遮蔽的内层变量。
@@ -20,40 +19,46 @@ init := 1              # 构造器的名字是 init
 
 ```ravel
 1  2 ** 10  1.5  2.0     # int / int / real / real
+5n  5f  5i               # bigint / real / int，后缀直接定档
 "abc"  'x'  f"n={1 + 2}" # string / char / 插值字符串
+"""原样
+多行"""                  # 多行原始字符串，反斜杠不转义
 true  false  ()          # bool / bool / void
 [1 2 3]  {1 2}  {"a" -> 1}   # list / set / dict
 1 -> "a"                 # pair
-(1..5)  [1..5)           # Range
+(1..5)                   # Range
 ```
 
-## 14.3 运算符优先级(从松到紧)
+## 14.3 运算符优先级（从紧到松）
 
 | 档 | 运算符 |
 | --- | --- |
-| 1 | `a if c else b`(右结合) |
-| 2 | `\|\|`、`or` |
-| 4 | `\|` |
-| 6 | `&`、`^` |
-| 8 | `&&`、`and` |
-| 10 | `<` `>` `<=` `>=` `==` `!=` `===` `!==` `:` `<:` `:>`(同档可串成链式比较) |
-| 11 | `->`(右结合，造 pair) |
-| 12 | `<<` `>>` `<<<` `>>>` |
-| 14 | `+` `-` |
+| 18 | `**`（右结合） |
+| 17 | 一元 `!` `-` `+` |
 | 16 | `*` `/` `%` |
-| 18 | `**`(右结合) |
+| 14 | `+` `-` |
+| 12 | `<<` `>>` `<<<` `>>>` |
+| 11 | `->`（右结合） |
+| 10 | `<` `>` `<=` `>=` `==` `!=` `===` `!==` `:` `<:` `:>`（同档可串成链式比较） |
+| 8 | `&&`、`and` |
+| 6 | `&`、`^` |
+| 4 | `\|` |
+| 2 | `\|\|`、`or` |
+| 1.5 | `??`（右结合） |
+| 1 | `a if c else b`（右结合） |
+| 0 | `=`、`+=` 等赋值 |
 
-赋值与 `|>`/`<|` 比上表都松；`|>` 左边是表达式、右边是一个成员或运算符。
+`|>` / `<|` 比上表都松：左边是表达式，右边是一个成员或运算符。`??=` 与赋值同档。
 
 ## 14.4 管道与组合
 
 ```ravel
-5 |> + 1              # 6，右边是运算符时用它封左侧
+5 |> + 1              # 6，右边是运算符时封左侧
 [1 2] |> .Count ()    # 2，右边是成员时直接挂
 1 + <| add 2 3        # 封右操作数
 f >> g                # 先 f 后 g
 f << g                # 先 g 后 f
-f.Prepend inj         # 这次调用先跑 inj(拿到调用作用域)
+f.Prepend inj         # 这次调用先跑 inj（拿到调用作用域）
 ```
 
 行首写 `.` 或 `?.` 等价于上一行末尾写了 `|>`。
@@ -62,27 +67,29 @@ f.Prepend inj         # 这次调用先跑 inj(拿到调用作用域)
 
 ```ravel
 cond { A; } { B; }          # 必须两个块
-while (cond) { … }
-cond.While { … }            # 同上，条件写成函数时
+while { i < 3; } { …; }     # 条件块 + 体块
+c.While { …; }              # 条件已是函数时
 xs.Foreach (x: object) => { … }
-[1 2 3].Chunk 2   # [[1 2] [3]]；另有 Flatten ()/Zip ys/Group f/Frequency ()
+[1 2 3].Chunk 2             # [[1 2] [3]]；另有 Flatten () / Zip ys / Group f / Frequency ()
 a if c else b               # 挑值，优先级 1
 do { … }
-with (obj) { … }
+do { x :< [1 2]; [x * 2] }  # :< 从单子里取值（绑定箭头是 :<，不是 <-）
+with obj { … }
 try { … } (e: Exception) => { … }
-@loop while (true) { break; }
+@loop while { true; } { break loop; }
 ```
 
-`return`/`break`/`continue` 由 `#[MoreControlFlow = …]` 控制，默认开；写 `#[MoreControlFlow = false]` 关掉后它们退回普通名字。
+`return` / `break` / `continue` 由 `#[MoreControlFlow = …]` 控制，默认开；写 `#[MoreControlFlow = false]` 关掉后它们退回普通名字。
 
 ## 14.6 函数与洞
 
 ```ravel
 f := (x: int) => { x * 2; }
 g := (a b) => { a + b; }        # 参数用空格分隔
-h := _ + 1                      # 洞：h(1) 得 2
-k := _ + _                      # 两参：k(1 2) 得 3
+h := _ + 1                       # 洞：h 1 得 2
+k := _ + _                       # 两参：k 1 2 得 3
 p := (x) => { x; } | (x: int) => { x + 1; }   # 兜底
+t := ~(1 + 2)                   # 包成块，t () 得 3
 ```
 
 紧贴的圆括号就是实参：`f(1)` 是调用，`f (1)` 是并列实参。
@@ -98,7 +105,7 @@ p := (x) => { x; } | (x: int) => { x + 1; }   # 兜底
 [x * 2 for x in [1 2 3]]        # [2 4 6]
 {x for x in [1 1 2]}            # {1 2}
 {k -> v for [k v] in [["a" 1]]} # {a: 1}
-x for x in [1 2]                # Generator(惰性)
+x for x in [1 2]                # Generator（惰性）
 s[]   s{}   s{->}               # 转 list / set / dict，紧贴写
 ```
 
@@ -108,32 +115,39 @@ Json：`Json.FromString s` 解析文本、`Json v` 包裹普通值、`string j` 
 
 ## 14.8 类与接口
 
-```bash
-Point ::= class { x := 0; y := 0 }
-Vec ::= class { + := (o) => { Vec (self.x + o.x) } }
-impl (IEnumerable Point {;})
+```ravel
+Point ::= class {
+    x := 0
+    y := 0
+    init = (a: int b: int) => { x = a; y = b; this; }
+}
+Vec ::= class {
+    init = (a: int b: int) => { x = a; y = b; this; }
+    + := (o) => { Vec (this.x + o.x) (this.y + o.y); }
+}
+impl (I C { … })    # 接口 I 接到类 C 上，实现块里 instance 指实例
 ```
 
-`:`、`===`、`!==`、`->` 四个运算符钉住，类里 `:=` 遮不掉它们；其余运算符可以自定义。
+`:`、`===`、`!==`、`->` 四个运算符由语言钉住，类里 `:=` 遮不掉它们；其余运算符可以自定义。
 
 ## 14.9 易错点
 
 1. 单块 `cond { A; }` 静默不执行，值是待调函数。挑一支跑必须给两个块。
 2. `f () > 1` 读成 `f (() > 1)`。拿调用结果参与运算要写 `(f ()) > 1`。
-3. 单行块要 `;`：`x > 0 { print 1; }` 才是块，`{ print 1 }` 是 Set。
+3. 单行块要 `;`：`x > 0 { print 1; }` 才是块，`{ print 1 }` 是集合。
 4. 列表字面量里空格断调用：`[a b]` 是两个元素，`[a (f x)]` 才是一个调用结果。
-5. `5 |> .ToList ()` 之后还是 `Generator` 时要显式 `ToList ()`；list 源才是急的。
-6. `print (2 ** 100)` 先按 int 算，溢出后不会自动升 bigint。
-7. 字典当序列枚举的是 `[键 值]`，`Min ()`/`Join` 这类成员看到的是两格项，按值算要先 `.Values ()`。
+5. 裸推导式 `x for x in xs` 交回 `Generator`，要显式 `.ToList ()` 才成 list。
+6. `2 ** 100` 按 int 算，溢出报错，不会自动升 `bigint`；大数先写 `5n ** 100` 或转 `bigint`。
+7. 字典当序列枚举的是 `[键 值]`，`Min ()` / `Join` 这类成员看到的是两格项，按值算要先 `.Values ()`。
 
 ## 14.10 命令行与指令
 
 ```text
 ravel <脚本>            # 跑脚本
-ravel                   # 交互式(REPL)
-ravel test class        # 跑用例组，--pick= 必填
+ravel                   # 交互式（REPL）
+ravel test <词>         # 跑名字带这个词的用例，一次最多 20 个
 ravel strip lib         # 去注释
-ravel ast -s -o <目录>  # 去糖后的源码
+ravel ast -s -o <目录>   # 去糖后的源码
 ```
 
 ```ravel

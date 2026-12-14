@@ -34,4 +34,4 @@ try { b.While { 0; }; } (e: Exception) => { print e; }
 3
 8
 ()
-true/false 要求两个代码块，得到 Void
+true/false 要求两个代码块，实际为 Void

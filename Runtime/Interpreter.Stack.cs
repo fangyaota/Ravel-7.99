@@ -77,6 +77,7 @@ public partial class Interpreter
                 case NodeFrame nf: StepNode(nf); break;
                 case BlockExecFrame bf: StepBlockExec(bf); break;
                 case ControlFrame cf: StepControl(cf); break;
+                case WhileFrame wf: StepWhileFrame(wf); break;
             }
         }
         catch (RuntimeException ex)
@@ -263,7 +264,6 @@ public partial class Interpreter
 
     private void Recycle(NodeFrame nf)
     {
-        if (nf.Captured) return;
         nf.Parent = null;
         _nodePool.Push(nf);
     }
@@ -272,6 +272,27 @@ public partial class Interpreter
         => _nodePool.Count > 0 ? _nodePool.Pop().Rent(node, parent) : new NodeFrame(node) { Parent = parent, Scope = parent.Scope };
 
     private void PushChild(Frame parent, AstNode child) => _top = RentNode(child, parent);
+
+    private static Frame Clone(Frame f)
+    {
+        var chain = new List<Frame>();
+        for (var node = f; node != null; node = node.Parent) chain.Add(node);
+
+        Frame? parent = null;
+        for (var i = chain.Count - 1; i >= 0; i--)
+        {
+            parent = chain[i] switch
+            {
+                NodeFrame nf => nf with { Parent = parent },
+                BlockExecFrame bf => bf with { Parent = parent },
+                ControlFrame cf => cf with { Parent = parent },
+                WhileFrame wf => wf with { Parent = parent },
+                var other => throw new InvalidOperationException("未知的帧类型：" + other.GetType().Name),
+            };
+        }
+
+        return parent!;
+    }
 
     private void StepBlockExec(BlockExecFrame bf)
     {

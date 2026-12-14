@@ -199,7 +199,7 @@ print ([x for (x: int) in [1 2]])
 # 8
 # [2 3 4]
 # 7
-# 1: lambda 体 要求一个代码块，是否忘了';'？
+# 1: lambda 体 要求一个代码块，是否忘了 ';'？
 # 3
 # 9
 # 3
@@ -212,7 +212,7 @@ print ([x for (x: int) in [1 2]])
 # 7
 # <function (_: object) => { 7; }>
 # 7
-# 2: 未加括号的 lambda 形参不允许带类型注解
+# 2: 未加括号的 lambda 形参不允许携带类型注解
 # 7
 # 42
 # 1: 报错了
@@ -237,7 +237,7 @@ print ([x for (x: int) in [1 2]])
 # <block>
 # <block>
 # <function print (v: object) => { System.WriteLine (v.ToString ()); self; }>
-# 1 落在块外面: 参数 'n' 需要 Integer，得到 Void
+# 1 落在块外面: 参数 'n' 要求 Integer，实际为 Void
 # -5
 # -1
 # <function (x: object) => { x; }>

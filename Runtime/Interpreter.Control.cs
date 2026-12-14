@@ -73,35 +73,45 @@ public partial class Interpreter
 
     private void StepWhile(ControlFrame cf)
     {
-        var cond = cf.Arg<RuntimeValue>(0, "While");
-        var action = cf.Arg<RuntimeValue>(1, "While");
-
-        var state = cf.State as ListVal;
-        var phase = state == null ? 0 : ((IntVal)state.Elements[0]).Value;
-        var last = state == null ? VoidVal.Instance : state.Elements[1];
-
-        if (phase == 0)
+        var wf = new WhileFrame
         {
-            if (cf.Count > 0) last = cf.Last;
+            Parent = cf.Parent,
+            Scope = cf.Scope,
+            CallSite = cf.CallSite,
+            Cond = cf.Arg<RuntimeValue>(0, "While"),
+            Action = cf.Arg<RuntimeValue>(1, "While"),
+        };
+        _top = wf;
+        StepWhileFrame(wf);
+    }
 
-            var next = cf with { State = new ListVal([IntVal.Of(1), last]), Results = RList<RuntimeValue>.Empty };
-            _top = next;
-            CallInto(next, cond, VoidVal.Instance);
+    private void StepWhileFrame(WhileFrame wf)
+    {
+        if (wf.Phase == 0)
+        {
+            if (wf.Last is not BoolVal b)
+                throw new RuntimeException(Messages.T("runtime.call.while_needs_bool", wf.Last.Type), ErrorKind.Type);
+
+            if (!b.Value)
+            {
+                Return(wf, wf.LastVal);
+                return;
+            }
+
+            wf.Phase = 1;
+            wf.Results = RList<RuntimeValue>.Empty;
+            CallInto(wf, wf.Action, VoidVal.Instance);
             return;
         }
 
-        if (cf.Last is not BoolVal b)
-            throw new RuntimeException(Messages.T("runtime.call.while_needs_bool", cf.Last.Type), ErrorKind.Type);
-
-        if (!b.Value)
+        if (wf.Phase == 1)
         {
-            Return(cf, last);
-            return;
+            wf.LastVal = wf.Last;
+            wf.Results = RList<RuntimeValue>.Empty;
         }
 
-        var again = cf with { State = new ListVal([IntVal.Of(0), last]), Results = RList<RuntimeValue>.Empty };
-        _top = again;
-        CallInto(again, action, VoidVal.Instance);
+        wf.Phase = 0;
+        CallInto(wf, wf.Cond, VoidVal.Instance);
     }
 
     private void StepCallCC(ControlFrame cf)
@@ -109,9 +119,8 @@ public partial class Interpreter
         if (cf.Count == 0)
         {
 
-            for (var f = (Frame?)cf; f != null; f = f.Parent) f.Captured = true;
             CallInto(cf, cf.Arg<RuntimeValue>(0, "callcc"),
-                     new ContinuationVal(cf) { Loading = SnapshotLoading() });
+                     new ContinuationVal(Clone(cf)) { Loading = SnapshotLoading() });
             return;
         }
 

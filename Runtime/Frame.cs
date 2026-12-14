@@ -11,11 +11,8 @@ public abstract record Frame
     public RuntimeValue Result(int i) => Results.At(i);
     public RuntimeValue Last => Results.Last;
 
-    internal bool Captured;
-
     public Frame WithResult(RuntimeValue v)
     {
-        if (Captured) return this with { Results = Results.Add(v) };
         Results = Results.Add(v);
         return this;
     }
@@ -34,7 +31,6 @@ public record NodeFrame : Frame
         Scope = parent.Scope;
         Results = RList<RuntimeValue>.Empty;
         CallSite = null;
-        Captured = false;
         return this;
     }
 }
@@ -45,11 +41,18 @@ public record BlockExecFrame(BlockExpr Block) : Frame
 
     internal BlockExecFrame Advance()
     {
-        if (Captured) return this with { Index = Index + 1 };
         Index++;
         return this;
     }
 
+}
+
+internal sealed record WhileFrame : Frame
+{
+    public RuntimeValue Cond = null!;
+    public RuntimeValue Action = null!;
+    public RuntimeValue LastVal = VoidVal.Instance;
+    public int Phase = 2;
 }
 
 public record ControlFrame(ControlKind Kind, RList<RuntimeValue> Args, RuntimeValue State) : Frame
