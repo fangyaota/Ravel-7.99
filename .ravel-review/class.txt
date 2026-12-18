@@ -1,0 +1,31 @@
+class/138_property.rav              FAIL
+       expected: 99\n7\n7\n7\n1: 报错了\n2: 报错了\n3: 报错了\n4: 报错了\n5: 报错了\n()\n1\n()\n1\n7\n9\n6: 参数 'q' 需要 Integer，得到 String\nanything\n42\n5\n换之前 旧 1 新 0\n500\n700\n换之后 旧 1 新 1\n8: 'plain' 并非 by 属性\n9: 未定义的变量 'nope'\n<property>\n取完 getter 被调了 0 次\n9\ntrue\n9\n至此 getter 被调了 2 次\n10: '_v' 并非 by 属性\n11: 'plain' 并非 by 属性\n1
+       got:      99\n7\n7\n7\n1: 报错了\n2: 报错了\n3: 报错了\n4: 报错了\n5: 报错了\n()\n1\n()\n1\n7\n9\n6: 参数 'q' 要求 Integer，实际为 String\nanything\n42\n5\n换之前 旧 1 新 0\n500\n700\n换之后 旧 1 新 1\n8: 'plain' 并非 by 属性\n9: 未定义的变量 'nope'\n<property>\n取完 getter 被调了 0 次\n9\ntrue\n9\n至此 getter 被调了 2 次\n10: '_v' 并非 by 属性\n11: 'plain' 并非 by 属性\n1
+class/139_property_init.rav         FAIL
+       expected: 1\n1000\n旧 0 新 1\n12: '_q' 并非 by 属性\n13: 对象没有字段 'nope'\n42\n<property>\n43\n1\n14: 无法给只读变量 'r' 赋值\n15: 无法给只读变量 'r' 赋值\n16: 无法给只读变量 'r' 赋值\n17: 无法给只读变量 'd' 赋值\n1\n18: 访问控制符仅允许出现在定义处\nC { this = C {...}, x = 1 }\n1\nC { this = C {...}, x = 1 }\nC\nB { this = B {...}, x = 1, y = 2 }\n1\n2\nD.init\n3\n{"a":1}\n1: 报错了\n2: 报错了\nObject { this = Object {...} }\n3: 报错了\n4: 报错了\n()\n1\n()\n()\n()\n100\n装了 setter: 5\n42\n()\nsomeone\n100\n100\n本层的 Any\n后面换的
+       got:      1\n1000\n旧 0 新 1\n12: '_q' 并非 by 属性\n13: 对象上不存在字段 'nope'\n42\n<property>\n43\n1\n14: 无法为只读变量 'r' 赋值\n15: 无法为只读变量 'r' 赋值\n16: 无法为只读变量 'r' 赋值\n17: 无法为只读变量 'd' 赋值\n1\n18: 访问控制符仅允许出现在定义处\nC { this = C {...}, x = 1 }\n1\nC { this = C {...}, x = 1 }\nC\nB { this = B {...}, x = 1, y = 2 }\n1\n2\nD.init\n3\n{"a":1}\n1: 报错了\n2: 报错了\nObject { this = Object {...} }\n3: 报错了\n4: 报错了\n()\n1\n()\n()\n()\n100\n装了 setter: 5\n42\n()\nsomeone\n100\n100\n本层的 Any\n后面换的
+class/148_member_define.rav         OK
+class/195_member_lookup.rav         OK
+class/196_member_scope.rav          OK
+class/213_interface.rav             OK
+class/217_ienumerable.rav           FAIL
+       expected: BaseInterface\ntrue\nObject\ntrue\nInterface\ntrue\ntrue\ntrue\ntrue\n4\n5\nfalse\ntrue\nlist 1\nlist 2\nlist 3\ndict 7\ndict 8\n1-10\n1-20\n2-10\n2-20\n6\n9\n3\ntrue\n24\nmine 7\nmine 8\nmine 9\n1: 类型 'Integer' 未包含方法 'Foreach'\n2: 参数 'c' 需要 String，得到 Char\ntrue\ntrue\ntrue\ntrue\ntrue\nfalse\nfalse\nfalse\ntrue\n25\n6.25\n27\n180\n3.141592653589793\n1: 报错了\n2: 报错了\n-1\n1\n0\n-1\n0\n1\n-1\ntrue\ntrue\nfalse\n-1\n[1 2 3]\n[]\n[7]\n[1 1 2 3 3]\n[a bb ccc]\n[a bb ccc]\n9\n2\nccc\na\n[a b c]\n[a b c]\nc\na\nc\n[z x y]\n1: 报错了\n2: 报错了\n3: 报错了\nend
+       got:      BaseInterface\ntrue\nObject\ntrue\nInterface\ntrue\ntrue\ntrue\ntrue\n4\n5\nfalse\ntrue\nlist 1\nlist 2\nlist 3\ndict 7\ndict 8\n1-10\n1-20\n2-10\n2-20\n6\n9\n3\ntrue\n24\nmine 7\nmine 8\nmine 9\n1: 类型 'Integer' 不存在方法 'Foreach'\n2: 参数 'c' 要求 String，实际为 Char\ntrue\ntrue\ntrue\ntrue\ntrue\nfalse\nfalse\nfalse\ntrue\n25\n6.25\n27\n180\n3.141592653589793\n1: 报错了\n2: 报错了\n-1\n1\n0\n-1\n0\n1\n-1\ntrue\ntrue\nfalse\n-1\n[1 2 3]\n[]\n[7]\n[1 1 2 3 3]\n[a bb ccc]\n[a bb ccc]\n9\n2\nccc\na\n[a b c]\n[a b c]\nc\na\nc\n[z x y]\n1: 报错了\n2: 报错了\n3: 报错了\nend
+class/218_interface_requires.rav    OK
+class/222_interface_access.rav      OK
+class/235_ikey.rav                  OK
+class/290_enum.rav                  OK
+class/349_singleton_scope.rav       OK
+class/350_singleton_scope_mod.rav   OK
+class/357_copy_custom.rav           OK
+class/53_class.rav                  OK
+class/58_readonly.rav               [outdated] 'old' is deprecated
+[outdated] 'd' is deprecated
+OK
+class/64_operator_class.rav         OK
+class/66_pair.rav                   FAIL
+       expected: 1 -> a\n1\na\n1\na\n2\n[1 a]\ntrue\ntrue\ntrue\ntrue\nfalse\ntrue\n7\ntrue\n1\ntrue\n{a: 1 b: 2}\ntrue\nfalse\n1 -> 2\n1\n1 -> 2 -> 3\n(1 -> 2) -> 3\n[1 -> 1]\n{1 -> 1}\n1 -> 1\ntrue\ntrue\ntrue\ntrue -> 1\n3 -> 3\n'->' 为继承得到的成员，不允许遮蔽\n1\na\n1\na\n1: 报错了
+       got:      1 -> a\n1\na\n1\na\n2\n[1 a]\ntrue\ntrue\ntrue\ntrue\nfalse\ntrue\n7\ntrue\n1\ntrue\n{a: 1 b: 2}\ntrue\nfalse\n1 -> 2\n1\n1 -> 2 -> 3\n(1 -> 2) -> 3\n[1 -> 1]\n{1 -> 1}\n1 -> 1\ntrue\ntrue\ntrue\ntrue -> 1\n3 -> 3\n不允许以继承得到的成员方式遮蔽 '->'\n1\na\n1\na\n1: 报错了
+lib/257_dataclass.rav               OK
+
+  通过 15，失败 4，待办 0 

@@ -1,68 +1,71 @@
-readonly IMonad ::= interface {
-    internal Map := (f: function) => {
-        Generator (y: function) => {
-            instance.Foreach (x: object) => { y (f x); }
-        }
-    }
-    internal Bind := (f: function) => {
-        Generator (y: function) => {
-            instance.Foreach (x: object) => {
-                (f x).Foreach (v: object) => { y v; }
+#[Library = "Monad"]
+Ravel "Monad" {
+    readonly IMonad ::= interface {
+        internal Map := (f: function) => {
+            Generator (y: function) => {
+                instance.Foreach (x: object) => { y (f x); }
             }
         }
+        internal Bind := (f: function) => {
+            Generator (y: function) => {
+                instance.Foreach (x: object) => {
+                    (f x).Foreach (v: object) => { y v; }
+                }
+            }
+        }
+
+        internal SelfOr := (fallback: function) => { instance; }
     }
 
-    internal SelfOr := (fallback: function) => { instance; }
+    readonly Option ::= class {
+        Has: bool = false
+        Inner: object = ()
+
+        IsSome := () => { Has; }
+        IsNone := () => { !Has; }
+
+        by Value := property () => {
+            Has { Inner; } { throw (ValueError "Option.Value: 这个 Option 里没有值（用 IsSome 先问，或改用 ValueOr）"); }
+        } (v) => {
+            throw (ValueError "Option.Value是只读的");
+        }
+
+        ValueOr := (d: object) => { Has { Inner; } { d; } }
+
+        OrElse := (other: Option) => { Has { this; } { other; } }
+
+        SelfOr := (fallback: function) => { Has { this; } { fallback (); } }
+
+        Map := (f: function) => { Has { Some (f Inner); } { this; } }
+
+        Bind := (f: function) => { Has { f Inner; } { this; } }
+
+        Where := (p: function) => { Has && p Inner { this; } { None; } }
+
+        Exists := (p: function) => { Has && p Inner; }
+
+        Count := () => { Has { 1; } { 0; } }
+        At := (k: int) => {
+            (Has && (k == 0)) { Inner; } { throw (IndexError ("At: 元素不够（一共 " + (string (Count ())) + " 个）")); }
+        }
+
+        ToString := () => { Has { ("Some(" + (string Inner) + ")"); } { "None"; } }
+
+        init = (has: bool v: object) => {
+            Has = has
+            Inner = v
+            this
+        }
+    }
+
+    readonly Some := (v: object) => { Option true v; }
+    readonly None := Option false ()
+
+    impl (IMonad Option {;})
+
+    impl (IMonad void {
+        Map = (f: function) => { instance; }
+        Bind = (f: function) => { instance; }
+        SelfOr = (fallback: function) => { fallback (); }
+    })
 }
-
-readonly Option ::= class {
-    Has: bool = false
-    Inner: object = ()
-
-    IsSome := () => { Has; }
-    IsNone := () => { !Has; }
-
-    by Value := property () => {
-        Has { Inner; } { throw (ValueError "Option.Value: 这个 Option 里没有值（用 IsSome 先问，或改用 ValueOr）"); }
-    } (v) => {
-        throw (ValueError "Option.Value是只读的");
-    }
-
-    ValueOr := (d: object) => { Has { Inner; } { d; } }
-
-    OrElse := (other: Option) => { Has { this; } { other; } }
-
-    SelfOr := (fallback: function) => { Has { this; } { fallback (); } }
-
-    Map := (f: function) => { Has { Some (f Inner); } { this; } }
-
-    Bind := (f: function) => { Has { f Inner; } { this; } }
-
-    Where := (p: function) => { Has && p Inner { this; } { None; } }
-
-    Exists := (p: function) => { Has && p Inner; }
-
-    Count := () => { Has { 1; } { 0; } }
-    At := (k: int) => {
-        (Has && (k == 0)) { Inner; } { throw (IndexError ("At: 元素不够（一共 " + (string (Count ())) + " 个）")); }
-    }
-    
-    ToString := () => { Has { ("Some(" + (string Inner) + ")"); } { "None"; } }
-
-    init = (has: bool v: object) => {
-        Has = has
-        Inner = v
-        this
-    }
-}
-
-readonly Some := (v: object) => { Option true v; }
-readonly None := Option false ()
-
-impl (IMonad Option {;})
-
-impl (IMonad void {
-    Map = (f: function) => { instance; }
-    Bind = (f: function) => { instance; }
-    SelfOr = (fallback: function) => { fallback (); }
-})

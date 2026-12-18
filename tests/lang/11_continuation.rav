@@ -103,7 +103,7 @@ try {
 } (e: Exception) => { print (e.Message.Contains "找不到 .NET 类型"); }
 try {
     Reflect.Call "abc" "NoSuchMember" []
-} (e: Exception) => { print (e.Message.Contains "没有这个名字"); }
+} (e: Exception) => { print (e.Message.Contains "不存在该名称"); }
 
 try {
     Reflect.Call (Reflect.Type "System.Console") "WriteLine" [(x: int) => { x; }]
@@ -135,7 +135,7 @@ print ('+' == '+')
 
 # --- expected ---
 # Continuation
-# <续延 default>
+# <默认续延>
 # 先给个值
 # Continuation
 # <continuation>
@@ -148,7 +148,7 @@ print ('+' == '+')
 # true
 # Continuation
 # Continuation
-# <续延 default>
+# <默认续延>
 # Continuation
 # true
 # true
@@ -164,7 +164,7 @@ print ('+' == '+')
 # true
 # 4: 报错了
 # [1 2]
-# <续延 default>
+# <默认续延>
 # true
 # end
 # Console

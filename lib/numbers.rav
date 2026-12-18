@@ -1,9 +1,12 @@
-readonly INumber ::= interface {
-    ()
-}
+#[Library = "Numbers"]
+Ravel "Numbers" {
+    readonly INumber ::= interface {
+        ()
+    }
 
-impl (INumber int {;})
-impl (INumber real {;})
-impl (INumber bigint {;})
-impl (INumber fraction {;})
-impl (INumber bigfraction {;})
+    impl (INumber int {;})
+    impl (INumber real {;})
+    impl (INumber bigint {;})
+    impl (INumber fraction {;})
+    impl (INumber bigfraction {;})
+}

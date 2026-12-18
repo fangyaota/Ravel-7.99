@@ -1,7 +1,10 @@
+#[Library = "Bits"]
+using "iterator.rav"
+export Iterator
 Ravel "Bits" {
 
     readonly private BitIndex := (what: string i: int) => {
-        assert ((i >= 0) && (i < 32)) (what + ": 位下标要在 0..31 里，得到 " + (string i))
+        ((i >= 0) && (i < 32)) { (); } { throw (AssertionError (what + ": 位下标要在 0..31 里，得到 " + (string i))); }
         i
     }
 
@@ -89,7 +92,7 @@ Ravel "Bits" {
 
     readonly Signed := (v: object) => {
         b := bigint v
-        assert ((b >= 0) && (b < 4294967296n)) ("Bits.Signed: 要在 0..4294967295 里，得到 " + (string b))
+        ((b >= 0) && (b < 4294967296n)) { (); } { throw (AssertionError ("Bits.Signed: 要在 0..4294967295 里，得到 " + (string b))); }
         (b >= 2147483648n) { int (b - 4294967296n); } { int b; }
     }
 

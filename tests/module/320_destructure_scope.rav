@@ -9,7 +9,7 @@
 # (谓词合成的 `_or{n}` 之类)还是每次解析从 0 数 —— 那些进输出,得可复现。
 #
 # 用户自己重名照旧当场报(名字是**用户写的那个**)。
-ReferencesPath = ["tests/module/"]
+System.ReferencesPath = ["tests/module/"]
 
 using "320_destructure_lib.rav"
 

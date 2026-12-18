@@ -43,10 +43,18 @@ internal static class FrozenCompare
     internal static bool SameSet(HashSet<RuntimeValue> a, HashSet<RuntimeValue> b, int depth)
     {
         if (a.Count != b.Count) return false;
+        var buckets = new Dictionary<int, List<RuntimeValue>>(b.Count);
+        foreach (var other in b)
+        {
+            var h = Hash(other, depth);
+            if (!buckets.TryGetValue(h, out var list)) buckets[h] = list = [];
+            list.Add(other);
+        }
         foreach (var item in a)
         {
+            if (!buckets.TryGetValue(Hash(item, depth), out var list)) return false;
             var hit = false;
-            foreach (var other in b)
+            foreach (var other in list)
             {
                 if (!Same(item, other, depth)) continue;
                 hit = true;
@@ -69,10 +77,18 @@ internal static class FrozenCompare
                                   Dictionary<RuntimeValue, RuntimeValue> b, int depth)
     {
         if (a.Count != b.Count) return false;
+        var buckets = new Dictionary<int, List<KeyValuePair<RuntimeValue, RuntimeValue>>>(b.Count);
+        foreach (var other in b)
+        {
+            var h = Hash(other.Key, depth);
+            if (!buckets.TryGetValue(h, out var list)) buckets[h] = list = [];
+            list.Add(other);
+        }
         foreach (var kv in a)
         {
+            if (!buckets.TryGetValue(Hash(kv.Key, depth), out var list)) return false;
             var found = false;
-            foreach (var other in b)
+            foreach (var other in list)
             {
                 if (!Same(kv.Key, other.Key, depth)) continue;
                 found = true;

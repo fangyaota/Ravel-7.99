@@ -126,7 +126,7 @@ true
 
 ## 9.5 预置库
 
-`lib/predefined.rav` 自动引入一批常用库，不用手动 `using`：
+`lib/prelude.rav` 自动引入一批常用库，不用手动 `using`：
 
 **实例**
 
@@ -144,7 +144,7 @@ print ([1 2 3].Reverse ())
 
 **注意**
 
-- 预置只覆盖 `lib/predefined.rav` 列出的文件，其余库需要显式 `using`（清单见第 13 章）。
+- 预置只覆盖 `lib/prelude.rav` 列出的文件，其余库需要显式 `using`（清单见第 13 章）。
 
 ## 9.6 把代码当值：`Tree` 与 `Expand`
 
@@ -189,3 +189,55 @@ print (#[Expand = Macros.Flip] 10 - 3)
 **说明**
 
 - 块也能交给宏：`#[Expand = 函数] { … }` 得到的是一棵 `BlockExpr`。
+
+## 9.7 库标记、自动导入与 `export`
+
+文件开头写 `#[Library = "库名"]`，这个文件就算一册库。`System.ReferencesPath` 与默认搜索目录下所有带这个标记的 `.rav` 文件会在名字查不到时被扫描：库名、模块名或库里导出的名字对得上，就加载那个库再查一次。
+
+**实例**
+
+```ravel
+print (Math.Sqrt 9)
+```
+
+```text
+3
+```
+
+`#[AutoImport = false]` 关掉当前作用域里的自动导入，到该作用域结束为止：
+
+**实例**
+
+```ravel
+off := () => {
+    #[AutoImport = false]
+    try { eval "print (Radix.Hex 255)"; } (e: Exception) => { print e.Message; }
+}
+off ()
+print (Radix.Hex 255)
+```
+
+```text
+未定义的变量 'Radix'
+ff
+```
+
+`export 模块` 把模块里的名字放进当前作用域，原来的 `模块.名字` 照旧可用：
+
+**实例**
+
+```ravel
+export Math
+print (Sqrt 9)
+print (Math.Sqrt 9)
+```
+
+```text
+3
+3
+```
+
+**说明**
+
+- `#[Library = "库名"]` 必须写在开头（注释之后、第一行代码之前）；`Ravel "模块名"` 尽量与它一致 —— 扫描按属性名认，运行时按模块名认。
+- 扫描结果按 `System.ReferencesPath` 缓存，它一变就重扫。

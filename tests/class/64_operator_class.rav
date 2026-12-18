@@ -221,7 +221,7 @@ try { print ({1 -> "a"} + [1]); } (e: Exception) => { print ("2: " + "报错了"
 # false
 # true
 # false
-# '===' 为继承得到的成员，不允许遮蔽
+# 不允许以继承得到的成员方式遮蔽 '==='
 # false
 # false
 # [1 2 3]

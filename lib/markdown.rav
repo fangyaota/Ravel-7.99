@@ -1,4 +1,8 @@
+#[Library = "Markdown"]
 using "html.rav"
+export Html
+using "iterator.rav"
+export Iterator
 
 Ravel "Markdown" {
 
@@ -94,27 +98,27 @@ Ravel "Markdown" {
     readonly private Cells := (line: string) => {
         t := line.Trim ()
         out := []
-        cur := ""
+        cur := []
         i := 0
         n := t.Length ()
         while { i < n; } {
             c := Mid t i (i + 1)
             (c == "\\") && ((i + 1) < n) {
 
-                cur += (Mid t (i + 1) (i + 2))
+                cur.Add (Mid t (i + 1) (i + 2))
                 i += 2
             } {
                 c == "|" {
-                    out.Add (cur.Trim ())
-                    cur = ""
+                    out.Add ((cur.Join "").Trim ())
+                    cur = []
                     i += 1
                 } {
-                    cur += c
+                    cur.Add c
                     i += 1
                 }
             }
         }
-        out.Add (cur.Trim ())
+        out.Add ((cur.Join "").Trim ())
 
         ((out.Count ()) > 0) && ((out.At 0) == "") { out.Remove 0; } { 0; }
         ((out.Count ()) > 0) && ((out.At ((out.Count ()) - 1)) == "") { out.Remove ((out.Count ()) - 1); } { 0; }

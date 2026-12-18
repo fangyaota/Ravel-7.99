@@ -1,6 +1,9 @@
+#[Library = "Terminal"]
 using "native.rav"
 using "enum.rav"
+export Enum
 using "io.rav"
+export Io
 
 Ravel "Terminal" {
 

@@ -14,5 +14,5 @@ try { f.Add (pair "z" 1); } (e: Exception) => { print e.Message; }
 # 9
 # [a b]
 # true
-# dict.Add 需要 pair 类型的实参，得到 Integer
+# dict.Add 要求 pair 类型的实参，实际为 Integer
 # dict.Add：容器已固化

@@ -1,3 +1,9 @@
+#[Library = "Tasks"]
+using "monad.rav"
+export Monad
+using "iterator.rav"
+export Iterator
+
 Ravel "Tasks" {
 
     readonly ITask ::= interface {

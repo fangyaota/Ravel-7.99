@@ -16,16 +16,6 @@ internal static class SysCore
             : throw new RuntimeException(Messages.T("runtime.builtin.property_requires_setter"), ErrorKind.Argument));
     }
 
-    [Sys("Assert")]
-    public static RuntimeValue Assert(RuntimeValue cond, RuntimeValue msg)
-    {
-        if (cond is not BoolVal b)
-            throw new RuntimeException(Messages.T("runtime.builtin.assert_requires_bool", cond.Type), ErrorKind.Argument);
-        if (!b.Value)
-            throw new RuntimeException(msg is StringVal s ? s.Value : Messages.T("runtime.builtin.assertion_failed", Show(cond)), ErrorKind.Assert);
-        return VoidVal.Instance;
-    }
-
     [Sys("GetExceptionText")]
     public static RuntimeValue GetExceptionText(RuntimeValue key, RuntimeValue args)
     {

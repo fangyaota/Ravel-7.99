@@ -326,6 +326,7 @@ print (xs[2..])
 **实例**
 
 ```ravel
+using "iterator.rav"
 xs := [1 2 2 3]
 print (xs[])
 print (xs{})
@@ -350,6 +351,7 @@ print (ps{->})
 **实例**
 
 ```ravel
+using "monad.rav"
 name: object = ()
 print (name ?? "匿名")
 print (name ??= "填上")

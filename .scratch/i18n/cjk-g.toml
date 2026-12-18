@@ -48,7 +48,7 @@ unhandled_control_kind = "未处理的 ControlKind: {0}"
 by_value_not_property = "'{0}' 标了 by，但它的值不是 property（{1} 上没有 {2}）"
 
 [runtime.module]
-predefined_not_found = "找不到 lib/predefined.rav（别名与控制流都在那里）。搜过:{0}"
+prelude_not_found = "找不到 lib/prelude.rav（别名与控制流都在那里）。搜过:{0}"
 
 [runtime.value]
 module_label = "模块 '{0}'"

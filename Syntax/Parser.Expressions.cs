@@ -227,14 +227,15 @@ public partial class Parser
 
     private Expression ParseCall(Postfix policy)
     {
-        if (Check(TokenType.Directive) && Attributes.TrySplit(Peek().Lexeme, out var aName, out var aValue)
-            && aName == "Expand")
+        if (Check(TokenType.AttributeOpen))
         {
             var at = Peek();
-            TakeDirective();
-            var target = DottedName(aValue, at);
+            var (aName, aValue) = ParseAttribute();
+            ApplyAttributeFlags(aName, aValue, at);
+            if (aName != "Expand" || aValue is null)
+                throw FailAt("parse.parser.expected_expression", at, Describe(at));
             var body = ParseExpression(policy);
-            return new ExpandExpr(target, body) { Line = at.Line, Column = at.Column };
+            return new ExpandExpr(aValue, body) { Line = at.Line, Column = at.Column };
         }
 
         if (policy.Args && Check(TokenType.Minus) && BarePatternLambdaAhead(1))

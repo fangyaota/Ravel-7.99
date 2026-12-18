@@ -15,7 +15,7 @@ public class Lexer(string source, string? file = null)
 
     private void TrackGroup(TokenType t)
     {
-        if (t is TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace)
+        if (t is TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace or TokenType.AttributeOpen)
             _groups.Add(t);
         else if (t is TokenType.RightParen or TokenType.RightBracket or TokenType.RightBrace
                  && _groups.Count > 0)
@@ -123,22 +123,13 @@ public class Lexer(string source, string? file = null)
     {
         if (c != '#') return false;
 
-        // #[名字 = 值] 不是注释：后面的东西照常解析。
+        // #[ 是属性开头，不是注释：名字、=、值与 ] 照常按 token 走。
         if (_pos + 1 < source.Length && source[_pos + 1] == '[')
         {
-            int line = _line, col = _col;
-            int start = _pos + 2;
-            int end = start;
-            while (end < source.Length && source[end] != ']' && source[end] != '\n')
-                end++;
-            if (end >= source.Length || source[end] == '\n')
-                throw new SyntaxException(Messages.T("parse.lexer.unterminated_attribute"), new SourceSpot(file, line, col));
-
-            var inner = source[start..end].Trim();
-            int length = end + 1 - _pos;
-            tokens.Add(new Token(TokenType.Directive, inner, line, col, length));
-            _pos = end + 1;
-            _col += length;
+            tokens.Add(new Token(TokenType.AttributeOpen, "#[", _line, _col, 2));
+            TrackGroup(TokenType.AttributeOpen);
+            _pos += 2;
+            _col += 2;
             return true;
         }
 

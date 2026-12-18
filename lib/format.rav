@@ -1,23 +1,30 @@
+#[Library = "Format"]
 using "math.rav"
+export Math
 using "radix.rav"
+export Radix
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "Format" {
 
     readonly Cell := (v: object) => { (typeof v) == string { v; } { string v; } }
 
     readonly Fmt := (tpl: string args: object) => {
-        out := ""
+        out := []
         cur := 0
         i := 0
         n := tpl.Length ()
 
         take := (k: string) => {
             (typeof args) == dict {
-                assert (args.ContainsKey k) ("Format.Fmt: 没有 '" + k + "' 这个位置（模板里有 {" + k + "}）")
+                (args.ContainsKey k) { (); } { throw (AssertionError ("Format.Fmt: 没有 '" + k + "' 这个位置（模板里有 {" + k + "}）")); }
                 args.Get k
             } {
                 idx := k.IsEmpty () { mine := cur; cur += 1; mine; } { int k; }
-                assert ((idx >= 0) && (idx < (args.Count ()))) ("Format.Fmt: 第 " + (string idx) + " 个位置没有实参（一共 " + (string (args.Count ())) + " 个）")
+                ((idx >= 0) && (idx < (args.Count ()))) { (); } { throw (AssertionError ("Format.Fmt: 第 " + (string idx) + " 个位置没有实参（一共 " + (string (args.Count ())) + " 个）")); }
                 args.At idx
             }
         }
@@ -26,32 +33,32 @@ Ravel "Format" {
             c := tpl.At i
             c == '{' {
                 ((i + 1) < n) && ((tpl.At (i + 1)) == '{') {
-                    out += "{"
+                    out.Add ("{")
                     i += 2
                 } {
                     j := i + 1
                     while { (j < n) && ((tpl.At j) != '}'); } { j += 1; }
-                    assert (j < n) ("Format.Fmt: '{' 没有闭合 —— " + tpl)
+                    (j < n) { (); } { throw (AssertionError ("Format.Fmt: '{' 没有闭合 —— " + tpl)); }
                     key := tpl.Slice [(i + 1)..j)
-                    out += (Cell (take key))
+                    out.Add ((Cell (take key)))
                     i = j + 1
                 }
             } {
                 (c == '}') && (((i + 1) < n) && ((tpl.At (i + 1)) == '}')) {
-                    out += "}"
+                    out.Add ("}")
                     i += 2
                 } {
-                    out += (string c)
+                    out.Add ((string c))
                     i += 1
                 }
             }
         }
 
-        out
+        out.Join ""
     }
 
     readonly private NeedFill := (fill: string) => {
-        assert (!(fill.IsEmpty ())) "Format: 填充串不能是空的（填不满会死循环）"
+        (!(fill.IsEmpty ())) { (); } { throw (AssertionError "Format: 填充串不能是空的（填不满会死循环）"); }
         fill
     }
 
@@ -77,14 +84,14 @@ Ravel "Format" {
     readonly private Filler := (n: int have: int fill: string) => {
         need := n - have
         need <= 0 { ""; } {
-            pad := fill
-            while { (pad.Length ()) < need; } { pad += fill; }
-            pad.Slice [0..need)
+            pad := []
+            while { ((pad.Join "").Length ()) < need; } { pad.Add fill; }
+            (pad.Join "").Slice [0..need)
         }
     }
 
     readonly Num := (x: real digits: int) => {
-        assert ((digits >= 0) && (digits <= 15)) ("Format.Num: 小数位要在 0..15，得到 " + (string digits))
+        ((digits >= 0) && (digits <= 15)) { (); } { throw (AssertionError ("Format.Num: 小数位要在 0..15，得到 " + (string digits))); }
         text := string (Math.RoundTo x digits)
         hasDot := text.Contains "."
         digits == 0 {
@@ -107,16 +114,16 @@ Ravel "Format" {
         intPart := hasDot { body.Slice [0..(body.IndexOf '.')); } { body; }
         frac := hasDot { body.Skip (body.IndexOf '.'); } { ""; }
 
-        out := ""
+        out := []
         i := 0
         n := intPart.Length ()
         while { i < n; } {
-            (i > 0) && (((n - i) % 3) == 0) { out += ","; } { 0; }
-            out += (string (intPart.At i))
+            (i > 0) && (((n - i) % 3) == 0) { out.Add (","); } { 0; }
+            out.Add ((string (intPart.At i)))
             i += 1
         }
 
-        (neg { "-"; } { ""; }) + out + frac
+        (neg { "-"; } { ""; }) + (out.Join "") + frac
     }
 
     readonly Hex := Radix.Hex

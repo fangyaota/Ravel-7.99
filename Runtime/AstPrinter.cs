@@ -114,7 +114,7 @@ internal static class AstPrinter
         SlotAssign sa => "by " + Expr(sa.Path, indent) + (sa.Define ? " := " : " = ") + Expr(sa.Value, indent),
         ExpressionStatement es => Expr(es.Expr, indent),
 
-        DirectiveStatement dir => dir.Text,
+        DirectiveStatement dir => "#[" + dir.Name + (dir.Value is null ? "" : " = " + Expr(dir.Value, indent)) + "]",
 
         ExpandStatement ex => "#[Expand = " + Expr(ex.Target, indent) + "]\n" + Pad(Math.Max(indent, 0)) + Statement(ex.Body, Math.Max(indent, 0)),
 

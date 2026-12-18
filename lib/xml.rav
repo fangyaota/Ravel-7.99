@@ -1,5 +1,11 @@
+#[Library = "Xml"]
 using "native.rav"
 using "io.rav"
+export Io
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "Xml" {
 
@@ -25,17 +31,17 @@ Ravel "Xml" {
 
         ToString := () => {
             IsText () { Tree.Get "text"; } {
-                out := ""
-                (Kids ()).Foreach (k: XmlNode) => { k.IsText () { out += (k.ToString ()); } { 0; } }
-                out
+                out := []
+                (Kids ()).Foreach (k: XmlNode) => { k.IsText () { out.Add ((k.ToString ())); } { 0; } }
+                out.Join ""
             }
         }
 
         AllText := () => {
             IsText () { ToString (); } {
-                out := ""
-                (Kids ()).Foreach (k: XmlNode) => { out += (k.AllText ()); }
-                out
+                out := []
+                (Kids ()).Foreach (k: XmlNode) => { out.Add ((k.AllText ())); }
+                out.Join ""
             }
         }
 
@@ -50,7 +56,7 @@ Ravel "Xml" {
 
         Child := (name: string) => {
             hit := Find name
-            assert ((typeof hit) == XmlNode) ("<" + (Name ()) + "> 里没有 <" + name + "> 这个孩子")
+            ((typeof hit) == XmlNode) { (); } { throw (AssertionError ("<" + (Name ()) + "> 里没有 <" + name + "> 这个孩子")); }
             hit
         }
 
@@ -82,7 +88,7 @@ Ravel "Xml" {
         Attrs := () => { IsElement () { Tree.Get "attrs"; } { {->}; } }
         Attr := (name: string) => {
             a := Attrs ()
-            assert (a.ContainsKey name) ("<" + (Name ()) + "> 上没有 '" + name + "' 这个属性")
+            (a.ContainsKey name) { (); } { throw (AssertionError ("<" + (Name ()) + "> 上没有 '" + name + "' 这个属性")); }
             a.Get name;
         }
         AttrOr := (name: string dflt: string) => {
@@ -92,7 +98,7 @@ Ravel "Xml" {
         HasAttr := (name: string) => { (Attrs ()).ContainsKey name; }
 
         AttrPut := (name: string value: object) => {
-            assert (IsElement ()) ("这是段文本，没有属性可挂")
+            (IsElement ()) { (); } { throw (AssertionError ("这是段文本，没有属性可挂")); }
             (Tree.Get "attrs").Set name (string value)
             ();
         }
@@ -124,7 +130,7 @@ Ravel "Xml" {
                 k == tree { found = i; } { 0; }
                 i += 1
             }
-            assert (found >= 0) "要摘的那个孩子不在这棵树上"
+            (found >= 0) { (); } { throw (AssertionError "要摘的那个孩子不在这棵树上"); }
             kids.RemoveAt found
             ();
         }

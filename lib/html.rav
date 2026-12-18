@@ -1,4 +1,10 @@
+#[Library = "Html"]
 using "encoding.rav"
+export Encoding
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "Html" {
 
@@ -49,19 +55,19 @@ Ravel "Html" {
     }
 
     readonly private AttrsText := (attrs: object) => {
-        out := ""
+        out := []
         (attrs.Keys ()).Foreach (k: string) => {
             v := attrs.GetOr k ""
             (v : Option) { v = v.ValueOr ""; } { 0; }
             ((v : void) || (v == "")) { 0; } {
                 v : bool {
-                    v { out += (" " + k); } { 0; }
+                    v { out.Add ((" " + k)); } { 0; }
                 } {
-                    out += (" " + k + "=\"" + (Encoding.HtmlEscape (AttrText v)) + "\"")
+                    out.Add ((" " + k + "=\"" + (Encoding.HtmlEscape (AttrText v)) + "\""))
                 }
             }
         }
-        out
+        out.Join ""
     }
 
     readonly private Walk := (n: object sink: function elem: function) => {
@@ -96,8 +102,8 @@ Ravel "Html" {
     }
 
     readonly Render := (n: object) => {
-        out := ""
-        sink := (s: string) => { out += s; }
+        out := []
+        sink := (s: string) => { out.Add (s); }
         elem := (x: object depth: int go: function) => {
             name := x.GetOr "name" ""
             sink ("<" + name + (AttrsText (x.GetOr "attrs" {->})))
@@ -110,15 +116,10 @@ Ravel "Html" {
             }
         }
         Walk n sink elem
-        out
+        out.Join ""
     }
 
-    readonly Pad := (n: int) => {
-        s := ""
-        i := 0
-        while { i < n; } { s += "  "; i += 1; }
-        s
-    }
+    readonly Pad := (n: int) => { ("  ").Repeat n; }
 
     readonly private BlockTags := ["address" "article" "aside" "blockquote" "body" "details" "div"
                            "dl" "dd" "dt" "fieldset" "figcaption" "figure" "footer" "form"
@@ -144,8 +145,8 @@ Ravel "Html" {
     }
 
     readonly Pretty := (n: object) => {
-        out := ""
-        sink := (s: string) => { out += s; }
+        out := []
+        sink := (s: string) => { out.Add (s); }
         elem := (x: object depth: int go: function) => {
             name := x.GetOr "name" ""
             open := "<" + name + (AttrsText (x.GetOr "attrs" {->}))
@@ -171,7 +172,7 @@ Ravel "Html" {
             }
         }
         Walk n sink elem
-        out
+        out.Join ""
     }
 
     readonly Doc := (lang: string head: object body: object) => {

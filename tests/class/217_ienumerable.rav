@@ -1,5 +1,6 @@
 # IEnumerable/INumber/IComparable
 using "math.rav"
+using "iterator.rav"
 
 Ravel "217_main0" {
 print (IEnumerable.parent)
@@ -174,8 +175,8 @@ print "end"
 # mine 7
 # mine 8
 # mine 9
-# 1: 类型 'Integer' 未包含方法 'Foreach'
-# 2: 参数 'c' 需要 String，得到 Char
+# 1: 类型 'Integer' 不存在方法 'Foreach'
+# 2: 参数 'c' 要求 String，实际为 Char
 # true
 # true
 # true

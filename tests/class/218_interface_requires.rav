@@ -1,4 +1,5 @@
 # interface 前置要求
+using "iterator.rav"
 Ravel "218_main0" {
 myTrait ::= interface {
     by a : int = _

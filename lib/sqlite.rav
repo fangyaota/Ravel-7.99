@@ -1,4 +1,9 @@
+#[Library = "Sqlite"]
 using "native.rav"
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 Ravel "Sqlite" {
 
     readonly Db ::= class {

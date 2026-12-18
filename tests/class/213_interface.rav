@@ -1,4 +1,5 @@
 # interface 基础/生命周期
+using "keys.rav"
 Ravel "213_main0" {
 myTrait ::= interface {
     by a : int = _

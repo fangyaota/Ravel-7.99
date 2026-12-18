@@ -7,6 +7,7 @@
 #   ├── ZeroDivisionError / AssertionError / ArgumentError
 #   └── ValueError / IoError / RegexError
 using "regex.rav"
+using "keys.rav"
 
 # 先看"引擎这一趟报的是哪一类":跑一下、把 typeof 打出来
 probe := (f: function) => {
@@ -19,7 +20,7 @@ print (probe () => { (5).没有这个方法 (); })          # 类型上没有这
 print (probe () => { [1 2].At 9; })                 # 下标越界
 print (probe () => { {"a"-> 1}.Get "b"; })           # 键不存在
 print (probe () => { 1 / 0; })                       # 除零
-print (probe () => { assert false "断言没通过"; })    # assert
+print (probe () => { assert false; })            # assert
 print (probe () => { ((x: int) => { x; }).Prepend 5; })   # 参数形状不对
 print (probe () => { int "abc"; })                   # 值本身不对
 print (probe () => { System.ReadText "没有这个/文件.txt"; })   # 文件那批
@@ -54,20 +55,20 @@ print (probe () => { throw (TypeError "手工抛的"); })     # 手工抛的也�
 # --- expected ---
 # TypeError / 运算符 '+' 不支持 String 操作数
 # NameError / 未定义的变量 'nope'
-# AttributeError / 类型 'Integer' 未包含方法 '没有这个方法'
+# AttributeError / 类型 'Integer' 不存在方法 '没有这个方法'
 # IndexError / list.At：索引 9 超出范围，长度为 2
 # KeyError / 给定的键不在字典中：b
 # ZeroDivisionError / 运算符 '/' 的除数为零
 # AssertionError / 断言没通过
-# ArgumentError / prepend 需要函数实参，得到 Integer
+# ArgumentError / prepend 要求函数实参，实际为 Integer
 # ValueError / 无法将 'abc' 转换为 int
 # IoError / 未找到文件：没有这个/文件.txt
-# RegexError / 正则式写错了 —— Invalid pattern '(' at offset 1. Not enough )'s.
-# AccessError / 无法给只读变量 'r' 赋值
-# ValueError / char：字符串长度必须为 1，得到 2
+# RegexError / 无效的正则表达式：Invalid pattern '(' at offset 1. Not enough )'s.
+# AccessError / 无法为只读变量 'r' 赋值
+# ValueError / char：字符串长度必须为 1，实际为 2
 # ValueError / 分隔符不允许为空
-# TypeError / Key: Object 没有默认的键（只有按值比的那些有：数 / 串 / 字符 / 布尔 / `()`）。要拿它当键，就在类里写一条 Key，交回一个值类型的键
-# ZeroDivisionError / 分数的分母不能为零
+# TypeError / 键类型 Object 不具备默认键。仅按值比较的类型（数值 / 字符串 / 字符 / 布尔 / `()`）可作为默认键。
+# ZeroDivisionError / 分数的分母不允许为零
 # IndexError / s.At：索引 9 超出范围，长度为 3
 # KeyError / Json.Get 找不到键 k，对象共 0 个键
 # 类型错: 运算符 '+' 不支持 String 操作数

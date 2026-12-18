@@ -1,4 +1,8 @@
+#[Library = "Encoding"]
 using "radix.rav"
+export Radix
+using "iterator.rav"
+export Iterator
 
 Ravel "Encoding" {
 
@@ -42,13 +46,13 @@ Ravel "Encoding" {
     }
 
     readonly Utf8Text := (bytes: list) => {
-        out := ""
+        out := []
         i := 0
         n := bytes.Count ()
         while { i < n; } {
             b := int (bytes.At i)
             (b < 128) {
-                out += (string (char b))
+                out.Add ((string (char b)))
                 i += 1
             } {
                 wide := 0
@@ -56,7 +60,7 @@ Ravel "Encoding" {
                 (b >= 240) { wide = 4; cp = b - 240; } {
                     (b >= 224) { wide = 3; cp = b - 224; } {
                         (b >= 192) { wide = 2; cp = b - 192; } {
-                            out += (string (char 65533))
+                            out.Add ((string (char 65533)))
                             i += 1
                         }
                     }
@@ -71,26 +75,26 @@ Ravel "Encoding" {
                 }
                 ok {
                     (cp < 65536) {
-                        out += (string (char cp))
+                        out.Add ((string (char cp)))
                     } {
                         p := cp - 65536
-                        out += (string (char (55296 + (p / 1024))))
-                        out += (string (char (56320 + (p % 1024))))
+                        out.Add ((string (char (55296 + (p / 1024)))))
+                        out.Add ((string (char (56320 + (p % 1024)))))
                     }
                     i += wide
                 } {
-                    out += (string (char 65533))
+                    out.Add ((string (char 65533)))
                     i += 1
                 }
             }
         }
-        out
+        out.Join ""
     }
 
     readonly private B64Table := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
     readonly Base64 := (bytes: list) => {
-        out := ""
+        out := []
         i := 0
         n := bytes.Count ()
         while { i < n; } {
@@ -98,13 +102,13 @@ Ravel "Encoding" {
             b1 := ((i + 1) < n) { int (bytes.At (i + 1)); } { 0; }
             b2 := ((i + 2) < n) { int (bytes.At (i + 2)); } { 0; }
             left := n - i
-            out += (string (B64Table.At (b0 / 4)))
-            out += (string (B64Table.At (((b0 % 4) * 16) + (b1 / 16))))
-            left > 1 { out += (string (B64Table.At (((b1 % 16) * 4) + (b2 / 64)))); } { out += "="; }
-            left > 2 { out += (string (B64Table.At (b2 % 64))); } { out += "="; }
+            out.Add ((string (B64Table.At (b0 / 4))))
+            out.Add ((string (B64Table.At (((b0 % 4) * 16) + (b1 / 16)))))
+            left > 1 { out.Add ((string (B64Table.At (((b1 % 16) * 4) + (b2 / 64))))); } { out.Add ("="); }
+            left > 2 { out.Add ((string (B64Table.At (b2 % 64)))); } { out.Add ("="); }
             i += 3
         }
-        out
+        out.Join ""
     }
 
     readonly Unbase64 := (s: string) => {
@@ -117,7 +121,7 @@ Ravel "Encoding" {
             b2 := ((i + 2) < n) && ((s.At (i + 2)) != '=') { B64Table.IndexOf (s.At (i + 2)); } { 0 - 1; }
             b3 := ((i + 3) < n) && ((s.At (i + 3)) != '=') { B64Table.IndexOf (s.At (i + 3)); } { 0 - 1; }
 
-            assert (b0 >= 0) ("Encoding.Unbase64: 不是合法的 Base64（'" + (string (s.At i)) + "'）")
+            (b0 >= 0) { (); } { throw (AssertionError ("Encoding.Unbase64: 不是合法的 Base64（'" + (string (s.At i)) + "'）")); }
             out.Add (((b0 * 4) + (b1 < 0 { 0; } { b1 / 16; })) % 256)
 
             b2 >= 0 {
@@ -153,11 +157,11 @@ Ravel "Encoding" {
     }
 
     readonly Hex := (bytes: list) => {
-        out := ""
+        out := []
         bytes.Foreach (b: object) => {
-            out += (Hex2 (int b) false)
+            out.Add ((Hex2 (int b) false))
         }
-        out
+        out.Join ""
     }
 
     readonly Unhex := (s: string) => {
@@ -166,9 +170,9 @@ Ravel "Encoding" {
         n := s.Length ()
         while { i < n; } {
             hi := DigitOf (s.At i)
-            assert (((hi >= 0) && ((i + 1) < n))) ("Encoding.Unhex: 不是合法的十六进制（'" + s + "'）")
+            (((hi >= 0) && ((i + 1) < n))) { (); } { throw (AssertionError ("Encoding.Unhex: 不是合法的十六进制（'" + s + "'）")); }
             lo := DigitOf (s.At (i + 1))
-            assert (lo >= 0) ("Encoding.Unhex: 不是合法的十六进制（'" + s + "'）")
+            (lo >= 0) { (); } { throw (AssertionError ("Encoding.Unhex: 不是合法的十六进制（'" + s + "'）")); }
             out.Add (((hi * 16) + lo))
             i += 2
         }
@@ -178,16 +182,16 @@ Ravel "Encoding" {
     readonly private UrlSafe := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~"
 
     readonly UrlEncode := (s: string) => {
-        out := ""
+        out := []
         (Utf8 s).Foreach (b: object) => {
             c := string (char (int b))
-            UrlSafe.Contains c { out += c; } {
+            UrlSafe.Contains c { out.Add (c); } {
                 v := int b
 
-                out += ("%" + (Hex2 v true))
+                out.Add (("%" + (Hex2 v true)))
             }
         }
-        out
+        out.Join ""
     }
 
     readonly UrlDecode := (s: string) => {
@@ -197,10 +201,10 @@ Ravel "Encoding" {
         while { i < n; } {
             c := s.At i
             (c == '%') {
-                assert ((i + 2) < n) ("Encoding.UrlDecode: '%' 后面要跟两位十六进制（'" + s + "'）")
+                ((i + 2) < n) { (); } { throw (AssertionError ("Encoding.UrlDecode: '%' 后面要跟两位十六进制（'" + s + "'）")); }
                 hi := DigitOf (s.At (i + 1))
                 lo := DigitOf (s.At (i + 2))
-                assert ((hi >= 0) && (lo >= 0)) ("Encoding.UrlDecode: 不是合法的转义（'" + s + "'）")
+                ((hi >= 0) && (lo >= 0)) { (); } { throw (AssertionError ("Encoding.UrlDecode: 不是合法的转义（'" + s + "'）")); }
                 out.Add (((hi * 16) + lo))
                 i += 3
             } {
@@ -212,17 +216,17 @@ Ravel "Encoding" {
     }
 
     readonly Escape := (s: string quote: bool) => {
-        out := ""
+        out := []
         i := 0
         n := s.Length ()
         while { i < n; } {
             c := s.At i
-            (c == '&') { out += "&amp;"; } {
-                (c == '<') { out += "&lt;"; } {
-                    (c == '>') { out += "&gt;"; } {
-                        (quote && c == '"') { out += "&quot;"; } {
-                            (quote && c == '\'') { out += "&#39;"; } {
-                                out += (string c)
+            (c == '&') { out.Add ("&amp;"); } {
+                (c == '<') { out.Add ("&lt;"); } {
+                    (c == '>') { out.Add ("&gt;"); } {
+                        (quote && c == '"') { out.Add ("&quot;"); } {
+                            (quote && c == '\'') { out.Add ("&#39;"); } {
+                                out.Add ((string c))
                             }
                         }
                     }
@@ -230,7 +234,7 @@ Ravel "Encoding" {
             }
             i += 1
         }
-        out
+        out.Join ""
     }
 
     readonly HtmlEscape := (s: string) => { Escape s true; }

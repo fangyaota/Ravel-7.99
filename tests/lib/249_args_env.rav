@@ -5,6 +5,7 @@
 #
 # `Env` 这一族只动**本进程**那份;`.NET` 那边收空串等于删掉,所以写进去的空串不算"有"。
 
+using "keys.rav"
 print (System.Args ())
 print (typeof (System.Args ()))
 

@@ -7,6 +7,7 @@ internal static class SysModule
         Types(scope);
         Constants(scope);
         Controls(scope);
+        Properties(self, scope);
         SysRegistry.Register(self, (name, fn) => Def(scope, name, BuiltinClasses.Function, fn));
     }
 
@@ -16,6 +17,14 @@ internal static class SysModule
 
     private static void DefControl(Scope scope, string name, ControlKind kind, int arity)
         => Def(scope, name, BuiltinClasses.Function, new ControlFunction(kind, arity, RList<RuntimeValue>.Empty));
+
+    private static void Properties(Interpreter self, Scope scope)
+    {
+        var getter = FunctionVal.Direct(_ => self.ReferencesPath);
+        var setter = FunctionVal.Direct(v => { self.SetReferencesPath(v); return VoidVal.Instance; });
+        var vr = scope.Define("ReferencesPath", new PropertyVal(getter, setter));
+        vr.SetAttr(Attr.By);
+    }
 
     private static void Types(Scope scope)
     {
@@ -67,6 +76,7 @@ internal static class SysModule
         DefControl(scope, "CallCC", ControlKind.CallCC, 1);
         DefControl(scope, "Using", ControlKind.Using, 1);
         DefControl(scope, "Eval", ControlKind.Eval, 1);
+        DefControl(scope, "Export", ControlKind.Export, 1);
 
     }
 }

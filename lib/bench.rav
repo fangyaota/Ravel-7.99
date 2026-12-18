@@ -1,3 +1,4 @@
+#[Library = "Bench"]
 Ravel "Bench" {
 
     Elapsed := (f: function) => {
@@ -8,7 +9,7 @@ Ravel "Bench" {
     }
 
     Bench := (n: int f: function) => {
-        assert (n >= 1) ("Bench: 轮数至少是 1，得到 " + (string n))
+        (n >= 1) { (); } { throw (AssertionError ("Bench: 轮数至少是 1，得到 " + (string n))); }
         f ()
         total := 0
         best := 0
@@ -27,10 +28,10 @@ Ravel "Bench" {
     }
 
     Show := (r: object) => {
-        runs := r.Get "runs"
-        total := r.Get "total"
-        best := r.Get "min"
-        avg := r.Get "avg"
+        runs := r.At "runs"
+        total := r.At "total"
+        best := r.At "min"
+        avg := r.At "avg"
         print ((((string runs) + " 次: 共 ") + (string total)) + " ms")
         print ((((string best) + " ms 最快, 平均 ") + (string avg)) + " ms")
     }

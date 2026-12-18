@@ -1,6 +1,13 @@
+#[Library = "Zip"]
 using "native.rav"
 using "encoding.rav"
+export Encoding
 using "io.rav"
+export Io
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "Zip" {
 
@@ -85,7 +92,7 @@ Ravel "Zip" {
             all := Members Handle
             cand := (all.ContainsKey name) || ((all.ContainsKey (name + "/")) || (HasUnder all name)) { name; } { Prefix + name; }
             all.ContainsKey cand { cand; } {
-                assert ((all.ContainsKey (cand + "/")) || (HasUnder all cand)) (Path + " 里没有 '" + name + "' 这个成员")
+                ((all.ContainsKey (cand + "/")) || (HasUnder all cand)) { (); } { throw (AssertionError (Path + " 里没有 '" + name + "' 这个成员")); }
                 throw (Exception ("'" + cand + "' 是个目录（往下走用 Sub / Child）"));
             }
         }
@@ -101,19 +108,19 @@ Ravel "Zip" {
         }
 
         Add := (name: string data: object) => {
-            assert Writable "这是只读打开的（Zip.Open）：要往里加得用 `Zip.Create`"
+            Writable { (); } { throw (AssertionError "这是只读打开的（Zip.Open）：要往里加得用 `Zip.Create`"); }
             Native.ZipWrite Handle (Prefix + name) (DataOf data)
             ();
         }
 
         AddFile := (name: string path: object) => {
-            assert Writable "这是只读打开的（Zip.Open）：要往里加得用 `Zip.Create`"
+            Writable { (); } { throw (AssertionError "这是只读打开的（Zip.Open）：要往里加得用 `Zip.Create`"); }
             Native.ZipAddFile Handle (Prefix + name) (Io.PathOf path)
             ();
         }
 
         AddDir := (name: string) => {
-            assert Writable "这是只读打开的（Zip.Open）：要往里加得用 `Zip.Create`"
+            Writable { (); } { throw (AssertionError "这是只读打开的（Zip.Open）：要往里加得用 `Zip.Create`"); }
             Native.ZipWrite Handle (Prefix + (TrimSlash name) + "/") []
             ();
         }

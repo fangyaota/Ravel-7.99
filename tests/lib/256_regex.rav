@@ -6,6 +6,7 @@
 # 引擎那层还兜着两件(见 Runtime/Interpreter.Regex.cs):**超时**(坏模式不会把进程卡死)
 # 和 **C# 异常**(模式写错报成普通的 Ravel 错误,不会绕过 try 打掉程序)。
 using "regex.rav"
+using "iterator.rav"
 
 re := Regex.C "(\d+)-(\d+)"
 print (re.IsMatch "a 12-34 b")

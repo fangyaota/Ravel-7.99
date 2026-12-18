@@ -9,6 +9,7 @@
 # 接口这份只补"本来要报没有方法"的那些。
 
 # ---- Generator:从前一个方法都没有 ----
+using "iterator.rav"
 G := Generator (y: function) => { y 1; y 2; y 3; }
 print (G : IEnumerable)
 # `Count` / `At` 两条**没了** —— 它们归 `IList`(能按下标读),而生成器不保证有穷。

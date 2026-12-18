@@ -1,3 +1,6 @@
+#[Library = "Text"]
+using "iterator.rav"
+export Iterator
 Ravel "Text" {
 
     readonly Lines := (s: string) => {
@@ -11,46 +14,46 @@ Ravel "Text" {
     readonly Words := (s: string) => {
         blank := [" " "\t" "\n" "\r"]
         out := []
-        cur := ""
+        cur := []
         i := 0
         n := s.Length ()
         while { i < n; } {
             c := string (s.At i)
             blank.Contains c {
 
-                cur.IsEmpty () { 0; } { out.Add cur; cur = ""; }
+                cur.IsEmpty () { 0; } { out.Add (cur.Join ""); cur = []; }
             } {
-                cur += c
+                cur.Add c
             }
             i += 1
         }
-        cur.IsEmpty () { 0; } { out.Add cur; }
+        cur.IsEmpty () { 0; } { out.Add (cur.Join ""); }
         out
     }
 
     readonly IsBlank := (s: string) => { (Words s).IsEmpty (); }
 
     readonly Wrap := (s: string width: int) => {
-        assert (width >= 1) ("Text.Wrap: 宽度至少是 1，得到 " + (string width))
+        (width >= 1) { (); } { throw (AssertionError ("Text.Wrap: 宽度至少是 1，得到 " + (string width))); }
         out := []
         (Lines s).Foreach (line: string) => {
             words := Words line
             words.IsEmpty () { out.Add ""; } {
-                cur := ""
+                cur := []
                 words.Foreach (w: string) => {
 
                     cur.IsEmpty () {
-                        cur = w
+                        cur = [w]
                     } {
-                        (((cur.Length ()) + 1 + (w.Length ())) <= width) {
-                            cur += " " + w
+                        ((((cur.Join "").Length ()) + 1 + (w.Length ())) <= width) {
+                            cur.Add (" " + w)
                         } {
-                            out.Add cur
-                            cur = w
+                            out.Add (cur.Join "")
+                            cur = [w]
                         }
                     }
                 }
-                out.Add cur
+                out.Add (cur.Join "")
             }
         }
         out.Join "\n"
@@ -85,29 +88,29 @@ Ravel "Text" {
     }
 
     readonly Truncate := (s: string n: int) => {
-        assert (n >= 1) ("Text.Truncate: 宽度至少是 1，得到 " + (string n))
+        (n >= 1) { (); } { throw (AssertionError ("Text.Truncate: 宽度至少是 1，得到 " + (string n))); }
         (s.Length ()) <= n { s; } { (s.Take (n - 1)) + "…"; }
     }
 
     readonly Quote := (s: string) => {
-        out := "\""
+        out := ["\""]
         i := 0
         n := s.Length ()
         while { i < n; } {
             c := s.At i
 
-            (c == '\\') { out += "\\\\"; } {
-                (c == '"') { out += "\\\""; } {
-                    (c == '\n') { out += "\\n"; } {
-                        (c == '\t') { out += "\\t"; } {
-                            out += (string c)
+            (c == '\\') { out.Add "\\\\"; } {
+                (c == '"') { out.Add "\\\""; } {
+                    (c == '\n') { out.Add "\\n"; } {
+                        (c == '\t') { out.Add "\\t"; } {
+                            out.Add (string c)
                         }
                     }
                 }
             }
             i += 1
         }
-        out + "\""
+        (out.Join "") + "\""
     }
 
     readonly Tree := (root: object children: function label: function) => {
@@ -115,7 +118,7 @@ Ravel "Text" {
     }
 
     readonly TreeWrap := (root: object children: function label: function width: int) => {
-        assert (width >= 20) ("Text.TreeWrap: 宽度至少是 20，得到 " + (string width))
+        (width >= 20) { (); } { throw (AssertionError ("Text.TreeWrap: 宽度至少是 20，得到 " + (string width))); }
 
         out := []
         push := (prefix: string marker: string text: string) => {

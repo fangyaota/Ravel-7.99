@@ -103,7 +103,7 @@ vscode-ravel/      VS Code 扩展
 
 ```bash
 cd "%USERPROFILE%\.vscode\extensions"
-cmd //c mklink /J "ravel.ravel-language-0.4.0" "D:\path\to\ravel\vscode-ravel"
+cmd //c mklink /J "ravel.ravel-language-0.5.0" "D:\path\to\ravel\vscode-ravel"
 ```
 
 版本号在文件夹名里，`package.json` 升了顺手改这个名。

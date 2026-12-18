@@ -2,6 +2,7 @@
 # list / set / dict / string / `Generator` 一视同仁;交回的是当场算好的 list / dict。
 
 # 摊平一层
+using "iterator.rav"
 print ([[1 2] [3] [] [4 5]].Flatten ())
 print ([{1 2} [3]].Flatten ())
 print ([].Flatten ())

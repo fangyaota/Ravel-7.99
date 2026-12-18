@@ -7,6 +7,7 @@
 # "一串值"。桥有两座 —— `Option.ToList ()`(往序列走)与 `xs.TryFirst ()` / `TryFind p`(往 Option 走)。
 
 # ---- 凡是实现了 IEnumerable 的,都在这族里 ----
+using "iterator.rav"
 print ([1 2] : IMonad)
 print ({1 2} : IMonad)
 print ({"a"-> 1} : IMonad)

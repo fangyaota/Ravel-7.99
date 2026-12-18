@@ -17,6 +17,24 @@ public partial class Interpreter
 
     public IReadOnlyList<string> ScriptArgs { get; }
 
+    private ListVal _referencesPath = new ListVal([]) { Const = true };
+
+    internal ListVal ReferencesPath => _referencesPath;
+
+    internal void SetReferencesPath(RuntimeValue value)
+    {
+        if (value is not ListVal lv)
+            throw new RuntimeException(Messages.T("runtime.builtin.references_path_needs_list", value.Type), ErrorKind.Argument);
+        var items = new List<RuntimeValue>(lv.Elements.Count);
+        foreach (var e in lv.Elements)
+        {
+            if (e is not StringVal)
+                throw new RuntimeException(Messages.T("runtime.builtin.references_path_needs_string", e.Type), ErrorKind.Argument);
+            items.Add(e);
+        }
+        _referencesPath = new ListVal(items) { Const = true };
+    }
+
     public bool WarnForgotCall { get; set; }
 
     public bool MoreControlFlow { get; set; } = true;
@@ -41,7 +59,7 @@ public partial class Interpreter
         CurrentScope = _global;
         BuiltinClasses.ResetUserTypes();
         RegisterBuiltins();
-        LoadPredefined();
+        LoadPrelude();
     }
 
     private readonly Dictionary<string, ModuleVal> _modules = [];
@@ -81,11 +99,11 @@ public partial class Interpreter
         return _libBlocks[(path, flow)] = Parser.ParseBlock(text, path, flow);
     }
 
-    private void LoadPredefined()
+    private void LoadPrelude()
     {
         foreach (var d in ModuleSearchPath.Defaults)
         {
-            var p = Path.Combine(d, "predefined.rav");
+            var p = Path.Combine(d, "prelude.rav");
             if (File.Exists(p))
             {
                 RunStack(ParseLibSource(p));
@@ -94,7 +112,7 @@ public partial class Interpreter
         }
 
         throw new RuntimeException(
-            Messages.T("runtime.module.predefined_not_found",
+            Messages.T("runtime.module.prelude_not_found",
                        string.Join(" ", ModuleSearchPath.Defaults)), ErrorKind.Io);
     }
 

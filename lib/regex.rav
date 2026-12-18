@@ -1,3 +1,8 @@
+#[Library = "Regex"]
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 readonly RegexMatch ::= class {
         Hit: string = ""
         Index: int = 0
@@ -21,12 +26,12 @@ readonly RegexMatch ::= class {
 
         Group := (k) => {
             (typeof k) == string {
-                assert (Named.ContainsKey k) ("Group: 没有叫 '" + k + "' 的组（命名组要在模式里写成 (?<" + k + ">…)）")
+                (Named.ContainsKey k) { (); } { throw (AssertionError ("Group: 没有叫 '" + k + "' 的组（命名组要在模式里写成 (?<" + k + ">…)）")); }
                 Named.Get k
             } {
                 i := int k
 
-                assert ((i >= 0) && (i < (Captured.Count ()))) ("Group: 第 " + (string i) + " 组没有（一共 " + (string (Captured.Count ())) + " 组）")
+                ((i >= 0) && (i < (Captured.Count ()))) { (); } { throw (AssertionError ("Group: 第 " + (string i) + " 组没有（一共 " + (string (Captured.Count ())) + " 组）")); }
                 Captured.At i
             }
         }
@@ -47,7 +52,7 @@ readonly private RegexPattern ::= class {
 
         Match := (text: string) => {
             o := this.TryMatch text
-            assert (o.IsSome ()) ("Match: 没有匹配 —— 模式 " + Pattern)
+            (o.IsSome ()) { (); } { throw (AssertionError ("Match: 没有匹配 —— 模式 " + Pattern)); }
             o.Value
         }
 
@@ -70,7 +75,7 @@ Ravel "Regex" {
 
         ok := ["i" "m" "s" "x"]
         (flags.Chars ()).Foreach (c: char) => {
-            assert (ok.Contains (string c)) ("Regex.With: 不认识的选项 '" + (string c) + "'（有 i / m / s / x）")
+            (ok.Contains (string c)) { (); } { throw (AssertionError ("Regex.With: 不认识的选项 '" + (string c) + "'（有 i / m / s / x）")); }
         }
         RegexPattern pattern flags;
     }

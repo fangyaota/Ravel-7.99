@@ -1,4 +1,10 @@
+#[Library = "Io"]
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 using "tasks.rav"
+export Tasks
 
 readonly IEntry ::= interface {
         by Exists : function = _
@@ -19,8 +25,11 @@ readonly IDir ::= interface IEntry {
 }
 
 using "path.rav"
+export Path
 using "iomem.rav"
+export IoMem
 using "jsonfs.rav"
+export IoJson
 
 Ravel "Io" {
 

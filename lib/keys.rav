@@ -1,3 +1,4 @@
+#[Library = "Keys"]
 readonly IKey ::= interface {
         by Key : function = _
 }

@@ -58,7 +58,10 @@ function foldingRanges(text) {
             }
 
             // code / interp
-            if (ch === '#') break;                               // 注释到行尾
+            if (ch === '#') {                                    // 注释到行尾;`#[…]` 是属性,不是注释
+                if (line[c + 1] === '[') continue;
+                break;
+            }
             if (ch === '"') { modes.push('string'); continue; }
 
             if (ch === '{' || ch === '[' || ch === '(') {
@@ -111,7 +114,7 @@ function commentBlocks(lines) {
 
     for (let i = 0; i < lines.length; i++) {
         const t = lines[i].trim();
-        const isComment = t.startsWith('#') && !/^#\s*(end)?region\b/.test(t);
+        const isComment = t.startsWith('#') && !t.startsWith('#[') && !/^#\s*(end)?region\b/.test(t);
         if (isComment) {
             if (start < 0) start = i;
         } else {

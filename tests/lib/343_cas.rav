@@ -15,6 +15,7 @@
 # 不是 AngouriMath 的算力 —— 它算得对不对是它自己的事。
 
 using "cas.rav"
+using "keys.rav"
 
 # ── 化简 / 变形 ──
 print (Cas.Simplify "sin(x)^2 + cos(x)^2")

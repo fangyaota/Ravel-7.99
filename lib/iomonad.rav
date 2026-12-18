@@ -1,3 +1,8 @@
+#[Library = "IoMonad"]
+using "monad.rav"
+export Monad
+using "iterator.rav"
+export Iterator
 Ravel "IoMonad" {
 
     readonly Action ::= class {

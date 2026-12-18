@@ -16,7 +16,7 @@ const IDENT = /[\p{L}\p{N}_]/u;
 
 /** 语句可以怎么起头 —— 这几句是**上下文词**,不是关键字,所以只在行首提示 */
 const STARTERS = [
-    { label: 'ravel "…"', insertText: 'ravel "${1:Name}"', detail: '给这个文件一个模块名' },
+    { label: 'Ravel "…" { … }', insertText: 'Ravel "${1:Name}" {\n    ${0}\n}', detail: '模块:块里的定义进这个模块,空串是匿名' },
     { label: 'using "…"', insertText: 'using "${1:file.rav}"', detail: '把另一个文件的名字拿进来' },
     { label: 'class 名字 { … }', insertText: '${1:Name} ::= class {${0}}', detail: '定义一个类' },
     { label: 'interface 名字 { … }', insertText: '${1:IName} ::= interface {${0}}', detail: '定义一个接口' },
@@ -27,9 +27,12 @@ const STARTERS = [
     { label: 'a if 条件 else b', insertText: '${1:a} if ${2:条件} else ${3:b}', detail: '三元:只挑一个值(整条写一行)' },
     { label: 'a -> b', insertText: '${1:a} -> ${2:b}', detail: '造一对(pair),给字典当键正好' },
     { label: 's[] / s{} / s{->}', insertText: '${1:s}[]{0}', detail: '转容器(紧贴、中间不留空格):列表 / 集合 / 字典' },
-    { label: '#more-control-flow true', insertText: '#more-control-flow ${1:true}', detail: '开关 return / break / continue(默认开)' },
-    { label: '#ignore-types true', insertText: '#ignore-types ${1:true}', detail: '之后的类型注解只当注释' },
-    { label: '#program --no-lower=true', insertText: '#program --no-lower=true', detail: '这文件已经是去糖结果,别再脱一遍' },
+    { label: '#[MoreControlFlow = true]', insertText: '#[MoreControlFlow = ${1|true,false|}]', detail: '开关 return / break / continue(默认开)' },
+    { label: '#[IgnoreTypes = true]', insertText: '#[IgnoreTypes = ${1|true,false|}]', detail: '之后的类型注解只当注释' },
+    { label: '#[NoLower = true]', insertText: '#[NoLower = true]', detail: '这文件已经是去糖结果,别再脱一遍' },
+    { label: '#[Warn = true]', insertText: '#[Warn = true]', detail: '打开"函数只写名字没调用"的警告' },
+    { label: '#[Include = "…"]', insertText: '#[Include = "${1:file.rav}"]', detail: '在这里插入另一个文件的内容' },
+    { label: '#[Expand = …]', insertText: '#[Expand = ${1:函数}]', detail: '把后面这条语句/表达式变成 Tree 交给函数' },
 ];
 
 /**
@@ -43,7 +46,24 @@ function codeOnly(source) {
     while (i < source.length) {
         const c = source[i];
         if (mode === 'code') {
-            if (c === '#') { mode = 'line'; out.push(' '); i++; continue; }
+            if (c === '#') {
+                if (source[i + 1] === '[') {
+                    // `#[名字 = 值]`:属性和名字抹成空格,值表达式照常看
+                    let j = i + 2;
+                    while (j < source.length && /[\p{L}\p{N}_]/.test(source[j])) j++;
+                    for (let k = i; k < j; k++) out.push(' ');
+                    let e = j;
+                    while (e < source.length && (source[e] === ' ' || source[e] === '\t')) e++;
+                    if (source[e] === '=' || source[e] === ']') {
+                        for (let k = j; k <= e; k++) out.push(' ');
+                        i = e + 1;
+                    } else {
+                        i = j;
+                    }
+                    continue;
+                }
+                mode = 'line'; out.push(' '); i++; continue;
+            }
             if (c === '"') { mode = source.startsWith('"""', i) ? 'triple' : 'string'; out.push(' '); i++; continue; }
             if (c === "'") { mode = 'char'; out.push(' '); i++; continue; }
             out.push(c);

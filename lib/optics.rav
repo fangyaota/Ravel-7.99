@@ -1,3 +1,4 @@
+#[Library = "Optics"]
 # 光学按 profunctor 写:一个光学是
 #     (pab: p a b) -> p s t
 #
@@ -13,7 +14,11 @@
 #   IChoice      right'(和类型,Prism 用)
 #   IApplicative Pure / Map / Traverse,外加 `Keeps`(Const 丢掉重建那一侧)
 using "monad.rav"
+export Monad
 using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "Optics" {
 

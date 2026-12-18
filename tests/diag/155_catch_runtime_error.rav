@@ -1,7 +1,7 @@
 # 运行时错误(不只是显式 throw)也能被 try 接住。
 # 求值器在异常冒泡到最内层时,把它交给 Ex 模块 HandlerStack 的栈顶 handler;
 # 调用前先把 handler 弹出栈——否则 handler 自己出错时会又交给它,无限递归。
-# `try` / `throw` 是 `try` / `throw` 的小写别名(predefined.rav 末尾给的):
+# `try` / `throw` 是 `try` / `throw` 的小写别名(prelude.rav 末尾给的):
 # 名字大小写分开,和 `print` / `typeof` 那批一致。
 try {
     print (1 + true)

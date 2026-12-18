@@ -1,4 +1,10 @@
+#[Library = "Table"]
 using "format.rav"
+export Format
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "Table" {
 
@@ -123,25 +129,25 @@ Ravel "Table" {
         box := style == "box"
 
         ruler := (l: string m: string r: string) => {
-            out := ""
+            out := []
             i := 0
             while { i < (cols.Count ()); } {
-                i > 0 { out += m; } { 0; }
-                out += ("─".Repeat (widths.At i))
+                i > 0 { out.Add (m); } { 0; }
+                out.Add (("─".Repeat (widths.At i)))
                 i += 1
             }
-            l + out + r
+            l + (out.Join "") + r
         }
 
         line := (cells: list) => {
-            out := box { "│"; } { ""; }
+            out := [(box { "│"; } { ""; })]
             i := 0
             while { i < (cols.Count ()); } {
-                i > 0 { out += (box { " │ "; } { "  "; }); } { out += (box { " "; } { ""; }); }
-                out += (Fit (cells.At i) (widths.At i) (aligns.At i))
+                i > 0 { out.Add ((box { " │ "; } { "  "; })); } { out.Add ((box { " "; } { ""; })); }
+                out.Add ((Fit (cells.At i) (widths.At i) (aligns.At i)))
                 i += 1
             }
-            out + (box { " │"; } { ""; })
+            (out.Join "") + (box { " │"; } { ""; })
         }
 
         cellsOf := (r: object) => {

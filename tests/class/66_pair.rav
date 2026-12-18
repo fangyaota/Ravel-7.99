@@ -1,4 +1,6 @@
 # pair:值类型的一对
+using "iterator.rav"
+using "keys.rav"
 Ravel "66_pair" {
 p := pair 1 "a"
 print p
@@ -79,7 +81,7 @@ try { p.At 2; } (e: Exception) => { print ("1: " + "报错了"); }
 # true
 # true -> 1
 # 3 -> 3
-# '->' 为继承得到的成员，不允许遮蔽
+# 不允许以继承得到的成员方式遮蔽 '->'
 # 1
 # a
 # 1

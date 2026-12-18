@@ -1,7 +1,8 @@
+#[Library = "Func"]
 Ravel "Func" {
 
     readonly GatherFrom := (n: int got: list g: function) => {
-        assert (n >= 0) ("Func.Gather: 参数个数不能是负数,得到 " + (string n));
+        (n >= 0) { (); } { throw (AssertionError ("Func.Gather: 参数个数不能是负数,得到 " + (string n))); };
         (got.Count ()) == n { g got; } { (x: object) => { GatherFrom n (got + [x]) g; }; }
     }
 

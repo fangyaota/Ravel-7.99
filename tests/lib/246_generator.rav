@@ -2,6 +2,7 @@
 # `Generator f` 本身是个 `IEnumerable`,`.Foreach` 直接吃;每次遍历从头跑一遍体。
 
 # ① 无限流 + 早期退出(要几个拿几个)
+using "iterator.rav"
 Nats := Generator (y: function) => {
     n := 0
     while { true; } { y n; n += 1 }

@@ -1,3 +1,4 @@
+using "iterator.rav"
 Ravel "m24" {
 pairs := [(pair "a" 1) (pair "b" 2)]
 d := pairs.ToDict ()
@@ -169,7 +170,7 @@ print "ab".Length()
 # 0
 # {amy: AMY bob: BOB}
 # ToDict 要的是一个 pair（键 -> 值），得到 List
-# dict.Contains 需要 pair 类型的实参，得到 Integer
+# dict.Contains 要求 pair 类型的实参，实际为 Integer
 # 10
 # 50
 # [20 30 40]
@@ -250,7 +251,7 @@ print "ab".Length()
 # 8
 # 100
 # 100
-# 'bad' 标了 by，但它的值不是 property（Integer 上没有 getter）
+# 'bad' 标记为 by，但其值不是 property（Integer 上不存在 getter）
 # <function (by y: int) => { y = y + 1; y; }>
 # [2 4 6]
 # {2 4 6}

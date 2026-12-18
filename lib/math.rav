@@ -1,3 +1,4 @@
+#[Library = "Math"]
 using "native.rav"
 
 Ravel "Math" {

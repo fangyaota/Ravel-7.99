@@ -1,5 +1,7 @@
-﻿using "native.rav"
+﻿#[Library = "Uuid"]
+using "native.rav"
 using "encoding.rav"
+export Encoding
 
 Ravel "Uuid" {
 

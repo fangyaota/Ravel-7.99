@@ -63,31 +63,42 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
 
     public static bool DeclaresNoLower(string source) => Attributes.Declares(source, "NoLower", false);
 
-    private void TakeDirective()
+    // 读一个 #[名字 = 表达式]：开头的 #[ 已确认，读到配对的 ']' 为止。
+    private (string Name, Expression? Value) ParseAttribute()
     {
-        var text = Peek().Lexeme;
-        var eq = text.IndexOf('=');
-        var name = (eq < 0 ? text : text[..eq]).Trim();
-        var value = eq < 0 ? "" : text[(eq + 1)..].Trim();
+        var open = Peek();
         _pos++;
-
-        switch (name)
+        var nameTok = Peek();
+        if (nameTok.Type != TokenType.Identifier)
+            throw FailAt("parse.parser.attribute_needs_name", nameTok, Describe(nameTok));
+        _pos++;
+        Expression? value = null;
+        if (Match(TokenType.Equal))
         {
-            case "Include":
-                return;
-            case "MoreControlFlow":
-            case "IgnoreTypes":
-                if (value is not ("true" or "false"))
-                    throw ParseError(Messages.T("parse.parser.directive_needs_bool", name, value));
-                if (name == "MoreControlFlow") _moreControlFlow = value == "true";
-                else _ignoreTypes = value == "true";
-                return;
-            case "Warn":
-            case "NoLower":
-                return;
-            default:
-                return;
+            if (Check(TokenType.RightBracket) || IsAtEnd())
+                throw FailAt("parse.parser.expected_expression", Peek(), Describe(Peek()));
+            value = ParseExpression();
         }
+
+        if (!Check(TokenType.RightBracket))
+            throw FailAt("parse.lexer.unterminated_attribute", open);
+        _pos++;
+        return (nameTok.Lexeme, value);
+    }
+
+    private void ApplyAttributeFlags(string name, Expression? value, Token at)
+    {
+        if (name is not ("MoreControlFlow" or "IgnoreTypes")) return;
+        bool? flag = value switch
+        {
+            IdentifierExpr { Name: "true" } => true,
+            IdentifierExpr { Name: "false" } => false,
+            _ => null,
+        };
+        if (flag is null)
+            throw FailAt("parse.parser.directive_needs_bool", at, name, value is null ? "" : AstPrinter.Source(value));
+        if (name == "MoreControlFlow") _moreControlFlow = flag.Value;
+        else _ignoreTypes = flag.Value;
     }
 
     public static BlockExpr ParseBlock(string source, string? fileName = null, bool moreControlFlow = true)
@@ -252,7 +263,7 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
             var t = _tokens[_index];
             switch (t.Type)
             {
-                case TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace:
+                case TokenType.LeftParen or TokenType.LeftBracket or TokenType.LeftBrace or TokenType.AttributeOpen:
                     _depth++;
                     _step = BracketStep.Open;
                     return true;

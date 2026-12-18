@@ -1,56 +1,63 @@
-readonly Generator ::= class {
-    Body: function = _
-    init = (body: function) => { Body = body; this; }
+#[Library = "Generators"]
+using "monad.rav"
+export Monad
+using "iterator.rav"
+export Iterator
+Ravel "Generators" {
+    readonly Generator ::= class {
+        Body: function = _
+        init = (body: function) => { Body = body; this; }
 
-    internal GetEnumerator := () => { GeneratorCursor Body; }
-}
+        internal GetEnumerator := () => { GeneratorCursor Body; }
+    }
 
-readonly GeneratorCursor ::= class {
-    Body: function = _
-    Value: object = ()
-    Started: bool = false
-    Peeked: bool = false
-    PeekedOnce: bool = false
+    readonly GeneratorCursor ::= class {
+        Body: function = _
+        Value: object = ()
+        Started: bool = false
+        Peeked: bool = false
+        PeekedOnce: bool = false
 
-    NextFromProducer: Continuation = _
-    FromConsumer: Continuation = _
+        NextFromProducer: Continuation = _
+        FromConsumer: Continuation = _
 
-    init = (body: function) => { Body = body; this; }
+        init = (body: function) => { Body = body; this; }
 
-    Yield := (v: object) => {
-        Value = v
-        callcc (kp: Continuation) => {
-            NextFromProducer = kp
-            FromConsumer true
+        Yield := (v: object) => {
+            Value = v
+            callcc (kp: Continuation) => {
+                NextFromProducer = kp
+                FromConsumer true
+            }
         }
-    }
 
-    Advance := () => {
-        comes := callcc (kc: Continuation) => {
-            FromConsumer = kc
+        Advance := () => {
+            comes := callcc (kc: Continuation) => {
+                FromConsumer = kc
 
-            Started { NextFromProducer (); } { Started = true; Body Yield; }
-            FromConsumer false
+                Started { NextFromProducer (); } { Started = true; Body Yield; }
+                FromConsumer false
+            }
+            comes
         }
-        comes
+
+        HasNext := () => {
+            PeekedOnce { Peeked; } { n := Advance (); Peeked = n; PeekedOnce = true; n; }
+        }
+
+        MoveNext := () => {
+            PeekedOnce { PeekedOnce = false; Peeked; } { Advance (); }
+        }
+
+        by Current := property (() => { Value; }) ((v: object) => { (); })
     }
 
-    HasNext := () => {
-        PeekedOnce { Peeked; } { n := Advance (); Peeked = n; PeekedOnce = true; n; }
-    }
+    impl (IMonad Generator {;})
+    impl (IEnumerable Generator {;})
 
-    MoveNext := () => {
-        PeekedOnce { PeekedOnce = false; Peeked; } { Advance (); }
-    }
-
-    by Current := property (() => { Value; }) ((v: object) => { (); })
+    impl (IMonad GeneratorCursor {;})
+    impl (IEnumerable GeneratorCursor {
+        GetEnumerator = () => { instance; }
+    })
+    impl (IEnumerator GeneratorCursor {;})
 }
-
-impl (IMonad Generator {;})
-impl (IEnumerable Generator {;})
-
-impl (IMonad GeneratorCursor {;})
-impl (IEnumerable GeneratorCursor {
-    GetEnumerator = () => { instance; }
-})
-impl (IEnumerator GeneratorCursor {;})

@@ -76,6 +76,14 @@ check('单行注释不折', '# 一\nd := 1\n', []);
 
 check('region 那两行不卷进注释块', '#region\n# 一\n# 二\n#endregion\n', ['1-2:comment']);
 
+// `#[…]` 是属性,不是注释:不当注释块,里面的 `[` 也照常配对
+check('属性行不算注释', '#[Warn = true]\n# 一\n# 二\n', ['1-2:comment']);
+check(
+    '多行属性里的括号能折叠',
+    '#[Expand = f]\nx := [\n    1\n]\n',
+    ['1-3:region'],
+);
+
 // ── 混在一起:两块各算各的 ──
 check(
     '块与注释块并存',

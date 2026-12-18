@@ -1,7 +1,15 @@
+#[Library = "Repl"]
 using "native.rav"
 using "terminal.rav"
+export Terminal
 using "io.rav"
+export Io
 using "docsite.rav"
+export DocSite
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "Repl" {
 
@@ -76,13 +84,13 @@ Ravel "Repl" {
     }
 
     readonly Colored := (text: string) => {
-        out := ""
-        (Segments text).Foreach (s: object) => { out += (Tint (s.Get "kind") (s.Get "text") ()); }
-        out
+        out := []
+        (Segments text).Foreach (s: object) => { out.Add ((Tint (s.Get "kind") (s.Get "text") ())); }
+        out.Join ""
     }
 
     readonly Row := (n: int text: string cursorX: object) => {
-        out := "[blue]" + (Pad (string n) 3) + "|[/] "
+        out := ["[blue]" + (Pad (string n) 3) + "|[/] "]
         pos := 0
         (Segments text).Foreach (s: object) => {
             t := s.Get "text"
@@ -91,13 +99,13 @@ Ravel "Repl" {
             (typeof cursorX) == int {
                 (cursorX >= pos) && (cursorX < (pos + (t.Length ()))) { box.Add (cursorX - pos); } { 0; }
             } { 0; }
-            out += (Tint (s.Get "kind") t ((box.Count ()) == 0 { (); } { box.At 0; }))
+            out.Add (Tint (s.Get "kind") t ((box.Count ()) == 0 { (); } { box.At 0; }))
             pos += (t.Length ())
         }
         (typeof cursorX) == int {
-            cursorX >= pos { out += "[underline red] [/]"; } { 0; }
+            cursorX >= pos { out.Add "[underline red] [/]"; } { 0; }
         } { 0; }
-        out
+        out.Join ""
     }
 
     readonly Pad := (s: string n: int) => {
@@ -501,7 +509,7 @@ Ravel "Repl" {
         PlainLoop := () => {
             System.CursorShow true
             System.WriteLine "普通 Repl（:exit 返回菜单）"
-            buffer := ""
+            buffer := []
             running := true
             while { running; } {
                 System.Write (buffer.IsEmpty () { ">>> "; } { "... "; })
@@ -510,14 +518,14 @@ Ravel "Repl" {
                 (buffer.IsEmpty ()) && ((cmd == ":exit") || ((cmd == ":q") || (cmd == ":quit"))) {
                     running = false
                 } {
-                    buffer += line + "\n"
-                    Balanced buffer {
+                    buffer.Add (line + "\n")
+                    Balanced (buffer.Join "") {
                         try {
-                            v := eval buffer
+                            v := eval (buffer.Join "")
 
                             (typeof v) == void { 0; } { System.WriteLine ("==> " + (string v)); }
                         } (e: Exception) => { ShowError e; }
-                        buffer = ""
+                        buffer = []
                     } { 0; }
                 }
             }

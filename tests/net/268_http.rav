@@ -4,6 +4,7 @@
 # 真发请求的那条在 269(它要靠 `ravel test` 起的回环服务器)。
 using "http.rav"
 using "encoding.rav"
+using "keys.rav"
 
 # ── 查询串:值做百分号转义;URL 里已经有 `?` 就用 `&` 接 ──
 print (Http.Query "http://x/y" {->})

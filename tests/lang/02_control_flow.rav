@@ -1,3 +1,4 @@
+using "iterator.rav"
 X: object = {
     A := 10
     B := 20

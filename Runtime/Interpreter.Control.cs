@@ -23,6 +23,8 @@ public partial class Interpreter
             case ControlKind.Ravel: StepRavel(cf); break;
             case ControlKind.While: StepWhile(cf); break;
             case ControlKind.TreeEval: StepTreeEval(cf); break;
+            case ControlKind.Export: StepExport(cf); break;
+            case ControlKind.AutoImport: StepAutoImport(cf); break;
 
             default: throw new InvalidOperationException(Messages.T("runtime.eval.unhandled_control_kind", cf.Kind));
         }
@@ -125,6 +127,88 @@ public partial class Interpreter
         }
 
         Return(cf, cf.Result(0));
+    }
+
+    private void StepExport(ControlFrame cf)
+    {
+        if (cf.Count == 0)
+        {
+            var target = cf.Arg<RuntimeValue>(0, "export");
+            if (target is ObjectVal obj)
+            {
+                ExportInto(cf.Scope, obj);
+                Return(cf, VoidVal.Instance);
+                return;
+            }
+
+            throw new RuntimeException(
+                Messages.T("runtime.builtin.export_needs_module", target.Type), ErrorKind.Argument);
+        }
+
+        Return(cf, cf.Result(0));
+    }
+
+    private void StepAutoImport(ControlFrame cf)
+    {
+        if (cf.Count == 0)
+        {
+            var path = cf.Arg<StringVal>(0, "auto-import").Value;
+            RecordReference(path);
+            var ast = LoadModuleAst(path);
+            if (ast == null)
+            {
+                FinishAutoImport(cf);
+                return;
+            }
+
+            var full = ResolveModulePath(path)!;
+            _refsByPath.TryAdd(full, []);
+            var depth = _loading.Count;
+            _loading.Push(full);
+            _top = new BlockExecFrame(ast)
+            {
+                Parent = cf with { State = new ListVal([new StringVal(full), IntVal.Of(depth)]) },
+                Scope = GlobalScope
+            };
+            return;
+        }
+
+        if (cf.State is ListVal state)
+        {
+            _loading.Pop();
+            var s = (StringVal)state.Elements[0];
+            if (!_moduleByPath.ContainsKey(s.Value)
+                && _refsByPath.TryGetValue(s.Value, out var refs) && refs.Count > 0)
+                GlobalModule().ReferencePaths.AddRange(refs);
+        }
+
+        FinishAutoImport(cf);
+    }
+
+    private void FinishAutoImport(ControlFrame cf)
+    {
+        if (cf.Arg<BoolVal>(2, "auto-import").Value)
+        {
+            var modules = cf.Arg<ListVal>(1, "auto-import");
+            foreach (var m in modules.Elements)
+                if (m is StringVal s && _modules.TryGetValue(s.Value, out var mv))
+                    ExportInto(cf.Scope, mv);
+        }
+
+        Return(cf, VoidVal.Instance);
+    }
+
+    // 把对象自有成员里公开的名字放进目标作用域；已有的名字不动。
+    private static void ExportInto(Scope target, ObjectVal obj)
+    {
+        foreach (var kv in obj.Scope.Variables)
+        {
+            var v = kv.Value;
+            if (v.HasAttr(Attr.Private)) continue;
+            if (target.TryLookup(kv.Key) != null) continue;
+            var made = target.DefineOrReplace(kv.Key, v.Value);
+            if (v.HasAttr(Attr.Readonly)) made.SetAttr(Attr.Readonly);
+        }
     }
 
     private void StepUsing(ControlFrame cf)

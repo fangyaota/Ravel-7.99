@@ -143,35 +143,21 @@ public partial class Parser
 
     private Statement? TryParseDirectiveStatement()
     {
-        if (!Check(TokenType.Directive)) return null;
+        if (!Check(TokenType.AttributeOpen)) return null;
         var at = Peek();
-        TakeDirective();
+        var (name, value) = ParseAttribute();
+        ApplyAttributeFlags(name, value, at);
         SkipNewlines();
 
-        if (Attributes.TrySplit(at.Lexeme, out var name, out var value) && name == "Expand")
+        if (name == "Expand")
         {
-            var target = DottedName(value, at);
-            if (IsAtEnd() || Check(TokenType.RightBrace))
-                throw FailAt("parse.parser.expand_needs_body", new SourceSpot(source, at.Line, at.Column));
+            if (value is null || IsAtEnd() || Check(TokenType.RightBrace))
+                throw FailAt("parse.parser.expand_needs_body", at);
             var body = ParseStatement();
-            return new ExpandStatement(target, body) { Line = at.Line, Column = at.Column };
+            return new ExpandStatement(value, body) { Line = at.Line, Column = at.Column };
         }
 
-        return new DirectiveStatement("#[" + at.Lexeme + "]") { Line = at.Line, Column = at.Column };
-    }
-
-    private Expression DottedName(string text, Token at)
-    {
-        Expression? whole = null;
-        foreach (var raw in text.Split('.'))
-        {
-            var part = raw.Trim();
-            if (part.Length == 0 || !char.IsLetter(part[0]) && part[0] != '_')
-                throw FailAt("parse.parser.expand_needs_name", new SourceSpot(source, at.Line, at.Column), text);
-            Expression piece = new IdentifierExpr(part) { Line = at.Line, Column = at.Column };
-            whole = whole is null ? piece : new MemberAccess(whole, part) { Line = at.Line, Column = at.Column };
-        }
-        return whole ?? throw FailAt("parse.parser.expand_needs_name", new SourceSpot(source, at.Line, at.Column), text);
+        return new DirectiveStatement(name, value) { Line = at.Line, Column = at.Column };
     }
 
     private Statement? TryParseBindStatement()

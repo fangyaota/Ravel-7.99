@@ -6,16 +6,18 @@
 # 这一份里**故意**有几条没过 —— 那些 `not ok` 和缩进的原因就是要钉的样子。
 
 using "test.rav"
+using "iterator.rav"
+using "keys.rav"
 
 # ── 过的(Check 顺便交回"过没过",当值能用)──
-print (Test.Check "1 加 1 是 2" { assert ((1 + 1) == 2) "不对"; })
+print (Test.Check "1 加 1 是 2" { assert ((1 + 1) == 2); })
 Test.Equal "摊平一层" ([[1 2] [3]].Flatten ()) [1 2 3]
 Test.Equal "标量也吃" (2 + 2) 4
 Test.Equal "字符串也吃" ("a" + "b") "ab"
 Test.Fails "除零确实报错" { 1 / 0; }
 
 # ── 没过的:底下缩进那行就是原因(期望 / 得到,或那句报错)──
-Test.Check "故意没过" { assert false "我就是要炸"; }
+Test.Check "故意没过" { false { (); } { throw (AssertionError "我就是要炸"); }; }
 Test.Equal "这条也没过" [1 2] [1 3]
 Test.Fails "本该报错却没事" { 1 + 1; }
 

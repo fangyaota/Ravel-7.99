@@ -11,6 +11,7 @@
 # 下面这些名字就是替你记着这三条。
 
 using "plugins/Ravel.Reflect.dll"
+using "iterator.rav"
 
 # ═══ 值：进出一个名字 ═══
 

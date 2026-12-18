@@ -1,6 +1,9 @@
+#[Library = "Crypto"]
 using "native.rav"
 using "encoding.rav"
+export Encoding
 using "hash.rav"
+export Hash
 
 Ravel "Crypto" {
 
@@ -13,7 +16,7 @@ Ravel "Crypto" {
 
     readonly OpenBytes := (key: object blob: object) => {
         all := Hash.BytesOf blob
-        assert ((all.Count ()) > NonceLen) "Crypto.Open: 这串太短了（不是 Seal 出来的？）"
+        ((all.Count ()) > NonceLen) { (); } { throw (AssertionError "Crypto.Open: 这串太短了（不是 Seal 出来的？）"); }
         Native.AesOpen key (all.Take NonceLen) (all.Skip NonceLen)
     }
 

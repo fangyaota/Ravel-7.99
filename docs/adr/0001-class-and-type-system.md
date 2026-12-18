@@ -21,7 +21,7 @@
 >   但**不是**靠本文设想的 `Metaclass` 字段 + `Class` 类型，见上面两条。
 > - **构造器靠名字识别**:类体里写 `init := () => {...}`,`init` 是变量名不是修饰符。
 > - **元类 = 创建者**这条仍然成立,但**没有 `Class` 类型了**:`class` 就是 `type` 的别名
->   (`predefined.rav` 里 `class := System.Type`),两者是同一个值。用户类直接挂在 `Type` 下,
+>   (`prelude.rav` 里 `class := System.Type`),两者是同一个值。用户类直接挂在 `Type` 下,
 >   `typeof Person` 和 `typeof int` 都是 `Type`;建类挂在 `Type` 那层的 `init` 上
 >   (没有 `Type.Initializer` 这个成员)。
 >   本文里 `Class <: Type`、`X.Metaclass = Class`、`Class [Type]` 这些说法都按此理解——

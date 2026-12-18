@@ -1,3 +1,6 @@
+#[Library = "Adaptor"]
+using "iterator.rav"
+export Iterator
 Ravel "Adaptor" {
 
     using "plugins/Ravel.Reflect.dll"

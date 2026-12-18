@@ -40,8 +40,7 @@ public partial class Interpreter
     private List<(string Written, string Full)> FindModuleFiles(string path)
     {
         var refs = new List<string>();
-        var rv = _global.TryLookup("ReferencesPath");
-        if (rv?.Value is ListVal lv) refs.AddRange(lv.Elements.Select(e => As<StringVal>(e, Messages.T("runtime.what.references_element")).Value));
+        refs.AddRange(ReferencesPath.Elements.Select(e => As<StringVal>(e, Messages.T("runtime.what.references_element")).Value));
         refs.AddRange(ModuleSearchPath.Defaults);
 
         var hits = new List<(string Written, string Full)>();

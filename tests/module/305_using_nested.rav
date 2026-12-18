@@ -16,7 +16,7 @@ root.Create ()
 # 外层:自己是个模块,`using` 里层 —— **这一层嵌套正是从前炸掉的地方**
 (root.Child "outer.rav").Write "Ravel \"Outer\" {\nusing \"inner.rav\"\nGo := () => { Inner.Shout (); }\n}\n"
 
-ReferencesPath = [".using-test-nested"]
+System.ReferencesPath = [".using-test-nested"]
 
 using "outer.rav"
 print (Outer.Go ())

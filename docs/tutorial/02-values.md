@@ -243,6 +243,7 @@ Type
 **实例**
 
 ```ravel
+using "iterator.rav"
 s := "Hello"
 print (s.Length ())
 print (s.ToUpper ())
@@ -280,6 +281,7 @@ cba
 **实例**
 
 ```ravel
+using "iterator.rav"
 print (("abc".Map (c: char) => { (string c) + "."; }).ToList ())
 print (("abc".Where (c: char) => { c != 'b'; }).ToList ())
 ```

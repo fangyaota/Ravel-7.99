@@ -7,6 +7,7 @@
 #
 # 三件都长同一个样子:**兜着一只闸,等的人 `g.Await 它`,该开的人 `Open`**。
 using "tasks.rav"
+using "keys.rav"
 
 # ═══ 1. `Latch` —— 数到 0 才放人 ═══
 #

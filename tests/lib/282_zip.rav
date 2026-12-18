@@ -1,4 +1,5 @@
 ﻿# `Zip` —— ZIP 归档(见 lib/zip.rav)。**要显式引用**。
+using "iterator.rav"
 #
 # 它就是 `lib/io.rav` 开头许诺的那一格 ——「磁盘上的、内存里的、**zip 条目**、远程的……
 # 都只是 `IFile` 的实现」。归档是 `IDir`、成员是**只读的** `IFile`,于是

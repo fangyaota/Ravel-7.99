@@ -1,0 +1,20 @@
+module/129_circ_ref_a.rav           OK (expected error)
+module/130_circ_ref_b.rav           OK (expected error)
+module/131_mod_lib.rav              OK
+module/132_mod_simple.rav           OK
+module/187_ravel_back_to_global.rav OK
+module/292_module_references.rav    OK
+module/293_module_member_table.rav  OK
+module/294_module_member_define.rav OK (expected error)
+module/295_graph.rav                OK
+module/296_using_short.rav          OK
+module/305_using_nested.rav         OK
+module/320_destructure_lib.rav      OK
+module/320_destructure_scope.rav    OK
+module/347_throw_body.rav           OK (expected error)
+module/348_use_after_module_error.rav OK
+module/356_library.rav              OK
+module/75_modules.rav               OK
+module/95_circular_ref.rav          OK (expected error)
+
+  通过 18，失败 0，待办 0 

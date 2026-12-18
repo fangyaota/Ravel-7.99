@@ -1,9 +1,10 @@
+#[Library = "Radix"]
 Ravel "Radix" {
 
     readonly Digits := "0123456789abcdef"
 
     readonly InBase := (n: object base: int) => {
-        assert ((base >= 2) && (base <= 16)) ("进制要在 2..16，得到 " + (string base))
+        ((base >= 2) && (base <= 16)) { (); } { throw (AssertionError ("进制要在 2..16，得到 " + (string base))); }
         left := bigint n
         zero := bigint 0
         left == zero { "0"; } {

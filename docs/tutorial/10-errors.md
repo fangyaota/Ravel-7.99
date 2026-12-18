@@ -161,12 +161,10 @@ ValueError
 **实例**
 
 ```ravel
-print (System.GetExceptionText "runtime.builtin.assertion_failed" ["x 要大于 0"])
 print (System.GetExceptionText "runtime.what.element_of" ["xs" 2])
 ```
 
 ```text
-断言失败：x 要大于 0
 xs 的第 2 个元素
 ```
 

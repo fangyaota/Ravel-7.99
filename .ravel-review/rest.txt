@@ -1,0 +1,35 @@
+diag/106_throw_uncaught.rav         OK (expected error)
+diag/107_exit.rav                   OK (expected error)
+diag/155_catch_runtime_error.rav    OK
+diag/259_error_kinds.rav            OK
+diag/264_warn_forgot_call.rav       OK
+diag/313_warn_bare_type_test.rav    OK
+diag/337_warn_void_arg.rav          OK
+lib/343_cas.rav                     OK
+lib/344_trait_cache.rav             OK
+lib/345_amb.rav                     OK
+lib/346_bench.rav                   OK
+lib/351_generic.rav                 OK
+lib/352_generic_bad_arg.rav         OK (expected error)
+lib/353_generic_extends.rav         OK
+lib/354_gather.rav                  OK
+lib/355_generic_meta.rav            OK
+lib/358_copyable.rav                OK
+net/268_http.rav                    OK
+net/269_http_live.rav               FAIL
+       expected: 200\nOK\ntrue\nhello 你好\ntext/plain; charset=utf-8\n1\n2\nx\nPOST|你好|-\nPOST|{"a":1}|-\nPUT|x|42\n404\nfalse\nnope\n200\nhello 你好\n302\n中文网页\n200\n好了\ntrue\n响应太大（超过 1000 字节）\n200\n300000\n300000\n200\nname=up.txt bytes=186\nhello\nfalse\ntrue\nfalse\n12\nDELETE||-\n写和删都过了（不报错就是成）\n2: 网络文件没得追写（HTTP 里没有这回事）\nhello 你好\n行: hello 你好
+       got:      200\nOK\ntrue\nhello 你好\ntext/plain; charset=utf-8\n1\n2\nx\nPOST|你好|-\nPOST|{"a":1}|-\nPUT|x|42\n404\nfalse\nnope\n200\nhello 你好\n302\n中文网页\n200\n好了\ntrue\n响应过大\n200\n300000\n300000\n200\nname=up.txt bytes=186\nhello\nfalse\ntrue\nfalse\n12\nDELETE||-\n写和删都过了（不报错就是成）\n2: 报错了\nhello 你好\n行: hello 你好
+net/300_httpd.rav                   OK
+net/301_httpd_conc.rav              OK
+net/302_httpd_tls.rav               OK
+net/303_httpd_stop.rav              OK
+net/304_httpd_cap.rav               FAIL
+       expected: 200 收到 9\n413\n请求正文太大（超过 1 KB，它说 3 KB）
+       got:      200 收到 9\n413\n请求正文过大：上限 1 KB，声明为 3 KB
+task/297_tasks_1.rav                OK
+task/297_tasks_2.rav                OK
+task/298_task_http.rav              FAIL
+       expected: 200\n[200 200 200]\ntrue\ntrue\nGET http://127.0.0.1:1/ 失败: 连接被拒绝（对面那个端口没人听）\n200\n300000
+       got:      200\n[200 200 200]\ntrue\ntrue\nGET http://127.0.0.1:1/ 失败：连接被拒绝：目标端口无监听\n200\n300000
+
+  通过 24，失败 3，待办 0 

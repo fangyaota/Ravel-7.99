@@ -179,6 +179,8 @@ Block
 **实例**
 
 ```ravel
+using "iterator.rav"
+using "monad.rav"
 print ((do { x :< [1 2 3]; [x * 2] }).ToList ())
 ```
 

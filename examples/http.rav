@@ -6,6 +6,8 @@
 #     ravel examples/http.rav
 using "http.rav"
 using "regex.rav"      # 从 HTML 里抠个 <title>(顺手演示两套库怎么接)
+using "iterator.rav"
+using "keys.rav"
 
 # ── 1. 抓一个网页 ──
 r := Http.Get "https://example.com"

@@ -1,6 +1,11 @@
-﻿
+﻿#[Library = "Glob"]
+using "iterator.rav"
+export Iterator
+
 using "regex.rav"
+export Regex
 using "io.rav"
+export Io
 Ravel "Glob" {
 
     readonly Meta := ".+(){}^$|\\"
@@ -11,7 +16,7 @@ Ravel "Glob" {
     }
 
     readonly ToRegex := (pat: string) => {
-        out := "^"
+        out := ["^"]
         i := 0
         n := pat.Length ()
         while { i < n; } {
@@ -19,30 +24,30 @@ Ravel "Glob" {
             c == '*' {
                 ((i + 1) < n) && ((pat.At (i + 1)) == '*') {
 
-                    out += ".*"
+                    out.Add (".*")
                     i += 2
                     (i < n) && ((pat.At i) == '/') { i += 1; } { 0; }
                 } {
-                    out += "[^/]*"
+                    out.Add ("[^/]*")
                     i += 1
                 }
             } {
                 c == '?' {
-                    out += "[^/]"
+                    out.Add ("[^/]")
                     i += 1
                 } {
                     c == '[' {
                         piece := CharClass pat i
-                        out += (piece.At 0)
+                        out.Add ((piece.At 0))
                         i = piece.At 1
                     } {
-                        out += (Esc c)
+                        out.Add ((Esc c))
                         i += 1
                     }
                 }
             }
         }
-        out + "$"
+        (out.Join "") + "$"
     }
 
     readonly private CharClass := (pat: string i: int) => {
@@ -54,14 +59,15 @@ Ravel "Glob" {
         (k < n) && ((pat.At k) == ']') { k += 1; } { 0; }
         while { (k < n) && ((pat.At k) != ']'); } { k += 1; }
         k >= n { ["\\[" (i + 1)]; } {
-            body := neg { "^"; } { ""; }
+            body := []
+            neg { body.Add "^"; } { 0; }
             m := j
             while { m < k; } {
                 c := pat.At m
-                c == '\\' { body += "\\"; } { body += (string c); }
+                c == '\\' { body.Add "\\"; } { body.Add (string c); }
                 m += 1
             }
-            ["[" + body + "]" (k + 1)];
+            ["[" + (body.Join "") + "]" (k + 1)];
         }
     }
 

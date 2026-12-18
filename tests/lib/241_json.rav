@@ -7,6 +7,7 @@
 # 留着那棵树的好处:JSON 的 null、整数与小数的写法、键的顺序都还在,想问就问
 # (Kind / IsNull / Get / At / Count / Keys),想转再转。写回去用 `j.ToString ()`(紧凑)或 `j.ToString n`。
 
+using "keys.rav"
 j := Json {"a"-> [1 2.5 ()] "b"-> {"c"-> true} "s"-> "你好"}
 print (typeof j)
 print (j)                                   # print 直接给紧凑 JSON

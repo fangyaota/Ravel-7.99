@@ -12,15 +12,15 @@ internal static class GoldenTestRunner
 
     private const string SlowMarker = "# slow";
 
-    private const int MaxFiles = 20;
+    private const int MaxFiles = 40;
 
-    private const int MaxFilesPerMinute = 20;
+    private const int MaxFilesPerMinute = 40;
 
     private const long BaseWindowMs = 60_000;
 
-    private const int ThrottleKnee = 10;
+    private const int ThrottleKnee = 20;
 
-    private const int ThrottleStepPercent = 10;
+    private const int ThrottleStepPercent = 5;
 
     private const long MaxWindowMs = 60 * 60_000;
 

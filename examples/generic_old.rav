@@ -4,6 +4,8 @@
 #
 # 这个文件不产生输出,只是把旧写法留档。
 using "func.rav"
+using "iterator.rav"
+using "keys.rav"
 
 private isNameStart := (c: object) => { c.IsLetter () { true; } { c == '_'; } }
 private isNameRest := (c: object) => { isNameStart c { true; } { c.IsDigit (); } }

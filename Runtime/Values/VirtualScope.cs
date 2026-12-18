@@ -9,6 +9,8 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
 
     protected bool Writable { get; } = writable;
 
+    protected virtual ClassVal? ClassType => Owner.Type as ClassVal;
+
     private readonly Dictionary<string, Variable> _made = [];
 
     public override Variable? LookupField(string name)
@@ -16,7 +18,7 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
         if (Stored(name) is { } here) return here;
         if (_made.TryGetValue(name, out var cached)) return cached;
 
-        if (Owner.Type is ClassVal type)
+        if (ClassType is { } type)
         {
             if (type.Members?.Create(type, name) is { } own) { _made[name] = own; return own; }
 
@@ -46,7 +48,7 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
             foreach (var name in StoredHere.Select(kv => kv.Key))
                 if (seen.Add(name)) yield return name;
 
-            if (Owner.Type is ClassVal type)
+            if (ClassType is { } type)
             {
                 if (type.Members is { } own)
                 {
@@ -90,3 +92,8 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
 internal sealed class MemberTable(ObjectVal self) : VirtualScope(self, writable: true);
 
 internal class ValueTable(RuntimeValue value) : VirtualScope(value);
+
+internal sealed class TypeTable(ClassVal type) : VirtualScope(type)
+{
+    protected override ClassVal? ClassType => type;
+}

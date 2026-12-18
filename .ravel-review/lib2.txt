@@ -1,0 +1,38 @@
+lib/208_monad.rav                   这行去 stderr
+OK
+lib/229_io_fs.rav                   这行去 stderr（比对不到，只在终端上看得见）
+OK
+lib/241_json.rav                    OK
+lib/244_expected.rav                OK
+lib/245_dispatch.rav                OK
+lib/246_generator.rav               OK
+lib/247_time.rav                    OK
+lib/248_seqs.rav                    OK
+lib/249_args_env.rav                OK
+lib/250_test.rav                    OK
+lib/252_ienumerable.rav             OK
+lib/253_seq_monad.rav               OK
+lib/254_random.rav                  OK
+lib/255_range.rav                   OK
+lib/256_regex.rav                   OK
+lib/257_dataclass.rav               OK
+lib/260_format.rav                  OK
+lib/261_text.rav                    OK
+lib/262_encoding.rav                OK
+lib/263_csv.rav                     OK
+lib/270_io_entries.rav              OK
+lib/272_hash.rav                    OK
+lib/273_uuid.rav                    OK
+lib/274_sqlite.rav                  OK
+lib/275_structures.rav              OK
+lib/276_args.rav                    OK
+lib/277_table.rav                   OK
+lib/278_log.rav                     OK
+lib/279_crypto.rav                  OK
+lib/282_zip.rav                     OK
+lib/283_glob.rav                    OK
+lib/284_xml.rav                     OK
+lib/285_terminal.rav                OK
+lib/287_html.rav                    OK
+
+  通过 34，失败 0，待办 0 

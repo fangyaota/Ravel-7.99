@@ -32,11 +32,10 @@ public readonly struct BoxedValue(RuntimeValue value, Interpreter interp)
         return interp.PropertyGetter(BuiltinClasses.BindProperty(prop!, value), name);
     }
 
-    private FunctionVal ResolveOperator(string op)
+    private RuntimeValue ResolveOperatorValue(string op)
     {
         if (Value.MemberScope.LookupField(op)?.Value is FunctionVal fn)
-
-            return fn is ISelfBinding ? ObjectVal.BindMethod(fn, Value) : fn;
+            return fn;
 
         if (Value is ObjectVal o
             && ((o.Scope.LookupField(op) is { } own && own.HasAttr(Attr.By))
@@ -46,46 +45,53 @@ public readonly struct BoxedValue(RuntimeValue value, Interpreter interp)
         throw new RuntimeException(Messages.T("runtime.operator.unsupported", Value.Type, op), ErrorKind.Type);
     }
 
+    private bool IsUnbound(RuntimeValue value, string name)
+        => !OperatorSymbols.IsSymbol(name)
+           && ((value is ModuleVal mv && mv.Scope.Contains(name))
+               || (value is PropertyVal && (name == ObjectVal.GetterMember || name == ObjectVal.SetterMember)));
+
     public BoxedValue GetMember(string name)
     {
+        var v = GetMemberValue(name);
+        return new BoxedValue(
+            !IsUnbound(Value, name) && v is ISelfBinding && v is FunctionVal sf ? ObjectVal.BindMethod(sf, Value) : v,
+            interp);
+    }
 
+    public RuntimeValue GetMemberValue(string name)
+    {
         if (OperatorSymbols.IsSymbol(name))
-            return new BoxedValue(ResolveOperator(name), interp);
+            return ResolveOperatorValue(name);
 
         if (Value is PropertyVal pv)
         {
-            if (name == ObjectVal.GetterMember) return new BoxedValue(pv.Getter, interp);
-            if (name == ObjectVal.SetterMember) return new BoxedValue(pv.Setter, interp);
+            if (name == ObjectVal.GetterMember) return pv.Getter;
+            if (name == ObjectVal.SetterMember) return pv.Setter;
         }
 
         if (Value is ModuleVal mv && mv.Scope.Contains(name))
         {
             var vr = mv.Scope.Lookup(name);
             CheckModuleReadAccess(mv, vr, name);
-            return new BoxedValue(vr.Value, interp);
+            return vr.Value;
         }
 
         var member = Value.MemberScope.LookupField(name);
         if (member == null)
         {
-
             if (Value is not ModuleVal
                 && BuiltinClasses.TraitSlot(interp, Value, name, allowPlain: true) is { } plain
                 && !plain.Slot.HasAttr(Attr.By))
             {
                 if (Value is ObjectVal owner) CheckObjectReadAccess(owner, plain.Slot, name);
-                return new BoxedValue(BuiltinClasses.BindPlain(plain), interp);
+                return BuiltinClasses.BindPlain(plain);
             }
 
             throw new RuntimeException(Messages.T("runtime.member.unknown_method", Value.KindName, name), ErrorKind.Attribute);
         }
 
         if (Value is ObjectVal obj) CheckObjectReadAccess(obj, member, name);
-
-        var v = member.Value;
-        return new BoxedValue(
-            v is ISelfBinding && v is FunctionVal sf ? ObjectVal.BindMethod(sf, Value) : v,
-            interp);
+        return member.Value;
     }
 
     internal static void GateRead(Variable v, string name, Interpreter interp)

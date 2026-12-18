@@ -4,6 +4,7 @@
 # 末尾再拿一个真的库文件走一遍开头收尾(在 `.io-test/` 下,结尾删干净)。
 using "sqlite.rav"
 using "io.rav"        # 末尾拿 `Io.File` 当条目试试
+using "keys.rav"
 
 db := Sqlite.Memory ()
 print (db.Where ())

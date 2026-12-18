@@ -26,7 +26,7 @@ unterminated_string = "字符串未闭合，缺少结束符 '{0}'"
 
 [parse.parser]
 expand_needs_body = "Expand 之后必须跟随一个表达式"
-expand_needs_name = "Expand 之后必须为名称，可含点号；实际为 {0}"
+attribute_needs_name = "#[ 之后要求属性名，实际为 {0}"
 bare_lambda_annotation = "未加括号的 lambda 形参不允许携带类型注解"
 comma_not_allowed = "此处不允许出现 `,'`"
 directive_needs_bool = "指令 '#[{0}]' 要求 true 或 false，实际为 '{1}'"
@@ -115,10 +115,8 @@ unclosed_paren = "模式括号未闭合"
 [parse.strip]
 
 [runtime.builtin]
-assert_requires_bool = "assert 要求布尔条件，实际为 {0}"
 property_requires_getter = "property 要求提供 getter，实际为 {0}"
 property_requires_setter = "property 要求提供 setter 函数"
-assertion_failed = "断言失败：{0}"
 arg_function = "一个函数"
 arg_message = "{0} 的消息"
 arg_module_name = "{0} 的模块名"
@@ -129,6 +127,9 @@ unknown_text_key = "缺少对应的错误文案：{0}"
 reject_type = "该槽位要求 {0}，实际为 {1}"
 arg_path_string = "一个路径字符串"
 arg_class_or_interface = "一个类或接口"
+references_path_needs_list = "ReferencesPath 要求一个列表，实际为 {0}"
+references_path_needs_string = "ReferencesPath 的元素要求字符串，实际为 {0}"
+export_needs_module = "export 要求一个模块，实际为 {0}"
 
 [runtime.call]
 default_continuation_not_callable = "无法调用空的续延"
@@ -304,7 +305,7 @@ key_not_default = "键类型 {0} 不具备默认键。仅按值比较的类型�
 ambiguous_import = "using 存在歧义：{1} 均匹配"
 circular_import = "检测到循环引用：{0}"
 file_not_found = "未找到文件：{0}"
-predefined_not_found = "无法找到 lib/predefined.rav。已搜索：{0}"
+prelude_not_found = "无法找到 lib/prelude.rav。已搜索：{0}"
 
 [runtime.operator]
 colon_needs_type = "':' 的右侧必须为类型，实际为 {0}"

@@ -67,4 +67,4 @@ print ((try { print (none "看"); } (e: Exception) => { "没兜底: " + e.Messag
 # 先
 # 乙
 # 0
-# 没兜底: 参数 'x' 需要 Integer，得到 String
+# 没兜底: 参数 'x' 要求 Integer，实际为 String

@@ -5,6 +5,8 @@
 # 不打时间戳（那是会变的）。
 using "io.rav"
 using "terminal.rav"    # 控制台那三个单例住这儿
+using "iterator.rav"
+using "keys.rav"
 
 root := Io.Dir ".io-test"
 root.Create ()

@@ -1,7 +1,15 @@
+#[Library = "Httpd"]
 using "native.rav"
 using "tasks.rav"
+export Tasks
 using "encoding.rav"
+export Encoding
 using "io.rav"
+export Io
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "Httpd" {
 

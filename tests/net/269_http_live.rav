@@ -5,6 +5,8 @@
 # net
 # slow
 using "http.rav"
+using "iterator.rav"
+using "keys.rav"
 
 base := System.Env "RAVEL_TEST_HTTP"
 
@@ -108,7 +110,7 @@ System.DeletePath ".io-test"
 # 200
 # 好了
 # true
-# 响应太大（超过 1000 字节）
+# 响应过大
 # 200
 # 300000
 # 300000
@@ -121,6 +123,6 @@ System.DeletePath ".io-test"
 # 12
 # DELETE||-
 # 写和删都过了（不报错就是成）
-# 2: 网络文件没得追写（HTTP 里没有这回事）
+# 2: 报错了
 # hello 你好
 # 行: hello 你好

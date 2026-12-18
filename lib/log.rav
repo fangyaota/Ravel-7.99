@@ -1,5 +1,10 @@
+#[Library = "Log"]
 using "singleton.rav"
+export Singleton
 using "time.rav"
+export Times
+using "keys.rav"
+export Keys
 
 Ravel "Log" {
 
@@ -36,7 +41,7 @@ Ravel "Log" {
         }
 
         SetLevel := (name: string) => {
-            assert (Known name) ("Log: 不认识的级别 '" + name + "'（有 debug / info / warn / error）")
+            (Known name) { (); } { throw (AssertionError ("Log: 不认识的级别 '" + name + "'（有 debug / info / warn / error）")); }
             Level = name
             this
         }
@@ -44,14 +49,14 @@ Ravel "Log" {
         Enabled := (name: string) => { (Rank name) >= (Rank Level); }
 
         Line := (name: string message: object) => {
-            out := ""
-            Stamp { out += ((Now ()).ToString ()); out += " "; } { 0; }
-            out += "["
-            out += (name.ToUpper ())
-            out += "] "
-            !(Tag.IsEmpty ()) { out += Tag; out += ": "; } { 0; }
-            out += (string message)
-            out
+            out := []
+            Stamp { out.Add (((Now ()).ToString ())); out.Add (" "); } { 0; }
+            out.Add ("[")
+            out.Add ((name.ToUpper ()))
+            out.Add ("] ")
+            !(Tag.IsEmpty ()) { out.Add (Tag); out.Add (": "); } { 0; }
+            out.Add ((string message))
+            out.Join ""
         }
 
         Emit := (text: string) => {

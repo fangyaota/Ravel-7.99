@@ -1,4 +1,10 @@
+#[Library = "IoMem"]
 using "iomonad.rav"
+export IoMonad
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "IoMem" {
 

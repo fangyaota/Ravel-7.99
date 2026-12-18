@@ -1,3 +1,4 @@
+#[Library = "Amb"]
 Ravel "Amb" {
     AmbNext := () => { throw (IndexError ("没有可回溯的选择点了")); }
 

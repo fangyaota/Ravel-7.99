@@ -5,6 +5,18 @@ public class Scope(Scope? parent = null)
     private Dictionary<string, Variable>? _vars;
     public Scope? Parent { get; private set; } = parent;
 
+    public bool? AutoImportHere { get; set; }
+
+    public bool AutoImportEnabled
+    {
+        get
+        {
+            for (var s = this; s != null; s = s.Parent)
+                if (s.AutoImportHere is { } flag) return flag;
+            return true;
+        }
+    }
+
     public void Reparent(Scope parent) => Parent = parent;
 
     private Variable? Find(string name)

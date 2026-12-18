@@ -1,4 +1,10 @@
+#[Library = "IoJson"]
 using "path.rav"
+export Path
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 Ravel "IoJson" {
 

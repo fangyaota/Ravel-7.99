@@ -1,17 +1,21 @@
+#[Library = "Random"]
 using "native.rav"
 using "math.rav"
+export Math
+using "iterator.rav"
+export Iterator
 
 readonly IRandom ::= interface {
         internal Next : function = _
 
         internal Int := (rng: Range) => {
             n := rng.Count ()
-            assert (n >= 1) ("Random.Int: " + (rng.ToString ()) + " 里没有可取的数")
+            (n >= 1) { (); } { throw (AssertionError ("Random.Int: " + (rng.ToString ()) + " 里没有可取的数")); }
             (rng.First ()) + (instance.Below n)
         }
 
         internal Below := (n: int) => {
-            assert (n >= 1) ("Random.Below 的上界至少是 1，得到 " + (string n))
+            (n >= 1) { (); } { throw (AssertionError ("Random.Below 的上界至少是 1，得到 " + (string n))); }
             limit := 1073741824 - (1073741824 % n)
             (limit > 0) {
                 v := instance.Next ()
@@ -26,7 +30,7 @@ readonly IRandom ::= interface {
             p : Range {
                 lo := real (p.Start ())
                 hi := real (p.End ())
-                assert (lo <= hi) ("Random.Real: " + (p.ToString ()) + " 的起点在终点后面")
+                (lo <= hi) { (); } { throw (AssertionError ("Random.Real: " + (p.ToString ()) + " 的起点在终点后面")); }
                 lo + ((instance.Real ()) * (hi - lo))
             } {
                 (instance.Next ()) / 1073741824.0;
@@ -35,7 +39,7 @@ readonly IRandom ::= interface {
 
         internal Normal := (mu: object sigma: object) => {
             s := real sigma
-            assert (s >= 0.0) ("Random.Normal: 标准差不能是负的，得到 " + (string sigma))
+            (s >= 0.0) { (); } { throw (AssertionError ("Random.Normal: 标准差不能是负的，得到 " + (string sigma))); }
             u1 := 1.0 - (instance.Real ())
             u2 := instance.Real ()
             z := (Math.Sqrt ((0.0 - 2.0) * (Math.Log u1))) * (Math.Cos ((2.0 * Math.Pi) * u2))
@@ -46,15 +50,15 @@ readonly IRandom ::= interface {
             items := xs.ToList ()
             weights := ws.ToList ()
 
-            assert ((items.Count ()) == (weights.Count ())) ("Random.Weighted: 值的个数 " + (string (items.Count ())) + " 和权重的个数 " + (string (weights.Count ())) + " 对不上")
-            assert ((items.Count ()) > 0) "Random.Weighted: 空的一串里挑不出东西"
+            ((items.Count ()) == (weights.Count ())) { (); } { throw (AssertionError ("Random.Weighted: 值的个数 " + (string (items.Count ())) + " 和权重的个数 " + (string (weights.Count ())) + " 对不上")); }
+            ((items.Count ()) > 0) { (); } { throw (AssertionError "Random.Weighted: 空的一串里挑不出东西"); }
 
             total := 0.0
             weights.Foreach (w: object) => {
-                assert ((real w) >= 0.0) ("Random.Weighted: 权重不能是负的（得到 " + (string w) + "）")
+                ((real w) >= 0.0) { (); } { throw (AssertionError ("Random.Weighted: 权重不能是负的（得到 " + (string w) + "）")); }
                 total += real w
             }
-            assert (total > 0.0) "Random.Weighted: 权重加起来得大于 0"
+            (total > 0.0) { (); } { throw (AssertionError "Random.Weighted: 权重加起来得大于 0"); }
 
             pick := (instance.Real ()) * total
             acc := 0.0
@@ -70,8 +74,8 @@ readonly IRandom ::= interface {
 
         internal Choices := (n: int xs: IEnumerable) => {
             pool := xs.ToList ()
-            assert ((pool.Count ()) > 0) "Random.Choices: 空的一串里挑不出东西"
-            assert (n >= 0) ("Random.Choices: 个数不能是负的，得到 " + (string n))
+            ((pool.Count ()) > 0) { (); } { throw (AssertionError "Random.Choices: 空的一串里挑不出东西"); }
+            (n >= 0) { (); } { throw (AssertionError ("Random.Choices: 个数不能是负的，得到 " + (string n))); }
             out := []
             i := 0
             while { i < n; } { out.Add (pool.At (instance.Below (pool.Count ()))); i += 1; }
@@ -79,7 +83,7 @@ readonly IRandom ::= interface {
         }
 
         internal Bytes := (n: int) => {
-            assert (n >= 0) ("Random.Bytes: 个数不能是负的，得到 " + (string n))
+            (n >= 0) { (); } { throw (AssertionError ("Random.Bytes: 个数不能是负的，得到 " + (string n))); }
             out := []
             i := 0
             while { i < n; } { out.Add (instance.Below 256); i += 1; }
@@ -90,7 +94,7 @@ readonly IRandom ::= interface {
 
         internal Choice := (xs: IEnumerable) => {
             got := xs.ToList ()
-            assert ((got.Count ()) > 0) "Random.Choice: 空的一串里挑不出东西"
+            ((got.Count ()) > 0) { (); } { throw (AssertionError "Random.Choice: 空的一串里挑不出东西"); }
             got.At (instance.Below (got.Count ()))
         }
 
@@ -109,7 +113,7 @@ readonly IRandom ::= interface {
 
         internal Sample := (n: int xs: IEnumerable) => {
             out := instance.Shuffle xs
-            assert ((n >= 0) && (n <= (out.Count ()))) ("Random.Sample: 要 " + (string n) + " 个，只有 " + (string (out.Count ())) + " 个可取")
+            ((n >= 0) && (n <= (out.Count ()))) { (); } { throw (AssertionError ("Random.Sample: 要 " + (string n) + " 个，只有 " + (string (out.Count ())) + " 个可取")); }
             out.Take n
         }
 }

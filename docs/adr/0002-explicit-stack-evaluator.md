@@ -35,7 +35,7 @@ Frame (Parent, Scope, Results)
 └── ControlFrame     控制帧（with/callcc/using/eval/alternate/class-init/compose/class-op/call-assign/call-return/ctor-apply）
 ```
 
-> 控制帧清单后来缩过：`if`/`while`/`foreach` 已搬进 `lib/predefined.rav` 用 Ravel 实现
+> 控制帧清单后来缩过：`if`/`while`/`foreach` 已搬进 `lib/prelude.rav` 用 Ravel 实现
 > （条件靠可调用的 `true`/`false`，循环靠 callcc 跳转），`ControlKind` 因此只剩 11 个值。
 > `ctor-apply` 是后来加的（构造器柯里化）。详见 `CONTEXT.md` 的「控制流」一节。
 

@@ -1,3 +1,4 @@
+using "iterator.rav"
 result := callcc (k: function) => {
     k 42
 }
@@ -181,7 +182,7 @@ print mm
 print "end"
 }
 
-ReferencesPath = ["tests/lang/"]
+System.ReferencesPath = ["tests/lang/"]
 already := false
 hook: object = 0
 

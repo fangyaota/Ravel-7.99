@@ -3,7 +3,7 @@
 # 下一次 `using` 同一个文件被当成循环引用;而 `_loaded` 已经记过一笔,
 # 所以就算不报循环引用,也会静默地"跳过重读"。
 # 现在一次顶层运行算一次事务,错误交接后按 Using 帧记下的深度截断(见 Runtime/Interpreter.Stack.cs)。
-ReferencesPath = ["tests/module/"]
+System.ReferencesPath = ["tests/module/"]
 try { using "347_throw_body.rav"; } (e: Exception) => { print "第一次: 接住了"; }
 try { using "347_throw_body.rav"; } (e: Exception) => { print "第二次: 接住了"; }
 print "完了"

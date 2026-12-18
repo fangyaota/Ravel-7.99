@@ -1,4 +1,6 @@
+#[Library = "Types"]
 using "text.rav"
+export Text
 
 Ravel "Types" {
 

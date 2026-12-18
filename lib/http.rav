@@ -1,7 +1,15 @@
+#[Library = "Http"]
 using "native.rav"
 using "encoding.rav"
+export Encoding
 using "io.rav"
+export Io
 using "tasks.rav"
+export Tasks
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 
 readonly Response ::= class {
         status: int = 0

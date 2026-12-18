@@ -44,7 +44,7 @@ internal static class Program
                 .WithExample("strip", "out/lib");
             config.AddCommand<AstCommand>("ast").WithDescription(Messages.T("cli.ast_description"))
                 .WithExample("ast", "lib tests examples")
-                .WithExample("ast", "--source lib/predefined.rav")
+                .WithExample("ast", "--source lib/prelude.rav")
                 .WithExample("ast", "--out out/ast lib tests examples");
         });
         return app.Run(head);

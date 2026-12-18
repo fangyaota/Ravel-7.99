@@ -1,3 +1,5 @@
+using "iterator.rav"
+export Iterator
 print (typeof 5)
 print (typeof "s")
 print (typeof true)

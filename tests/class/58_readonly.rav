@@ -21,7 +21,7 @@ Ex.Try { Ex.Throw := 1; } (e: Exception) => { print ("模块 API: " + "报错了
 
 Ex.HandlerStack = [1]
 print (Ex.HandlerStack)
-print (ReferencesPath)
+print (System.ReferencesPath)
 
 f := () => { print := 9; print; }
 print (f ())
@@ -129,7 +129,7 @@ try { c.secret = 1; } (e: Exception) => { print ("blocked: " + "报错了"); }
 # 重新定义: 报错了
 # 模块 API: 报错了
 # [1]
-# []
+# ![]
 # 9
 # true
 # done

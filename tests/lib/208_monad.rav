@@ -7,6 +7,7 @@
 #   2) `((Some 5).Map f).Value` —— 不给 Map 的结果套括号,`.Value` 会贴到 f 上
 
 # 两种情况的类型相同,`is` 分不出来;问有没有值用 IsSome ()
+using "iterator.rav"
 print ((Some 5) : Option)
 print ((Some 5).IsSome ())
 print (None.IsSome ())

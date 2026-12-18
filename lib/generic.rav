@@ -1,3 +1,4 @@
+#[Library = "Generics"]
 # 泛型:给类型实参,得到一个具体的类。
 #
 # 这是**函数**版本(不是元类):`Generic [...] 块` 就是一次普通调用 —— 两个实参是
@@ -13,58 +14,64 @@
 # 带父类写 `Generic ["T"] (父类) { … }`;收几个构造实参由类体自己写的 `init` 决定,
 # 不写 `init` 就是无参构造(字段取类体给的默认值),与普通类一样。
 using "func.rav"
+export Func
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
+Ravel "Generics" {
+    private isNameStart := (c: object) => { c.IsLetter () { true; } { c == '_'; } }
+    private isNameRest := (c: object) => { isNameStart c { true; } { c.IsDigit (); } }
 
-private isNameStart := (c: object) => { c.IsLetter () { true; } { c == '_'; } }
-private isNameRest := (c: object) => { isNameStart c { true; } { c.IsDigit (); } }
-
-# 类型参数名在**声明时**就查:重复、空、不是标识符都当场报 —— 名字错不该等到建类才发现。
-private checkNames := (typeList: list) => {
-    seen := {->}
-    typeList.Foreach t => {
-        assert (t : string) ("Generic 的类型参数名必须是字符串，得到 " + (string (typeof t)))
-        assert (!(t.IsEmpty ())) "Generic 的类型参数名不能是空的"
-        assert (!(seen.ContainsKey t)) ("Generic 的类型参数名重复：" + t)
-        cs := t.Chars ()
-        ok := isNameStart (cs.At 0)
-        (cs.Skip 1).Foreach (c) => {
-            isNameRest c { 0; } { ok = false; }
-        }
-        assert ok ("Generic 的类型参数名不是标识符：" + t)
-        seen[t] = true
-    }
-}
-
-# 建"收类型参数的那个类":它的 init 由 Func.Gather 攒够 typeList.Count() 个实参,
-# 然后用同一份类体、把每个参数名 Define 进类体作用域,建出具体类。
-# 让某个元类按它的规矩建类：有父类就 `元类 父类 类体`，没有就 `元类 类体`
-# （两者是不同分量的调用，不能统一写成 `元类 object 类体` —— enum 只认它的 1 参 / 父枚举 2 参）。
-private built := (meta: type parent: object body: function) => {
-    (parent == object) { (meta) body; } { (meta parent) body; }
-}
-
-private make := (typeList: list meta: type parent: object body: function) => {
-    checkNames typeList
-    cache := {->}
-    (type object) {
-        init = (Func.Gather (typeList.Count ()) ((valueList) => {
-            base := (typeof this).Name
-            key := !valueList
-            cache.ContainsKey key {
-                cache[key];
-            } {
-                c := built meta parent (body.Prepend ((sc) => {
-                    typeList.Zip(valueList).Foreach [t v] => {
-                        sc.Define t v
-                    }
-                }))
-                c.Name = base + "<" + (valueList.Join ", ") + ">"
-                cache[key] = c
-                c
+    # 类型参数名在**声明时**就查:重复、空、不是标识符都当场报 —— 名字错不该等到建类才发现。
+    private checkNames := (typeList: list) => {
+        seen := {->}
+        typeList.Foreach t => {
+            (t : string) { (); } { throw (AssertionError ("Generic 的类型参数名必须是字符串，得到 " + (string (typeof t)))); }
+            (!(t.IsEmpty ())) { (); } { throw (AssertionError "Generic 的类型参数名不能是空的"); }
+            (!(seen.ContainsKey t)) { (); } { throw (AssertionError ("Generic 的类型参数名重复：" + t)); }
+            cs := t.Chars ()
+            ok := isNameStart (cs.At 0)
+            (cs.Skip 1).Foreach (c) => {
+                isNameRest c { 0; } { ok = false; }
             }
-        }))
+            ok { (); } { throw (AssertionError ("Generic 的类型参数名不是标识符：" + t)); }
+            seen[t] = true
+        }
     }
-}
 
-readonly Generic := (typeList: list body: function) => { make typeList type object body; }
-                 | (parent: type typeList: list body: function) => { make typeList type parent body; }
-                 | (meta: type parent: type typeList: list body: function) => { make typeList meta parent body; }
+    # 建"收类型参数的那个类":它的 init 由 Func.Gather 攒够 typeList.Count() 个实参,
+    # 然后用同一份类体、把每个参数名 Define 进类体作用域,建出具体类。
+    # 让某个元类按它的规矩建类：有父类就 `元类 父类 类体`，没有就 `元类 类体`
+    # （两者是不同分量的调用，不能统一写成 `元类 object 类体` —— enum 只认它的 1 参 / 父枚举 2 参）。
+    private built := (meta: type parent: object body: function) => {
+        (parent == object) { (meta) body; } { (meta parent) body; }
+    }
+
+    private make := (typeList: list meta: type parent: object body: function) => {
+        checkNames typeList
+        cache := {->}
+        (type object) {
+            init = (Func.Gather (typeList.Count ()) ((valueList) => {
+                base := (typeof this).Name
+                key := !valueList
+                cache.ContainsKey key {
+                    cache[key];
+                } {
+                    c := built meta parent (body.Prepend ((sc) => {
+                        typeList.Zip(valueList).Foreach [t v] => {
+                            sc.Define t v
+                        }
+                    }))
+                    c.Name = base + "<" + (valueList.Join ", ") + ">"
+                    cache[key] = c
+                    c
+                }
+            }))
+        }
+    }
+
+    readonly Generic := (typeList: list body: function) => { make typeList type object body; }
+                     | (parent: type typeList: list body: function) => { make typeList type parent body; }
+                     | (meta: type parent: type typeList: list body: function) => { make typeList meta parent body; }
+}

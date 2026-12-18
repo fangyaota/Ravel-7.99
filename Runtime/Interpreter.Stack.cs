@@ -156,7 +156,7 @@ public partial class Interpreter
     {
         var live = 0;
         for (var f = (Frame?)_top; f != null; f = f.Parent)
-            if (f is ControlFrame { Kind: ControlKind.Using, State: ListVal { Elements: [_, IntVal d] } })
+            if (f is ControlFrame { Kind: ControlKind.Using or ControlKind.AutoImport, State: ListVal { Elements: [_, IntVal d] } })
             {
                 live = d.Value + 1;
                 break;

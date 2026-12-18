@@ -49,9 +49,9 @@ check('扫出来的定义', indexDefinitions(src), [
     { name: 'cond', line: 11, character: 0, kind: 'def' },
 ]);
 
-check('模块名', moduleNameOf('// x\nravel "Seqs"\n'), 'Seqs');
+check('模块名', moduleNameOf('// x\nRavel "Seqs" {\n    a := 1\n}\n'), 'Seqs');
 check('没有模块名', moduleNameOf('readonly a := 1\n'), null);
-check('空模块名也算没有', moduleNameOf('ravel ""\n'), null);
+check('空模块名也算没有', moduleNameOf('Ravel "" {\n    a := 1\n}\n'), null);
 
 // ── 光标底下那个名字 ──
 check('词中间', wordAt('a := bcd + 1', 7), { word: 'bcd', qualifier: null, start: 5, end: 8 });
@@ -70,7 +70,7 @@ const cur = [
     '}',
     'n := 99',                            // 文件后面还有一个同名
 ].join('\n');
-const mod = 'ravel "Seqs"\nMap := (f: function) => { f; }\n';
+const mod = 'Ravel "Seqs" {\n    Map := (f: function) => { f; }\n}\n';
 
 const docs = [
     { key: 'cur.rav', source: cur },
@@ -82,7 +82,7 @@ check('本文件里的局部:取光标之前最近那处',
 
 check('本文件里没有就往后找',
     findDefinition({ word: 'Map', qualifier: 'Seqs' }, docs, 'cur.rav', 0),
-    { key: 'lib/seqs.rav', line: 1, character: 0 });
+    { key: 'lib/seqs.rav', line: 1, character: 4 });
 
 check('带模块名只在那个模块里找',
     findDefinition({ word: 'n', qualifier: 'Seqs' }, docs, 'cur.rav', 0), null);
@@ -161,6 +161,17 @@ check('三引号里的 := 也不算',
 check('注释里的 for … in 不算',
     indexDefinitions('# [x for x in xs]').map((d) => d.name),
     []);
+
+// `#[…]` 是属性,不是注释 —— 它后面的代码照常收
+check('属性后面的定义照收',
+    indexDefinitions('#[IgnoreTypes = true] x := 1').map((d) => d.name),
+    ['x']);
+check('属性值里的 lambda 参数也是名字',
+    indexDefinitions('#[Expand = (t: Tree) => { t.Kind; }] y := 2').map((d) => d.name),
+    ['t', 'y']);
+check('Ravel 模块块不算定义',
+    indexDefinitions('Ravel "m" {\n    a := 1\n}').map((d) => d.name),
+    ['a']);
 
 check('守卫位里的名字是参数',
     indexDefinitions('g := (n > 0) => { n; }').map((d) => d.name),

@@ -42,7 +42,7 @@ print "end"
 # 3
 # 3
 # true
-# 参数 'b' 需要 Integer，得到 String
+# 参数 'b' 要求 Integer，实际为 String
 # 0
 # 1: 报错了
 # 2: 报错了

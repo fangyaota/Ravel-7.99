@@ -67,7 +67,7 @@ public partial class Interpreter
             case VarDefinition v: StepVarDef(nf, v); break;
             case Assignment a: StepAssign(nf, a.Name, a.Value); break;
 
-            case DirectiveStatement: if (nf.Count == 0) Return(nf, VoidVal.Instance); break;
+            case DirectiveStatement d: StepDirective(nf, d); break;
             case ExpandStatement ex: StepExpand(nf, ex); break;
             case ExpandExpr ee: StepExpandExpr(nf, ee); break;
 
@@ -107,11 +107,45 @@ public partial class Interpreter
         }
     }
 
+    private void StepDirective(NodeFrame nf, DirectiveStatement d)
+    {
+        if (d.Name == "AutoImport" && d.Value != null)
+        {
+            if (nf.Count == 0)
+            {
+                PushChild(nf, d.Value);
+                return;
+            }
+
+            if (nf.Result(0) is BoolVal flag) nf.Scope.AutoImportHere = flag.Value;
+            Return(nf, VoidVal.Instance);
+            return;
+        }
+
+        if (nf.Count == 0) Return(nf, VoidVal.Instance);
+    }
+
     private void StepIdent(NodeFrame nf, IdentifierExpr id)
     {
-        if (nf.Count > 0) return;
+        var imported = false;
+        if (nf.Phase == 1)
+        {
+            imported = true;
+            nf.Phase = 0;
+            nf.Results = RList<RuntimeValue>.Empty;
+        }
+        else if (nf.Count > 0)
+        {
+            return;
+        }
+
         var v = nf.Scope.LookupVar(id.Name, out var owner);
-        if (v == null) throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", id.Name), ErrorKind.Name);
+        if (v == null)
+        {
+            if (!imported && nf.Scope.AutoImportEnabled && TryAutoImport(nf, id.Name)) return;
+            throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", id.Name), ErrorKind.Name);
+        }
+
         BoxedValue.GateRead(v, id.Name, this);
         if (v.HasAttr(Attr.By))
         {
@@ -126,6 +160,12 @@ public partial class Interpreter
 
     private void StepCall(NodeFrame nf, CallExpr call)
     {
+        if (call.Function is MemberAccess ma)
+        {
+            StepMemberCall(nf, call, ma);
+            return;
+        }
+
         if (nf.Count == 0)
         {
             PushChild(nf, call.Function);
@@ -141,6 +181,67 @@ public partial class Interpreter
         }
 
         CallInto(nf.Parent!, nf.Result(0), nf.Result(1));
+    }
+
+    private void StepMemberCall(NodeFrame nf, CallExpr call, MemberAccess ma)
+    {
+        switch (nf.Phase)
+        {
+            case 0:
+                nf.Phase = 1;
+                PushChild(nf, ma.Object);
+                return;
+            case 1:
+            {
+                var obj = nf.Result(0);
+                var byGetter = BoxedValue.TryGetByGetter(this, obj, ma.Member);
+                if (byGetter != null)
+                {
+                    nf.Phase = 3;
+                    CallInto(nf, byGetter, VoidVal.Instance);
+                    return;
+                }
+
+                var box = new BoxedValue(obj, this);
+                var raw = box.GetMemberValue(ma.Member);
+                if (raw is BuiltinMethodVal bm && obj is not ModuleVal
+                    && !(obj is PropertyVal && (ma.Member == ObjectVal.GetterMember || ma.Member == ObjectVal.SetterMember)))
+                    nf.Builtin = bm;
+                else
+                    nf.Stash = box.GetMember(ma.Member).Value;
+
+                nf.Phase = 2;
+                if (call.Argument is BlockExpr blk) FinishMemberCall(nf, new BlockVal(blk, nf.Scope));
+                else PushChild(nf, call.Argument);
+                return;
+            }
+            case 2:
+                FinishMemberCall(nf, nf.Result(1));
+                return;
+            case 3:
+                if (call.Argument is BlockExpr b)
+                {
+                    CallInto(nf.Parent!, nf.Result(1), new BlockVal(b, nf.Scope));
+                    return;
+                }
+                nf.Phase = 4;
+                PushChild(nf, call.Argument);
+                return;
+            default:
+                CallInto(nf.Parent!, nf.Result(1), nf.Result(2));
+                return;
+        }
+    }
+
+    private void FinishMemberCall(NodeFrame nf, RuntimeValue arg)
+    {
+        if (nf.Builtin is { } bm)
+        {
+            _top = nf.Parent!.WithResult(bm.Invoke(this, nf.Result(0), arg));
+            return;
+        }
+
+        CallInto(nf.Parent!, nf.Stash!, arg);
     }
 
     private void StepMemberAccess(NodeFrame nf, MemberAccess ma)

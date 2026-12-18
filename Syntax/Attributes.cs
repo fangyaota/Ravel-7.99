@@ -32,9 +32,8 @@ public static class Attributes
             {
                 if (i + 1 < source.Length && source[i + 1] == '[')
                 {
-                    var end = source.IndexOf(']', i + 2);
-                    var stop = source.IndexOf('\n', i + 2);
-                    if (end >= 0 && (stop < 0 || end < stop))
+                    var end = FindAttributeEnd(source, i + 2);
+                    if (end >= 0)
                     {
                         spans.Add(new Span(i, end + 1 - i, source[(i + 2)..end].Trim()));
                         i = end + 1;
@@ -53,6 +52,32 @@ public static class Attributes
         }
 
         return spans;
+    }
+
+    // 从 '[' 之后找配对的 ']'；跳过字符串与字符字面量，嵌套的 [] 按层计数，不跨行。
+    public static int FindAttributeEnd(string source, int start)
+    {
+        var depth = 0;
+        var i = start;
+        while (i < source.Length)
+        {
+            var c = source[i];
+            if (c == '\n') return -1;
+            if (c == '"') { i = SkipString(source, i); continue; }
+            if (c == '\'') { i = SkipCharOrQuote(source, i); continue; }
+            if (c == '[') { depth++; i++; continue; }
+            if (c == ']')
+            {
+                if (depth == 0) return i;
+                depth--;
+                i++;
+                continue;
+            }
+
+            i++;
+        }
+
+        return -1;
     }
 
     public static bool TrySplit(string inner, out string name, out string value)
@@ -108,6 +133,29 @@ public static class Attributes
         }
 
         return fallback;
+    }
+
+    // 文件开头那串属性里取某个属性的值（去掉两端引号）；没有就是 null。
+    public static string? LeadingValue(string source, string name)
+    {
+        foreach (var raw in source.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0) continue;
+            if (line[0] == '#')
+            {
+                if (line.Length > 1 && line[1] == '[')
+                {
+                    var end = line.IndexOf(']');
+                    if (end > 0 && TrySplit(line[2..end], out var got, out var value) && got == name)
+                        return value;
+                }
+                continue;
+            }
+            if (line.StartsWith("Ravel", StringComparison.Ordinal)) continue;
+            break;
+        }
+        return null;
     }
 
     public static string Expand(string source, string? file)

@@ -1,3 +1,7 @@
+using "iterator.rav"
+using "numbers.rav"
+using "sorting.rav"
+using "keys.rav"
 Ravel "m43" {
 Method ::= interface {
     whom := () => { "serving " + (instance.ToString ()); }
@@ -225,22 +229,22 @@ print (((add 1) >> dbl) 2)
 # done
 # Base
 # Base
-# 继承: `Base` 被 seal 了 —— 不能再被继承
+# 继承: `Base` 已被 seal，不允许继承
 # hi
 # true
 # []
 # true
 # 实现: I 已被密封
 # true
-# 隔一层: `A` 被 seal 了 —— 不能再被继承（`B` 就在它的链上）
-# 不是类: seal 需要一个类或接口，得到 Integer
-# int: `Integer` 被 seal 了 —— 不能再被继承
-# list: `List` 被 seal 了 —— 不能再被继承
-# dict: `Dict` 被 seal 了 —— 不能再被继承
-# range: `Range` 被 seal 了 —— 不能再被继承
+# 隔一层: `A` 已被 seal，不允许继承；`B` 位于其继承链上
+# 不是类: seal 要求一个类或接口，实际为 Integer
+# int: `Integer` 已被 seal，不允许继承
+# list: `List` 已被 seal，不允许继承
+# dict: `Dict` 已被 seal，不允许继承
+# range: `Range` 已被 seal，不允许继承
 # true
 # impl: IValue 已被密封
-# [IValue BaseInterface IKey IComparable INumber]
+# [IValue BaseInterface IComparable INumber IKey]
 # [IValue BaseInterface IFunctionAlt]
 # true
 # true

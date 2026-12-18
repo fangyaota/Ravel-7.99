@@ -15,7 +15,7 @@ function getChannel() {
     return channel;
 }
 
-/** 跑 ravel 时的工作目录。必须是工作区根——Ravel 靠 cwd 找 lib/predefined.rav */
+/** 跑 ravel 时的工作目录。必须是工作区根——Ravel 靠 cwd 找 lib/prelude.rav */
 function workspaceCwd() {
     const folder = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0];
     return folder ? folder.uri.fsPath : process.cwd();
@@ -133,7 +133,7 @@ async function runFileInTerminal(uri) {
         `"Ravel: ${path.basename(file)}"`,
         'cmd', '/k', line,
     ], {
-        cwd: workspaceCwd(),    // Ravel 靠 cwd 找 lib/predefined.rav
+        cwd: workspaceCwd(),    // Ravel 靠 cwd 找 lib/prelude.rav
         detached: true,
         stdio: 'ignore',
         windowsVerbatimArguments: true,

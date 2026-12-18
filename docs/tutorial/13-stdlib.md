@@ -1,6 +1,6 @@
 # 13、标准库索引
 
-Ravel 的库都是 `.rav` 源码，放在仓库的 `lib/` 下。`lib/predefined.rav` 会自动引入，所以迭代器、生成器、排序、时间、异常、`expected` 这些不用手动 `using`；其余库按需引入：`using "math.rav"`，或整包引入 .NET 扩展 `using "Ravel.Extensions"`。
+Ravel 的库都是 `.rav` 源码，放在仓库的 `lib/` 下。`lib/prelude.rav` 会自动引入，所以迭代器、生成器、排序、时间、异常、`expected` 这些不用手动 `using`；其余库按需引入：`using "math.rav"`，或整包引入 .NET 扩展 `using "Ravel.Extensions"`。
 
 本章只做索引：每个库一句话，用到时再去读源码——源码就是文档，名字本身说明用途。
 
@@ -31,14 +31,15 @@ print (Math.Square 5)
 
 | 库 | 作用 |
 | --- | --- |
-| `iterator.rav` | `IEnumerable`、`IList`、`IMonad`、`Enumerator`、`Generator` 的默认实现 |
+| `iterator.rav` | `IEnumerable`、`IEnumerator`、`IList`、`Enumerator`、`RangeCursor`（`IEnumerable` 的默认实现） |
 | `generator.rav` | 惰性序列 `Generator` 与 `Yield` |
+| `monad.rav` | `IMonad`、`Option`、`Some`、`None`（`?.`、`??` 背后的单子协议） |
+| `iomonad.rav` | `IO` 的单子实现 |
 | `sorting.rav` | 排序 |
 | `cached.rav` | 记忆化 |
-| `monad.rav`、`iomonad.rav` | `?.`、`??` 背后的单子协议 |
 | `func.rav` | `Func.Gather n g`：收满 `n` 个值后打包成列表交给 `g` |
 
-`Map` / `Where` / `Foreach` / `Fold` / `SortBy` 这些是引擎成员，不用引入库；`ToList ()` / `ToSet ()` / `ToDict ()` / `Distinct ()` / `Take` / `Skip` / `Concat` / `Join` / `Flatten ()` / `Chunk n` / `Zip ys` / `Group f` / `Frequency ()` 来自预载的 `IEnumerable`。
+`Map` / `Where` / `Foreach` / `Fold` / `SortBy` 这些是引擎成员，不用引入库；`ToList ()` / `ToSet ()` / `ToDict ()` / `Distinct ()` / `Take` / `Skip` / `Concat` / `Join` / `Flatten ()` / `Chunk n` / `Zip ys` / `Group f` / `Frequency ()` 来自 `iterator.rav` 的 `IEnumerable`，先 `using "iterator.rav"` 才能用。
 
 `Func.Gather n g` 收齐 `n` 个值之后把它们打包成一个列表交给 `g`，返回 `g` 的返回值；收齐之前它返回的是「只再收一个值」的函数：
 

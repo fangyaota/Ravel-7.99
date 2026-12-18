@@ -33,7 +33,8 @@ check('namesIn 跳过数字开头的词', namesIn('5n + x', null), ['x']);
 check('namesIn 认中文', namesIn('名字 := 1', null), ['名字']);
 check('namesIn exclude', namesIn('a := b', new Set(['a'])), ['b']);
 
-check('importsOf', importsOf('ravel "A"\nusing "seqs.rav"\nusing "x.rav"'), ['seqs.rav', 'x.rav']);
+check('importsOf', importsOf('Ravel "A" {\nusing "seqs.rav"\nusing "x.rav"\n}'), ['seqs.rav', 'x.rav']);
+check('codeOnly 里属性后面还是代码', namesIn('#[IgnoreTypes = true] x := 1', null).includes('x'), true);
 
 check('paramsOfLine 空表', paramsOfLine('f := () => { 0; }'), { text: '()', params: [] });
 check('paramsOfLine 空格分隔', paramsOfLine('Map := (init: object f: function) => { 0; }').params,

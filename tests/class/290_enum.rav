@@ -1,6 +1,7 @@
 # enum/flags/singleton
 using "enum.rav"
 using "singleton.rav"
+using "iterator.rav"
 
 Ravel "290_main0" {
 using "enum.rav"

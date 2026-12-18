@@ -9,7 +9,7 @@ public enum TokenType
 
     Identifier,
 
-    Directive,
+    AttributeOpen,
 
     LeftParen,
     RightParen,

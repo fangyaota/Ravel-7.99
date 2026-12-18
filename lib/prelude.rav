@@ -40,7 +40,6 @@ readonly BaseInterface := System.BaseInterface
 readonly Json := System.Json
 readonly Tree := System.Tree
 
-ReferencesPath: list = []
 
 readonly print ::= (v: object) => { System.WriteLine (v.ToString ()); self; }
 readonly true := System.True
@@ -49,10 +48,10 @@ readonly NaN := System.NaN
 readonly Inf := System.Inf
 readonly typeof := System.TypeOf
 readonly cmd := System.Cmd
-readonly assert := System.Assert
 readonly eval := System.Eval
 readonly with := System.With
 readonly using := System.Using
+readonly export := System.Export
 readonly use := System.Use
 readonly impl := System.Impl
 readonly exit := System.Exit
@@ -66,19 +65,8 @@ readonly while := (c: function body: function) => {
     c.While body;
 }
 
-using "numbers.rav"
-
-using "monad.rav"
-using "iterator.rav"
-using "cached.rav"
-using "generator.rav"
-using "sorting.rav"
-using "time.rav"
-using "keys.rav"
 using "exceptions.rav"
-using "expected.rav"
-using "amb.rav"
-using "bench.rav"
+export Ex
 
 readonly callcc := (f: function) => {
     System.CallCC (k: function) => {
@@ -93,6 +81,10 @@ readonly callcc := (f: function) => {
 
 readonly try := Ex.Try
 readonly throw := Ex.Throw
+
+readonly assert := (cond: bool) => {
+    cond { (); } { throw (AssertionError "断言没通过"); }
+}
 
 readonly reject := (e) => {
     throw (e);

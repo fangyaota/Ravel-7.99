@@ -1,5 +1,6 @@
 # bench:墙钟计时。只验形状与顺序关系,毫秒数不写死。
 
+using "keys.rav"
 r := Bench.Bench 3 (() => { i := 0; while { i < 100; } { i += 1; } })
 print (r.Get "runs")
 print ((r.Get "total") >= 0)

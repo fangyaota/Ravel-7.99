@@ -1,6 +1,11 @@
+#[Library = "Hash"]
 using "native.rav"
 using "encoding.rav"
+export Encoding
 using "bits.rav"
+export Bits
+using "iterator.rav"
+export Iterator
 
 Ravel "Hash" {
 

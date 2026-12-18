@@ -33,9 +33,9 @@ const CLASS_DEF = new RegExp(
 /** 一个对象指自己时用的那几个名字(`self` 是成员表里那个,`this` / `instance` 是别名) */
 const SELF_NAMES = new Set(['self', 'this', 'instance']);
 
-/** 模块名:`ravel "Seqs"` 那一句。没有(或者写的是 `""`)就是没有 */
+/** 模块名:`Ravel "Seqs" { … }` 那一句。没有(或者写的是 `""`)就是没有 */
 function moduleNameOf(source) {
-    const m = /^\s*ravel\s+"([^"]*)"/mu.exec(source);
+    const m = /^\s*Ravel\s+"([^"]*)"/mu.exec(source);
     return m && m[1] ? m[1] : null;
 }
 
@@ -57,6 +57,17 @@ function mask(source) {
     while (i < n) {
         const c = source[i];
         if (c === '#') {
+            if (source[i + 1] === '[') {
+                // `#[名字 = 值]`:属性和名字不是代码(抹掉),等号后面的值表达式照常扫
+                let j = i + 2;
+                while (j < n && /[\p{L}\p{N}_]/u.test(source[j])) j++;
+                blank(i, j);
+                let k = j;
+                while (k < n && (source[k] === ' ' || source[k] === '\t')) k++;
+                if (source[k] === '=' || source[k] === ']') blank(i, k + 1);
+                i = j;
+                continue;
+            }
             const e = source.indexOf('\n', i);
             const end = e < 0 ? n : e;
             blank(i, end);

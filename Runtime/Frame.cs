@@ -22,6 +22,10 @@ public record NodeFrame : Frame
 {
     public AstNode Node { get; internal set; }
 
+    internal RuntimeValue? Stash;
+    internal BuiltinMethodVal? Builtin;
+    internal int Phase;
+
     public NodeFrame(AstNode node) => Node = node;
 
     internal NodeFrame Rent(AstNode node, Frame parent)
@@ -31,6 +35,9 @@ public record NodeFrame : Frame
         Scope = parent.Scope;
         Results = RList<RuntimeValue>.Empty;
         CallSite = null;
+        Stash = null;
+        Builtin = null;
+        Phase = 0;
         return this;
     }
 }

@@ -16,9 +16,12 @@ public abstract record RuntimeValue
     public virtual Scope MemberScope => ValueMemberTable(this);
 
     private static readonly ConditionalWeakTable<RuntimeValue, Scope> ValueTables = new();
+    private static readonly ConditionalWeakTable<ClassVal, Scope> TypeTables = new();
 
     internal static Scope ValueMemberTable(RuntimeValue v)
-        => ValueTables.GetValue(v, static x => new ValueTable(x));
+        => v is ObjectVal and not BoolVal || v.Type is not ClassVal type
+            ? ValueTables.GetValue(v, static x => new ValueTable(x))
+            : TypeTables.GetValue(type, static t => new TypeTable(t));
 
     public virtual bool HasOwnMembers => false;
 }

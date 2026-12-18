@@ -1,3 +1,8 @@
+#[Library = "Csv"]
+using "iterator.rav"
+export Iterator
+using "keys.rav"
+export Keys
 Ravel "Csv" {
 
     readonly private NeedsQuote := (cell: string) => {

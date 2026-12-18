@@ -89,6 +89,7 @@ print ({"a" -> 1 "b" -> 2} - {"b" -> 0})
 **实例**
 
 ```ravel
+using "iterator.rav"
 nums := [1 2 2 3]
 print (nums.Count ())
 print (nums.IsEmpty ())
@@ -152,6 +153,7 @@ true
 **实例**
 
 ```ravel
+using "iterator.rav"
 print ([x * x for x in [1 2 3] if (x > 1)])
 print ({x for x in [1 1 2]})
 print ({x -> x * 10 for x in [1 2]})
@@ -226,6 +228,7 @@ print xs[2..]
 **实例**
 
 ```ravel
+using "iterator.rav"
 print ({1 2 3}[])
 print ({1 2 3}{})
 print ([(1 -> 2) (3 -> 4)]{->})

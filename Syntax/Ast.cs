@@ -41,7 +41,7 @@ public record ExpressionStatement(Expression Expr) : Statement
     public bool Synthetic { get; init; }
 }
 
-public record DirectiveStatement(string Text) : Statement;
+public record DirectiveStatement(string Name, Expression? Value) : Statement;
 
 public record ExpandExpr(Expression Target, Expression Body) : Expression;
 

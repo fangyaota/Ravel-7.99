@@ -1,0 +1,63 @@
+# `#[Library = "…"]` 标记库文件、`#[AutoImport]` 与 `export`。
+using "io.rav"
+using "iterator.rav"
+
+root := Io.Dir ".lib-test"
+root.Create ()
+(root.Child "demo.rav").Write "#[Library = \"Demo\"]\nRavel \"Demo\" {\n    hello := (x: int) => { x + 1; }\n    Answer := 42\n}\n"
+(root.Child "other.rav").Write "#[Library = \"Other\"]\nRavel \"Other\" {\n    v := 7\n}\n"
+(root.Child "plain.rav").Write "Ravel \"Zzz\" {\n    w := 1\n}\n"
+
+System.ReferencesPath = [".lib-test"]
+
+# ① 模块名自动导入
+print (Demo.hello 1)
+
+# ② 库导出的名字也能自动导入（名字落进当前作用域）
+print Answer
+
+# ③ export：把名字导出到当前作用域，模块本身照旧可用
+export Demo
+print (Demo.Answer == Answer)
+
+# ④ 没写 #[Library] 的文件不在扫描范围里
+try { eval "print Zzz.w"; } (e: Exception) => { print ("E: " + e.Message); }
+
+# ⑤ 关掉以后不再自动导入（到作用域结束）
+off := () => {
+    #[AutoImport = false]
+    try { eval "print (Other.v)"; } (e: Exception) => { print ("F: " + e.Message); }
+}
+off ()
+
+# ⑥ 出了那个作用域又恢复
+print (Other.v)
+
+# ⑦ export 后面接的不是模块就报错
+try { export 5; } (e: Exception) => { print ("G: " + e.Message); }
+
+# ⑧ System.ReferencesPath 变了，扫描结果跟着变
+late := Io.Dir ".lib-test2"
+late.Create ()
+(late.Child "late.rav").Write "#[Library = \"Late\"]\nRavel \"Late\" {\n    z := 9\n}\n"
+try { eval "print (Late.z)"; } (e: Exception) => { print ("H: " + e.Message); }
+System.ReferencesPath = [".lib-test" ".lib-test2"]
+print (Late.z)
+
+((root.Files ()).Keys ()).Foreach (f: string) => { (root.Child f).Delete (); }
+root.Delete ()
+((late.Files ()).Keys ()).Foreach (f: string) => { (late.Child f).Delete (); }
+late.Delete ()
+print (root.Exists ())
+
+# --- expected ---
+# 2
+# 42
+# true
+# E: 未定义的变量 'Zzz'
+# F: 未定义的变量 'Other'
+# 7
+# G: export 要求一个模块，实际为 Integer
+# H: 未定义的变量 'Late'
+# 9
+# false

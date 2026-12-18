@@ -30,7 +30,7 @@ print y
 z: int = 9
 print z
 # --- expected ---
-# 警告: 这一句只是个类型判断，什么都没绑 —— 想定义是不是漏了 '='？
+# 警告: 该语句仅为类型判断，未绑定任何名称
 #   --> tests/diag/313_warn_bare_type_test.rav:18:1
 #   18 | x: int
 #      | ^

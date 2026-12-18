@@ -1,3 +1,4 @@
+using "iterator.rav"
 Ravel "m40" {
 Point ::= class { x: int = 1; y: int = 2 }
 Long2 := (s) => { (s.Count ()) >= 2; }
@@ -135,8 +136,8 @@ print ((try { [q w] := 5; } (e: Exception) => { "解构: " + e.Message; }))
 # 光杆 := 改名：2
 # 带类型 / 光杆：1 2
 # 光名字当子模式: 解构赋值要求左侧为模式
-# 条件没过: 'n4' 没过 `|>` 后面那个条件
-# 成员不在: 要求成员 '没有的成员'，可这一份上没有
+# 条件没过: 'n4' 未通过 `|>` 之后的条件
+# 成员不在: 要求成员 '没有的成员'，当前值上不存在
 # 一
 # 二
 # 别
@@ -162,7 +163,7 @@ print ((try { [q w] := 5; } (e: Exception) => { "解构: " + e.Message; }))
 # 3: 运算符 'or' 缺少操作数
 # 别
 # 2: 实参不满足 'v' 的守卫
-# 4: 参数 'e' 需要 Exception，得到 String
+# 4: 参数 'e' 要求 Exception，实际为 String
 # 外面那支
 #   支1 开始
 #   支2 被叫起来
@@ -172,4 +173,4 @@ print ((try { [q w] := 5; } (e: Exception) => { "解构: " + e.Message; }))
 # 换支
 # 7
 # 不是一对
-# 解构: 要的是能按顺序取的东西（list / set / dict / 字符串 / Generator…），得到 Integer
+# 解构: 要求可按顺序访问的值（list / set / dict / 字符串 / Generator 等），实际为 Integer

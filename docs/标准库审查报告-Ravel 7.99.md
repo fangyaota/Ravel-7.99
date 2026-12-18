@@ -2,7 +2,7 @@
 
 > 审查范围：lib/ 全部 61 个 .rav（约 230KB），逐行读完；视角=①结合紧密度（lib↔C# 内建重叠、模块间重复、依赖图）②优化提速 ③重构 ④文件组织。
 > 本报告与《审查报告-Ravel 7.99.md》（引擎与运行时一轮审查）互补，聚焦脚本标准库。
-> 事实来源：7 个分区子代理报告 + 本人完整复读 predefined/encoding/args 3 份 + 13 项关键声明的逐一抽验（抽验 13/13 命中）。行号基于根 lib/（bin/**/lib 为构建副本未计）。
+> 事实来源：7 个分区子代理报告 + 本人完整复读 prelude/encoding/args 3 份 + 13 项关键声明的逐一抽验（抽验 13/13 命中）。行号基于根 lib/（bin/**/lib 为构建副本未计）。
 
 ---
 
@@ -17,7 +17,7 @@
 | 中文标识符 | 27 个（全部在 adaptor） | 公开 API 层判定为设计，私有层 18 个混排 |
 | UTF-8 BOM | 3 文件 | uuid.rav:1、glob.rav:1、structures.rav:1（其余 58 文件无） |
 
-**预载机制**（predefined.rav 全读）：40 个类型别名（int:=System.Integer 等）+ 库实现的 while/callcc/try/throw + **硬性预载 12 模块**（:73-85 numbers/monad/iterator/cached/generator/sorting/time/keys/exceptions/expected/amb/bench）。预载件允许裸全局名；未预载件应 `ravel` 包裹——两种纪律并存但执行不一（违例：expected/time 裸灌 Ok/Err/Expect/Time/Now 最占坑全局名，generic/singleton 未包裹；正面样板：keys.rav:84-86 名空间+定点别名导出、args.rav 全库组织标杆）。
+**预载机制**（prelude.rav 全读）：40 个类型别名（int:=System.Integer 等）+ 库实现的 while/callcc/try/throw + **硬性预载 12 模块**（:73-85 numbers/monad/iterator/cached/generator/sorting/time/keys/exceptions/expected/amb/bench）。预载件允许裸全局名；未预载件应 `ravel` 包裹——两种纪律并存但执行不一（违例：expected/time 裸灌 Ok/Err/Expect/Time/Now 最占坑全局名，generic/singleton 未包裹；正面样板：keys.rav:84-86 名空间+定点别名导出、args.rav 全库组织标杆）。
 
 ---
 
@@ -28,7 +28,7 @@
 3. **random.rav:13-16 取模偏差** — Below `%n` 偏差蔓延 Int/Choices/Shuffle/Sample；Bool/Bytes 靠碰巧整除无偏（换 Next 域即翻车）。修一处拒绝采样即可；IRandom 契约无 Next 域断言。
 4. **test.rav:22-27 Equal 假阳性** — 先 `"${actual}"/"${expected}"` 字符串化再比较，`Equal "x" 1 "1"` 通过。应先值比较，失败消息才字符串化。标准测试库自身的坑。
 5. **隐藏循环依赖（单独使用即断）** — jsonfs.rav:77-78 调 `Io.PathOf/Io.File` 但只声明 using "path.rav"（io↔jsonfs 循环）；iomem.rav:10 调 `Io.Lines` 未声明 io（io↔iomem 循环）。Io 不在预载集，单独 using jsonfs/iomem 后调用即运行时找不到。
-6. **靠加载行序存活的隐形依赖** — monad.rav:3,8 缺 using "generator.rav"、iomonad.rav:16,63 缺 using "monad.rav"；iterator.rav 全文 0 using 却依赖 monad/generator/sorting/predefined 四方（顺序只活在 predefined.rav:75-79）；optics.rav 实际用 monad 的 Some/None 未声明；test.rav:17,30 裸用 `Expect`（定义在 expected.rav:44，全局裸名）零声明；structures.rav:3-50 依赖 monad/iterator/keys 的接口零声明。**单独加载任一件即 NameError。**
+6. **靠加载行序存活的隐形依赖** — monad.rav:3,8 缺 using "generator.rav"、iomonad.rav:16,63 缺 using "monad.rav"；iterator.rav 全文 0 using 却依赖 monad/generator/sorting/prelude 四方（顺序只活在 prelude.rav:75-79）；optics.rav 实际用 monad 的 Some/None 未声明；test.rav:17,30 裸用 `Expect`（定义在 expected.rav:44，全局裸名）零声明；structures.rav:3-50 依赖 monad/iterator/keys 的接口零声明。**单独加载任一件即 NameError。**
 7. **amb.rav:28-39 All 死延续泄漏** — One 已修同问题，All 未套用。
 8. **exceptions.rav:45 加载即 SetErrorHook** — import 副作用改进程行为，不可撤。
 9. **bench.rav:21 n=0 除零**。
@@ -63,7 +63,7 @@
 - 「找首个命中」家族 4 处手写全量扫描（variant.rav:85、enum.rav:74-78/138-140、log.rav:10-12）vs iterator.rav:269/275 Find/TryFind
 - http.rav:79-90 与 :124-135 TrySpec/TrySpecTask 孪生（仅 Sleep↔After 一处差）；repl.rav:463-481/515-521/606-614 三份 try+eval+打印
 - **iterator 遮蔽矩阵**（能力矩阵实测）：C# 侧 SequenceMembers.cs:9-112 为 list/set/dict/pair 装了 22 个同名方法且内建优先（Traits.cs:36 先查 receiver.MemberScope）→ iterator.rav 同名默认对这 4 类容器是死路径；string 另遮蔽 5 个。iterator 的 Take/Skip/Where/Map 惰性 Generator 对内建容器「名存实亡」。真正独有增值：Chunk/Zip/Group/Frequency/Flatten/ToDict/TryFirst/TryFind/SeekIn callcc 早退。**维护陷阱**：文件头应写遮蔽矩阵。
-- adaptor.rav:462/511/581/599 调 Sorting.Sort 无 using（靠 predefined 全局兜底）——依赖图上看不见这条边
+- adaptor.rav:462/511/581/599 调 Sorting.Sort 无 using（靠 prelude 全局兜底）——依赖图上看不见这条边
 - dataclass.rav:51-67 Eq 手写逐元素比较（iterator.rav:116 Zip+All 现成）；log.rav:8-14 Foreach+标志位手造 Contains
 
 ### 3.3 依赖图修正
@@ -108,7 +108,7 @@
 - adaptor.rav Known:65/InOk:66/OutOk:67 三连死、SkipNote:192-196 零调用；repl.rav Colored:78-82 零调用；httpd.rav:103 JsonText 零引用
 - markdown.rav Sub/Find/Code/Bold/Head/Table 公开但全库零外部调用（docsite 只用 LineAt/Tail/Inline/TitleOf/Md）
 - text.rav Tree(:113-134) 全库零调用 ≡ TreeWrap 大宽度版 → 删或一行转发；optics.rav Preview:187≡GetAll:212、IApplicative:35-43 全库无 impl 无引用、Index:167≡KeyAt:173
-- app.rav 带打印副作用的演示脚本混进 lib（应移 samples/）；cas.rav(19B)→native.rav(25B) 两级零内容中转（留一个）；numbers.rav 9 行纯标记接口可并入 predefined
+- app.rav 带打印副作用的演示脚本混进 lib（应移 samples/）；cas.rav(19B)→native.rav(25B) 两级零内容中转（留一个）；numbers.rav 9 行纯标记接口可并入 prelude
 - iterator.rav:284 IEnumerator 重复声明父接口已抽象的 GetEnumerator；:38-44 IEnumerable.Bind 与 IMonad.Bind 默认逐字同（死码）；:324-333 Enumerator 内 Count/At 与 IList 默认逐字重复；11 个空 `impl (IMonad X {;})` 疑似冗余（Traits.cs:118-137 显示 impl 已把父接口计入注册，删一处验证后全删）
 
 ### 5.2 private 漏标
@@ -127,7 +127,7 @@ repl.rav 8 件（Segments:25/Row:84/Pad:103/Balanced:127/Window:160/PageOf:167/B
 - Pad 家族不对称（format.rav:58 Pad≡PadR 自定义填充版、PadL:63 无法自定义）→ (左/右/中)×(fill 可选) 三函数
 - format.rav:34 vs :44 '{' 未闭合报错而孤立 '}' 直通
 - table.rav:164-165 源码内裸换行字面量（他处均 "\n" 转义）——防 CRLF 保存事故
-- 判型风格混用：`typeof ==`（format/table）vs `(x : 类型)`（types）；predefined `::=` 与 `:=` 混用；singleton 小写 vs 其他大写类型名；class/type 都别名 System.Type 且 class 撞语法关键字；print(predefined:44 手写 ToString) vs iomonad PutStr 裸传——对内建自动转字符串假设相反
+- 判型风格混用：`typeof ==`（format/table）vs `(x : 类型)`（types）；prelude `::=` 与 `:=` 混用；singleton 小写 vs 其他大写类型名；class/type 都别名 System.Type 且 class 撞语法关键字；print(prelude:44 手写 ToString) vs iomonad PutStr 裸传——对内建自动转字符串假设相反
 - 中文标识符（adaptor 独有 27 个）：公开 API 签名上的 类型/模块/成员/类名/源码/路径 等与 examples 生态一致（判定为面向中文用户的 API 设计 ✓）；私有层 18 个（基/实参/真名/袋/局/有/理由…）与同文件英文命名混排，单字 袋/局/有 难检索 → 建议私有层统一英文
 
 ### 5.4 错误通道规范

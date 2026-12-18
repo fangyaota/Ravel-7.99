@@ -1,4 +1,5 @@
 # property 属性基础
+using "keys.rav"
 Ravel "138_main0" {
 C := class {
     init = () => { this._val = 0; this; }
@@ -129,7 +130,7 @@ c.probe ()
 # 1
 # 7
 # 9
-# 6: 参数 'q' 需要 Integer，得到 String
+# 6: 参数 'q' 要求 Integer，实际为 String
 # anything
 # 42
 # 5

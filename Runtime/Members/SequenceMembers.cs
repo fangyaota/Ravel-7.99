@@ -47,16 +47,40 @@ internal abstract class SequenceMembers
     }
 
     [ClassMethod("Count")]
-    private static RuntimeValue Count(RuntimeValue self) => IntVal.Of(Items(self).Count());
+    private static RuntimeValue Count(RuntimeValue self)
+        => self is DictVal d ? IntVal.Of(d.Entries.Count) : IntVal.Of(Items(self).Count());
 
     [ClassMethod("IsEmpty")]
-    private static RuntimeValue IsEmpty(RuntimeValue self) => new BoolVal(!Items(self).Any());
+    private static RuntimeValue IsEmpty(RuntimeValue self)
+        => new BoolVal(self is DictVal d ? d.Entries.Count == 0 : !Items(self).Any());
 
     [ClassMethod("First")]
-    private static RuntimeValue First(RuntimeValue self) => FirstOf(Items(self), "First");
+    private static RuntimeValue First(RuntimeValue self)
+    {
+        if (self is DictVal d)
+        {
+            foreach (var kv in d.Entries) return new PairVal(kv.Key, kv.Value);
+            throw Empty("First");
+        }
+        return FirstOf(Items(self), "First");
+    }
 
     [ClassMethod("Last")]
-    private static RuntimeValue Last(RuntimeValue self) => LastOf(Items(self), "Last");
+    private static RuntimeValue Last(RuntimeValue self)
+    {
+        if (self is DictVal d)
+        {
+            var found = false;
+            var last = default(KeyValuePair<RuntimeValue, RuntimeValue>);
+            foreach (var kv in d.Entries) { last = kv; found = true; }
+            if (found) return new PairVal(last.Key, last.Value);
+            throw Empty("Last");
+        }
+        return LastOf(Items(self), "Last");
+    }
+
+    private static RuntimeException Empty(string what)
+        => new(Messages.T("runtime.sequence.sequence_empty", what, Messages.T("runtime.what.sequence")), ErrorKind.Index);
 
     [ClassMethod("ToList")]
     private static RuntimeValue ToList(RuntimeValue self) => new ListVal([.. Items(self)]);
