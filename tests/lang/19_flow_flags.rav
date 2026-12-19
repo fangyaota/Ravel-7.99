@@ -3,22 +3,22 @@ Ravel "m53" {
 Len4 := (s) => { (s.Count ()) > 3; }
 Pos := (n) => { n > 0; }
 
-[a b] |> Len4 := [1 2 3 4]
+[a b ..rest1] |> Len4 := [1 2 3 4]
 print "${a} ${b}"
-print ((try { eval "[a b] |> Len4 := [1 2]"; } (e: Exception) => { e.Message; }))
+print ((try { eval "[a b ..rest2] |> Len4 := [1 2]"; } (e: Exception) => { e.Message; }))
 
 [c |> Pos d] := [5 6]
 print "${c} ${d}"
 print ((try { eval "[c |> Pos d] := [-5 6]"; } (e: Exception) => { e.Message; }))
 
-f := ([a b] |> Len4) => { "参位:${a} ${b}"; }
+f := ([a b ..rest3] |> Len4) => { "参位:${a} ${b}"; }
 print (f [1 2 3 4])
 print ((try { f [1 2]; } (e: Exception) => { e.Message; }))
 
 [[e |> Pos] [g]] := [[5] [6]]
 print "${e} ${g}"
 
-[h: int i] |> Len4 := [1 "x" 3 4]
+[h: int i ..rest4] |> Len4 := [1 "x" 3 4]
 print "${h} ${i}"
 
 IsEven := (n) => { (n % 2) == 0; }

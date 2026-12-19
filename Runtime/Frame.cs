@@ -11,47 +11,11 @@ public abstract record Frame
     public RuntimeValue Result(int i) => Results.At(i);
     public RuntimeValue Last => Results.Last;
 
-    public Frame WithResult(RuntimeValue v)
+    public virtual Frame WithResult(RuntimeValue v)
     {
         Results = Results.Add(v);
         return this;
     }
-}
-
-public record NodeFrame : Frame
-{
-    public AstNode Node { get; internal set; }
-
-    internal RuntimeValue? Stash;
-    internal BuiltinMethodVal? Builtin;
-    internal int Phase;
-
-    public NodeFrame(AstNode node) => Node = node;
-
-    internal NodeFrame Rent(AstNode node, Frame parent)
-    {
-        Node = node;
-        Parent = parent;
-        Scope = parent.Scope;
-        Results = RList<RuntimeValue>.Empty;
-        CallSite = null;
-        Stash = null;
-        Builtin = null;
-        Phase = 0;
-        return this;
-    }
-}
-
-public record BlockExecFrame(BlockExpr Block) : Frame
-{
-    public int Index { get; internal set; }
-
-    internal BlockExecFrame Advance()
-    {
-        Index++;
-        return this;
-    }
-
 }
 
 internal sealed record WhileFrame : Frame
@@ -64,7 +28,6 @@ internal sealed record WhileFrame : Frame
 
 public record ControlFrame(ControlKind Kind, RList<RuntimeValue> Args, RuntimeValue State) : Frame
 {
-
     public T Arg<T>(int i, string owner) where T : RuntimeValue
     {
         var v = Args.At(i);

@@ -8,16 +8,17 @@ public partial class Interpreter
     private RuntimeValue _result = VoidVal.Instance;
     private Scope _rootScope = null!;
 
-    private RuntimeValue RunStack(Program p)
+    private RuntimeValue RunStack(Program p, BcChunk? rootChunk = null)
     {
         _rootScope = _global;
 
-        _top = new BlockExecFrame(new BlockExpr(p.Statements) { Line = 1, Column = 1, Source = p.Source })
-        {
-            Scope = _rootScope
-        };
+        _top = rootChunk is not null
+            ? new CodeFrame(rootChunk) { Parent = null, Scope = _rootScope }
+            : BlockFrame(new BlockExpr(p.Statements) { Line = 1, Column = 1, Source = p.Source }, null, _rootScope);
         _result = VoidVal.Instance;
 
+        var prev = _current;
+        _current = this;
         var loadingDepth = _loading.Count;
         try
         {
@@ -26,22 +27,22 @@ public partial class Interpreter
         }
         finally
         {
-
             UnwindLoading(loadingDepth);
+            _current = prev;
         }
     }
 
     private Scope AmbientScope()
     {
         var f = _top;
-        while (f is not BlockExecFrame && f.Parent != null) f = f.Parent;
+        while (f is not CodeFrame && f.Parent != null) f = f.Parent;
         return f.Scope;
     }
 
     private void SetAmbientScope(Scope scope)
     {
         var f = _top;
-        while (f is not BlockExecFrame && f.Parent != null) f = f.Parent;
+        while (f is not CodeFrame && f.Parent != null) f = f.Parent;
         f.Scope = scope;
         if (f.Parent == null) _rootScope = scope;
     }
@@ -74,10 +75,9 @@ public partial class Interpreter
         {
             switch (_top)
             {
-                case NodeFrame nf: StepNode(nf); break;
-                case BlockExecFrame bf: StepBlockExec(bf); break;
                 case ControlFrame cf: StepControl(cf); break;
                 case WhileFrame wf: StepWhileFrame(wf); break;
+                case CodeFrame cf: StepCode(cf); break;
             }
         }
         catch (RuntimeException ex)
@@ -247,11 +247,13 @@ public partial class Interpreter
         var trace = new List<string>();
         for (var f = top; f != null; f = f.Parent)
         {
-            if (f is not BlockExecFrame bf) continue;
+            string? source;
+            int line, col;
+            if (f is CodeFrame cf) { source = cf.Chunk.Source; (line, col) = (cf.Line, cf.Column); }
+            else continue;
             if (trace.Count >= MaxTrace) continue;
-            var (line, col) = FrameSpot(bf);
             if (line == 0) continue;
-            trace.Add(bf.Block.Source is { } src ? $"{ErrorReport.ShortPath(src)}:{line}:{col}" : $"{line}:{col}");
+            trace.Add(source is { } src ? $"{ErrorReport.ShortPath(src)}:{line}:{col}" : $"{line}:{col}");
         }
 
         return trace;
@@ -260,14 +262,15 @@ public partial class Interpreter
     private static string? NearestSource(Frame top)
     {
         for (var f = top; f != null; f = f.Parent)
-            if (f is BlockExecFrame { Block.Source: { } src }) return src;
+        {
+            if (f is CodeFrame { Chunk.Source: { } src2 }) return src2;
+        }
         return null;
     }
 
     private static (int Line, int Column) FrameSpot(Frame f) => f switch
     {
-        NodeFrame nf => (nf.Node.Line, nf.Node.Column),
-        BlockExecFrame bf => (bf.Block.Line, bf.Block.Column),
+        CodeFrame cf => (cf.Line, cf.Column),
         _ => (0, 0),
     };
 
@@ -275,22 +278,7 @@ public partial class Interpreter
     {
         _top = f.Parent == null ? null! : f.Parent.WithResult(v);
         _result = f.Parent == null ? v : _result;
-
-        if (f is NodeFrame nf) Recycle(nf);
     }
-
-    private readonly Stack<NodeFrame> _nodePool = [];
-
-    private void Recycle(NodeFrame nf)
-    {
-        nf.Parent = null;
-        _nodePool.Push(nf);
-    }
-
-    private NodeFrame RentNode(AstNode node, Frame parent)
-        => _nodePool.Count > 0 ? _nodePool.Pop().Rent(node, parent) : new NodeFrame(node) { Parent = parent, Scope = parent.Scope };
-
-    private void PushChild(Frame parent, AstNode child) => _top = RentNode(child, parent);
 
     private static Frame Clone(Frame f)
     {
@@ -302,10 +290,13 @@ public partial class Interpreter
         {
             parent = chain[i] switch
             {
-                NodeFrame nf => nf with { Parent = parent },
-                BlockExecFrame bf => bf with { Parent = parent },
                 ControlFrame cf => cf with { Parent = parent },
                 WhileFrame wf => wf with { Parent = parent },
+                CodeFrame cf => new CodeFrame(cf.Chunk)
+                {
+                    Parent = parent, Scope = cf.Scope, Ip = cf.Ip, ImportIp = cf.ImportIp,
+                    Line = cf.Line, Column = cf.Column, Stack = new List<RuntimeValue>(cf.Stack),
+                },
                 var other => throw new InvalidOperationException("未知的帧类型：" + other.GetType().Name),
             };
         }
@@ -313,44 +304,25 @@ public partial class Interpreter
         return parent!;
     }
 
-    private void StepBlockExec(BlockExecFrame bf)
-    {
-        if (bf.Index < bf.Block.Statements.Count)
-        {
+    private static Frame BlockFrame(BlockExpr block, Frame? parent, Scope scope)
+        => new CodeFrame(BcCompiler.Compile(block)) { Parent = parent, Scope = scope };
 
-            if (bf.Index > 0) WarnIfForgotCall(bf);
+    private static Frame BlockFrame(BcChunk chunk, Frame? parent, Scope scope)
+        => new CodeFrame(chunk) { Parent = parent, Scope = scope };
 
-            var stmt = bf.Block.Statements[bf.Index];
-
-            _top = RentNode(stmt is ExpressionStatement es ? es.Expr : stmt, bf.Advance());
-            return;
-        }
-
-        var v = bf.Index == 0 ? VoidVal.Instance : bf.Last;
-
-        Return(bf, v);
-    }
-
-    private readonly HashSet<(string?, int, int)> _warnedForgotCall = [];
-
-    private void WarnIfForgotCall(BlockExecFrame bf)
+    internal void WarnForgotAt(string? source, int line, int col, RuntimeValue v)
     {
         if (!WarnForgotCall) return;
+        if (v is not FunctionVal fn || fn is BoolVal or ContinuationVal) return;
 
-        var stmt = bf.Block.Statements[bf.Index - 1];
-        if (stmt is not ExpressionStatement es) return;
-
-        if (es.Expr is BinaryExpr bin && OperatorSymbols.AssignOps.Contains(bin.Op)) return;
-        if (bf.Last is not FunctionVal fn || fn is BoolVal or ContinuationVal) return;
-
-        if (es.Expr is not (IdentifierExpr or MemberAccess)) return;
-
-        var spot = new SourceSpot(bf.Block.Source, stmt.Line, stmt.Column);
+        var spot = new SourceSpot(source, line, col);
         if (!_warnedForgotCall.Add((spot.File, spot.Line, spot.Column))) return;
 
         Console.Error.WriteLine(ErrorReport.Warning(
             Messages.T("runtime.call.function_not_invoked", Brief(fn)), spot));
     }
+
+    private readonly HashSet<(string?, int, int)> _warnedForgotCall = [];
 
     private static string Brief(FunctionVal fn)
     {

@@ -6,6 +6,6 @@ public sealed record ComposeVal(FunctionVal Original, FunctionVal Block, bool Is
     public override string ToString()
         => "<function " + Original
            + (IsPrepend ? " prepend " : " append ")
-           + (Block is BlockVal b ? AstPrinter.Block(b.Block) : Block.ToString())
+           + (Block is BlockVal ? "<block>" : Block.ToString())
            + ">";
 }

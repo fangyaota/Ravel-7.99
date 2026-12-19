@@ -80,23 +80,27 @@ public partial class Interpreter
         }
     }
 
-    private static readonly Dictionary<(string Path, bool Flow), Program> _libPrograms = [];
     private static readonly Dictionary<(string Path, bool Flow), BlockExpr> _libBlocks = [];
-
-    private static Program ParseLibSource(string path)
-    {
-        var text = File.ReadAllText(path);
-        var flow = Parser.DeclaresMoreControlFlow(text);
-        if (_libPrograms.TryGetValue((path, flow), out var hit)) return hit;
-        return _libPrograms[(path, flow)] = Parser.ParseSource(text, path, flow);
-    }
 
     private static BlockExpr ParseLibBlock(string path, bool commandLineFlow)
     {
         var text = File.ReadAllText(path);
         var flow = commandLineFlow || Parser.DeclaresMoreControlFlow(text);
         if (_libBlocks.TryGetValue((path, flow), out var hit)) return hit;
-        return _libBlocks[(path, flow)] = Parser.ParseBlock(text, path, flow);
+
+        BlockExpr block;
+        if (Ravc.TryLoad(path, text, flow) is { } cached)
+        {
+            block = cached.Root;
+        }
+        else
+        {
+            block = Parser.ParseBlock(text, path, flow);
+            var chunk = BcCompiler.Compile(block);
+            Ravc.Save(path, text, flow, block, chunk);
+        }
+
+        return _libBlocks[(path, flow)] = block;
     }
 
     private void LoadPrelude()
@@ -104,11 +108,22 @@ public partial class Interpreter
         foreach (var d in ModuleSearchPath.Defaults)
         {
             var p = Path.Combine(d, "prelude.rav");
-            if (File.Exists(p))
+            if (!File.Exists(p)) continue;
+
+            var text = File.ReadAllText(p);
+            var flow = Parser.DeclaresMoreControlFlow(text);
+            if (Ravc.TryLoad(p, text, flow) is { } cached)
             {
-                RunStack(ParseLibSource(p));
+                RunStack(new Program(cached.Root.Statements) { Source = cached.Root.Source ?? p }, cached.Chunk);
                 return;
             }
+
+            var program = Parser.ParseSource(text, p, flow);
+            var root = new BlockExpr(program.Statements) { Line = 1, Column = 1, Source = program.Source };
+            var chunk = BcCompiler.Compile(root);
+            Ravc.Save(p, text, flow, root, chunk);
+            RunStack(program, chunk);
+            return;
         }
 
         throw new RuntimeException(
@@ -116,7 +131,9 @@ public partial class Interpreter
                        string.Join(" ", ModuleSearchPath.Defaults)), ErrorKind.Io);
     }
 
-    public RuntimeValue Interpret(Program p)
+    public RuntimeValue Interpret(Program p) => Interpret(p, null);
+
+    internal RuntimeValue Interpret(Program p, BcChunk? rootChunk)
     {
         SawScopedUse = false;
 
@@ -124,14 +141,8 @@ public partial class Interpreter
         if (!WarnForgotCall && DeclaresWarnIn(p.Source)) WarnForgotCall = true;
         if (WarnForgotCall) ReportCompileWarnings(p.Statements, p.Source);
 
-        var prev = _current;
-        _current = this;
-        try { return RunStack(p); }
-        finally
-        {
-            _current = prev;
-            WarnForgotCall = restoreWarn;
-        }
+        try { return RunStack(p, rootChunk); }
+        finally { WarnForgotCall = restoreWarn; }
     }
 
     [System.ThreadStatic] private static Interpreter? _current;

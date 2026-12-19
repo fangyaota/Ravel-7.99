@@ -1,5 +1,5 @@
 # English language pack.
-# Mirrors i18n/zh.toml key-for-key (657 keys); {N} placeholders are indexed and must match per key.
+# Mirrors i18n/zh.toml key-for-key (680 keys); {N} placeholders are indexed and must match per key.
 # Register: plain engineering prose; argument errors follow "requires X, got Y";
 # parentheses only ever show a correct form; the single retained hint is the ';' one
 # in parse.parser.expected_block.
@@ -205,10 +205,8 @@ merge_needs_dict = "the right side of '+' must be a dict, got {0}"
 not_a_pair = "{0} requires a pair argument, got {1}"
 
 [runtime.eval]
-assignment_target_invalid = "the left side of an assignment must be a variable or field, got {0}"
 by_target_not_property = "'{0}' is not a by property"
 compound_assignment_no_own_members = "compound assignment requires an object with own members, got {0}"
-compound_assignment_target_invalid = "the target of a compound assignment must be a variable, got {0}"
 definition_used_as_expression = "a definition cannot be used as an expression"
 by_needs_property = "'by' {0} requires an object property, got {1}"
 by_read = "reading"
@@ -506,6 +504,8 @@ type_test_without_bind = "this statement is only a type test; it binds no name"
 
 [cli]
 ast_description = "dump the AST as text for diffing"
+bc_description = "dump bytecode as text"
+compile_description = "compile .rav into a .ravc cache beside it"
 file_not_found = "file not found: {0}"
 internal_error = "interpreter internal error {0}: {1}{2}"
 read_failed = "cannot read file '{0}': {1}"
@@ -513,6 +513,8 @@ strip_description = "strip comments from .rav files, in place"
 test_description = "run golden test cases. A pick word is required; at most 20 files per run and 20 cases per time window, and the window grows with usage; full runs have been removed"
 unknown_switch = "unknown switch '{0}'."
 usage_ast = "      ravel ast <file or directory...>"
+usage_bc = "      ravel bc <file or directory...>"
+usage_compile = "      ravel compile <file or directory...>"
 usage_head = "usage: ravel [--warn] [--more-control-flow] [--lang <code>] [script.rav [args...]]"
 usage_help = "      ravel --help"
 usage_strip = "      ravel strip <file or directory...>"
@@ -532,31 +534,34 @@ tail_failed = ", {0} failed"
 tail_skipped = ", {0} skipped: builtin placeholders present"
 usage = "usage: ravel ast [--source | --out <dir>] <file or directory>..."
 
+[cli.bc]
+summary_dumped = "\ndumped {0} file(s) → {1}{2}"
+summary_printed = "\nprinted {0} file(s){1}"
+tail_failed = ", {0} failed"
+usage = "usage: ravel bc [--out <dir>] <file or directory>..."
+
+[cli.compile]
+failed = "  {0}: {1}"
+usage = "usage: ravel compile <file or directory>..."
+written = "  wrote {0}"
+
 [cli.strip]
 summary = "processed {0} file(s), removed {1} characters of comments"
 unparsable = "cannot process {0}: {1}"
 usage = "usage: ravel strip <file or directory>..."
 
 [cli.test]
-budget_locked = "the rate-limit ledger is held by another ravel test process: three attempts to acquire it failed; this run is aborted"
 example_367 = "    ravel test 367           cases whose number contains 367"
 example_net_fast = "    ravel test net --fast    run only cases in net/ not marked # slow"
 example_pattern = "    ravel test pattern       every case under the pattern category"
 internal_leak = "C# exception {0} leaked to the top level (should not happen; it should have been converted to a RuntimeException): {1}"
 loopback_failed = "(could not start the loopback server: {0})"
-minutes = "{0} min"
-minutes_seconds = "{0} min {1} s"
 no_match = "no test cases match: {0}"
 no_pick_hint = "no pick word given, and full runs have been removed. Provide a word matching a relative path, for example:"
-rate_limited = "the limit for this time window is {0} cases: {2} already ran within {1}, and {3} were requested"
-rate_limited_next = "    after {0} cases, the next window will be {1}"
-rate_limited_wait = "    wait {0} seconds and retry, or narrow the pick; the limit is per time window, so splitting into batches does not bypass it"
-seconds = "{0} s"
 summary = "\n  {0} passed, {1} failed, {2} todo {3}"
 tail_skipped_slow = "({0} # slow cases skipped)"
 tail_updated = "({0} expectation(s) updated)"
 tests_dir_missing = "no tests/ directory found. Tried the following locations:"
-too_many = "{0} files matched, exceeding the limit of {1}"
 
 [ext.net]
 arg_bytes = "the bytes of {0}"
@@ -817,11 +822,11 @@ list_empty_expected = "an empty sequence is required, but it still has elements"
 nth_missing = "item {0} is required, but the sequence has ended"
 list_extra = "exactly {0} item(s) are required, but the sequence still has elements"
 
-[runtime.tree]
-unknown_kind = "unknown tree kind: {0}"
-missing_field = "tree {0} is missing slot {1}"
-field_type = "slot {1} of tree {0} must be {2}, got {3}"
-no_field = "tree {0} has no slot {1}"
-field_needs_name = "the slot name of tree {0} must be a string"
-invalid_node = "slots of tree {0} cannot build that node: {1}"
-invalid_number = "numeric literal in tree is not a valid number: {0}"
+[runtime.bytecodes]
+unknown_kind = "unknown bytecode kind: {0}"
+missing_field = "bytecode {0} is missing slot {1}"
+field_type = "slot {1} of bytecode {0} must be {2}, got {3}"
+no_field = "bytecode {0} has no slot {1}"
+field_needs_name = "the slot name of bytecode {0} must be a string"
+invalid_node = "slots of bytecode {0} cannot build that node: {1}"
+invalid_number = "numeric literal in bytecode is not a valid number: {0}"

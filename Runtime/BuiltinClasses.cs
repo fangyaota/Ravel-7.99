@@ -1,4 +1,4 @@
-﻿namespace Ravel.Runtime;
+namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
@@ -36,7 +36,7 @@ internal static partial class BuiltinClasses
 
     public static readonly ClassVal Json;
 
-    public static readonly ClassVal Tree;
+    public static readonly ClassVal ByteCodes;
 
     public static readonly ClassVal DotNetObject;
 
@@ -88,7 +88,7 @@ internal static partial class BuiltinClasses
 
         foreach (var e in ErrorClasses) e.Type = New(e.Name);
         Json = New("Json");
-        Tree = New("Tree");
+        ByteCodes = New("ByteCodes");
         DotNetObject = New("DotNetObject");
         DotNetType = New("DotNetType");
 
@@ -124,7 +124,7 @@ internal static partial class BuiltinClasses
 
         foreach (var e in ErrorClasses) Link(e.Type, Exception, Type);
         Link(Json, Object, Type);
-        Link(Tree, Object, Type);
+        Link(ByteCodes, Object, Type);
 
         Link(DotNetObject, Object, Type);
         Link(DotNetType, Object, Type);
@@ -195,7 +195,7 @@ internal static partial class BuiltinClasses
         Property.Members = PropertyMembers.Set;
 
         Json.Members = JsonMembers.Set;
-        Tree.Members = MemberSet.Combine(ObjectOperatorMembers.Set, TreeMembers.Set);
+        ByteCodes.Members = MemberSet.Combine(ObjectOperatorMembers.Set, ByteCodesMembers.Set);
         DotNetObject.Members = DotNetObjectMembers.Set;
         DotNetType.Members = DotNetTypeMembers.Set;
 
@@ -225,11 +225,12 @@ internal static partial class BuiltinClasses
     }
 
     private static BlockVal PresetCtor(RuntimeValue caster)
-        => new(
-            new BlockExpr([new VarDefinition(ObjectVal.InitMember, null, new LiteralExpr(caster))
-                { Line = 1, Column = 1, Preset = true, Attrs = [Attr.Protected] }])
-                { Line = 1, Column = 1, Source = "<preset>" },
-            new Scope());
+    {
+        var block = new BlockExpr([new VarDefinition(ObjectVal.InitMember, null, new LiteralExpr(caster))
+            { Line = 1, Column = 1, Preset = true, Attrs = [Attr.Protected] }])
+            { Line = 1, Column = 1, Source = "<preset>" };
+        return new BlockVal(BcCompiler.Compile(block), new Scope());
+    }
 
     internal static void SetCtor(ClassVal cls, System.Reflection.MethodInfo factory)
         => BuiltinCtor(cls, FunctionVal.Direct(arg => ClassRegistry.Call(factory, [arg])));
@@ -241,7 +242,7 @@ internal static partial class BuiltinClasses
     {
         var scope = new Scope();
         scope.Define("object", Object);
-        return new BlockVal(Parser.ParseBlock("init = (v) => { v.ToString (); }", "<string-ctor>"), scope);
+        return new BlockVal(BcCompiler.Compile(Parser.ParseBlock("init = (v) => { v.ToString (); }", "<string-ctor>")), scope);
     }
 
     internal static RuntimeValue BindProperty(RuntimeValue prop, RuntimeValue self)
@@ -262,7 +263,7 @@ internal static partial class BuiltinClasses
     }
 
     internal static readonly BlockVal EmptyBody =
-        new(new BlockExpr([]) { Line = 1, Column = 1 }, new Scope());
+        new(BcCompiler.Compile(new BlockExpr([]) { Line = 1, Column = 1 }), new Scope());
 
     private static void InstallTypeInit()
     {

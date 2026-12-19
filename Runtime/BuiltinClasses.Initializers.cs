@@ -185,15 +185,14 @@ internal static partial class BuiltinClasses
             return self;
         });
 
-        return new BlockVal(
-            new BlockExpr([
+        var block = new BlockExpr([
 
-                new VarDefinition(MessageMember, null, new StringLiteral(""))
-                    { Line = 1, Column = 1, Preset = true },
-                new VarDefinition(ObjectVal.InitMember, null, new LiteralExpr(ctor))
-                    { Line = 1, Column = 1, Preset = true },
-            ]) { Line = 1, Column = 1, Source = "<preset>" },
-            new Scope());
+            new VarDefinition(MessageMember, null, new StringLiteral(""))
+                { Line = 1, Column = 1, Preset = true },
+            new VarDefinition(ObjectVal.InitMember, null, new LiteralExpr(ctor))
+                { Line = 1, Column = 1, Preset = true },
+        ]) { Line = 1, Column = 1, Source = "<preset>" };
+        return new BlockVal(BcCompiler.Compile(block), new Scope());
     }
 
     internal const string MessageMember = "Message";

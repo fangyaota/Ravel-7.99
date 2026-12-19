@@ -1,9 +1,9 @@
 namespace Ravel.Runtime;
 
-public sealed record TreeVal : ObjectVal
+public sealed record ByteCodesVal : ObjectVal
 {
-    public TreeVal(string kind, int line, int column, Dictionary<string, RuntimeValue> values)
-        : base(BuiltinClasses.Tree, null)
+    public ByteCodesVal(string kind, int line, int column, Dictionary<string, RuntimeValue> values)
+        : base(BuiltinClasses.ByteCodes, null)
     {
         Kind = kind;
         Line = line;
@@ -19,14 +19,16 @@ public sealed record TreeVal : ObjectVal
 
     public Dictionary<string, RuntimeValue> Values { get; }
 
-    public TreeVal Patch(IEnumerable<KeyValuePair<string, RuntimeValue>> patch)
+    internal BcChunk? Chunk;
+
+    public ByteCodesVal Patch(IEnumerable<KeyValuePair<string, RuntimeValue>> patch)
     {
         var copy = new Dictionary<string, RuntimeValue>(Values, StringComparer.Ordinal);
         foreach (var kv in patch) copy[kv.Key] = kv.Value;
-        return new TreeVal(Kind, Line, Column, copy);
+        return new ByteCodesVal(Kind, Line, Column, copy);
     }
 
-    public IEnumerable<TreeVal> Kids
+    public IEnumerable<ByteCodesVal> Kids
     {
         get
         {
@@ -34,15 +36,15 @@ public sealed record TreeVal : ObjectVal
             {
                 switch (v)
                 {
-                    case TreeVal t: yield return t; break;
+                    case ByteCodesVal t: yield return t; break;
                     case ListVal l:
                         foreach (var e in l.Elements)
-                            if (e is TreeVal et) yield return et;
+                            if (e is ByteCodesVal et) yield return et;
                         break;
                 }
             }
         }
     }
 
-    public override string ToString() => Trees.Source(this);
+    public override string ToString() => ByteCodes.Source(this);
 }

@@ -146,7 +146,7 @@ print ([1 2 3].Reverse ())
 
 - 预置只覆盖 `lib/prelude.rav` 列出的文件，其余库需要显式 `using`（清单见第 13 章）。
 
-## 9.6 把代码当值：`Tree` 与 `Expand`
+## 9.6 把代码当值：`ByteCodes` 与 `Expand`
 
 `#[Expand = 函数] 表达式` 先把这条表达式变成一棵树，交给那个函数；函数的返回值就是这条表达式的值。
 
@@ -154,7 +154,7 @@ print ([1 2 3].Reverse ())
 
 ```ravel
 Ravel "Macros" {
-    Double := (t: Tree) => { (t.Evaluate ()) * 2; }
+    Double := (t: ByteCodes) => { (t.Evaluate ()) * 2; }
 }
 print (#[Expand = Macros.Double] 1 + 2)
 ```
@@ -172,7 +172,7 @@ print (#[Expand = Macros.Double] 1 + 2)
 
 ```ravel
 Ravel "Macros" {
-    Flip := (t: Tree) => {
+    Flip := (t: ByteCodes) => {
         fn := t.Get "Function"
         lhs := fn.Get "Object"
         turned := fn.With ({"Object" -> (t.Get "Argument")})

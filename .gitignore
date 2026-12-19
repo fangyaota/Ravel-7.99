@@ -27,3 +27,4 @@ httpd_pub.txt
 httpd_test.pfx
 myMetaClass.rav
 site/
+*.ravc

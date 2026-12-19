@@ -1,8 +1,8 @@
 {
     "name": "ravel-language",
     "displayName": "Ravel",
-    "description": "Ravel 语言支持：语法高亮（含原始字符串、字符字面量、#[…] 属性）、折叠（按 {} 分块 + 注释段）、补全 / 签名提示 / 大纲、跳转定义 / 悬停、运行 .rav 文件与挑词跑测试、打开 REPL",
-    "version": "0.5.0",
+    "description": "Ravel 语言支持：语法高亮（含原始字符串、字符字面量、#[…] 属性）、折叠（按 {} 分块 + 注释段）、补全 / 签名提示 / 大纲、跳转定义 / 悬停、运行 .rav 文件与挑词跑测试、打开 REPL、查看字节码、生成 .ravc",
+    "version": "0.6.0",
     "publisher": "ravel",
     "license": "MIT",
     "activationEvents": [
@@ -61,6 +61,16 @@
                 "command": "ravel.showDesugared",
                 "title": "显示去糖后的代码",
                 "category": "Ravel"
+            },
+            {
+                "command": "ravel.showBytecode",
+                "title": "查看可视化字节码",
+                "category": "Ravel"
+            },
+            {
+                "command": "ravel.generateRavc",
+                "title": "生成 .ravc",
+                "category": "Ravel"
             }
         ],
         "menus": {
@@ -79,6 +89,16 @@
                     "command": "ravel.showDesugared",
                     "when": "resourceLangId == ravel",
                     "group": "navigation@3"
+                },
+                {
+                    "command": "ravel.showBytecode",
+                    "when": "resourceLangId == ravel",
+                    "group": "navigation@4"
+                },
+                {
+                    "command": "ravel.generateRavc",
+                    "when": "resourceLangId == ravel",
+                    "group": "navigation@5"
                 }
             ],
             "explorer/context": [
@@ -86,6 +106,16 @@
                     "command": "ravel.runFileInTerminal",
                     "when": "resourceExtname == .rav",
                     "group": "navigation@1"
+                },
+                {
+                    "command": "ravel.showBytecode",
+                    "when": "resourceExtname == .rav",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "ravel.generateRavc",
+                    "when": "resourceExtname == .rav",
+                    "group": "navigation@3"
                 }
             ]
         },

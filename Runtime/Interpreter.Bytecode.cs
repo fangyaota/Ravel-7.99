@@ -1,0 +1,529 @@
+namespace Ravel.Runtime;
+
+using System.Runtime.CompilerServices;
+
+public partial class Interpreter
+{
+    // 记录刚触发过自动导入的字节码位置：导入回来后重新执行同一条 Load 时，
+    // 若名字仍未解析，应当像旧 StepIdent 的 imported 分支那样报未定义，而不是再次导入。
+    private readonly ConditionalWeakTable<CodeFrame, StrongBox<int>> _codeImportResume = new();
+
+    private static RuntimeValue Pop(CodeFrame cf)
+    {
+        var v = cf.Stack[^1];
+        cf.Stack.RemoveAt(cf.Stack.Count - 1);
+        return v;
+    }
+
+    private void StepCode(CodeFrame cf)
+    {
+        var chunk = cf.Chunk;
+        while (true)
+        {
+            if (cf.Ip >= chunk.Code.Length)
+            {
+                var v = cf.Stack.Count > 0 ? cf.Stack[^1] : VoidVal.Instance;
+                Return(cf, v);
+                return;
+            }
+
+            var ip = cf.Ip++;
+            var ins = chunk.Code[ip];
+            cf.Line = chunk.Lines[ip];
+            cf.Column = chunk.Cols[ip];
+            switch (ins.Op)
+            {
+                case BcOp.Const:
+                    cf.Stack.Add(chunk.Consts[ins.A]);
+                    break;
+
+                case BcOp.Load:
+                {
+                    var name = chunk.Names[ins.A];
+                    var resumed = false;
+                    if (_codeImportResume.TryGetValue(cf, out var pending) && pending.Value == ip)
+                    {
+                        _codeImportResume.Remove(cf);
+                        resumed = true;
+                    }
+
+                    var v = cf.Scope.LookupVar(name, out var owner);
+                    if (v == null)
+                    {
+                        if (!resumed && cf.Scope.AutoImportEnabled && TryAutoImportCode(cf, ip, name)) return;
+                        throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", name), ErrorKind.Name);
+                    }
+
+                    BoxedValue.GateRead(v, name, this);
+                    if (owner is null && (v.HasAttr(Attr.Private) || v.HasAttr(Attr.Protected))
+                        && cf.Scope.TryLookup(ObjectVal.ThisMember)?.Value is ObjectVal self
+                        && ReferenceEquals(self.Scope.LookupField(name), v))
+                        owner = self;
+                    if (owner is not null && !CheckFieldAccess(v, owner)) throw BoxedValue.AccessDenied(v, name);
+                    if (v.HasAttr(Attr.By))
+                    {
+                        var prop = owner is null ? v.Value : BuiltinClasses.BindProperty(v.Value, owner);
+                        CallInto(cf, PropertyGetter(prop, name), VoidVal.Instance);
+                        return;
+                    }
+
+                    cf.Stack.Add(v.Value);
+                    break;
+                }
+
+                case BcOp.Define:
+                {
+                    var v = chunk.Defs[ins.A];
+                    var val = Pop(cf);
+
+                    var vr = v.Preset
+                        ? cf.Scope.DefineOrReplace(v.Name, val)
+                        : cf.Scope.Define(v.Name, val, v);
+                    if (v.Attrs != null)
+                        foreach (var a in v.Attrs)
+                            vr.SetAttr(a);
+
+                    if (v.Named && val is ObjectVal named)
+                        named.Name = v.Name;
+
+                    cf.Stack.Add(VoidVal.Instance);
+                    break;
+                }
+
+                case BcOp.Assign:
+                {
+                    var name = chunk.Names[ins.A];
+                    var val = Pop(cf);
+                    var field = cf.Scope.LookupVar(name, out var owner);
+                    if (field != null)
+                    {
+                        if (owner is null && (field.HasAttr(Attr.Private) || field.HasAttr(Attr.Protected))
+                            && cf.Scope.TryLookup(ObjectVal.ThisMember)?.Value is ObjectVal self
+                            && ReferenceEquals(self.Scope.LookupField(name), field))
+                            owner = self;
+                        if (owner is not null && !CheckFieldAccess(field, owner))
+                            throw new RuntimeException(Messages.T(field.HasAttr(Attr.Private)
+                                ? "runtime.member.field_private"
+                                : "runtime.member.field_protected", name), ErrorKind.Access);
+                        if (field.HasAttr(Attr.Core) && !IsUnsafe)
+                            throw new RuntimeException(Messages.T("runtime.member.core_field_requires_unsafe", name), ErrorKind.Access);
+
+                        RuntimeValue? prop = owner is null ? null : BuiltinClasses.BindProperty(field.Value, owner);
+                        if (field.HasAttr(Attr.By))
+                        {
+                            field.CheckWritable();
+                            PushCallReturn(cf, PropertySetter(prop ?? field.Value, field.Name), val, val);
+                            return;
+                        }
+
+                        field.Assign(val);
+                        cf.Stack.Add(val);
+                        break;
+                    }
+
+                    cf.Scope.Assign(name, val);
+                    cf.Stack.Add(val);
+                    break;
+                }
+
+                case BcOp.GetMember:
+                {
+                    var name = chunk.Names[ins.A];
+                    var obj = Pop(cf);
+                    if (BoxedValue.TryGetByGetter(this, obj, name) is { } getter)
+                    {
+                        CallInto(cf, getter, VoidVal.Instance);
+                        return;
+                    }
+
+                    cf.Stack.Add(new BoxedValue(obj, this).GetMember(name).Value);
+                    break;
+                }
+
+                case BcOp.Call:
+                {
+                    var arg = Pop(cf);
+                    var fn = Pop(cf);
+                    CallInto(cf, fn, arg);
+                    return;
+                }
+
+                case BcOp.Pipe:
+                {
+                    var left = Pop(cf);
+                    var right = Pop(cf);
+                    if (left is not FunctionVal fn)
+                        throw new RuntimeException(Messages.T("runtime.seq.pipe_lhs_not_function", left.Type), ErrorKind.Type);
+                    CallInto(cf, fn, right);
+                    return;
+                }
+
+                case BcOp.CompoundAssign:
+                {
+                    var target = chunk.Names[ins.A];
+                    var op = chunk.Names[ins.B];
+                    var right = Pop(cf);
+                    var left = Pop(cf);
+                    (left, right) = PromoteNumbers(left, right, op);
+                    var (fn, _) = BindOperator(left, op);
+                    if (fn is not BuiltinMethodVal bm)
+                    {
+                        var args = RList<RuntimeValue>.Empty
+                            .Add(BindSelf(fn, left))
+                            .Add(right)
+                            .Add(new StringVal(target));
+                        _top = new ControlFrame(ControlKind.CallAssign, args, VoidVal.Instance)
+                        {
+                            Parent = cf,
+                            Scope = cf.Scope,
+                        };
+                        return;
+                    }
+
+                    var r = bm.Invoke(this, left, right);
+                    cf.Scope.Assign(target, r);
+                    cf.Stack.Add(r);
+                    break;
+                }
+
+                case BcOp.Pop:
+                    cf.Stack.RemoveAt(cf.Stack.Count - 1);
+                    break;
+
+                case BcOp.MakeList:
+                {
+                    var vals = new RuntimeValue[ins.A];
+                    for (int i = vals.Length - 1; i >= 0; i--) vals[i] = Pop(cf);
+                    cf.Stack.Add(new ListVal([.. vals]));
+                    break;
+                }
+
+                case BcOp.MakeSet:
+                {
+                    var vals = new RuntimeValue[ins.A];
+                    for (int i = vals.Length - 1; i >= 0; i--) vals[i] = Pop(cf);
+                    cf.Stack.Add(new SetVal(new HashSet<RuntimeValue>(vals)));
+                    break;
+                }
+
+                case BcOp.MakeDict:
+                {
+                    var entries = ins.A;
+                    var vals = new RuntimeValue[entries * 2];
+                    for (int i = vals.Length - 1; i >= 0; i--) vals[i] = Pop(cf);
+                    var dict = new Dictionary<RuntimeValue, RuntimeValue>();
+                    for (int i = 0; i < entries; i++) dict[vals[2 * i]] = vals[2 * i + 1];
+                    cf.Stack.Add(new DictVal(dict));
+                    break;
+                }
+
+                case BcOp.MakeRange:
+                {
+                    var info = chunk.Ranges[ins.A];
+                    RuntimeValue hi = info.HasHi ? Pop(cf) : PositiveInfinity;
+                    RuntimeValue lo = info.HasLo ? Pop(cf) : NegativeInfinity;
+                    if (!BuiltinClasses.TryAsDouble(lo, out _) || !BuiltinClasses.TryAsDouble(hi, out _))
+                        throw new RuntimeException(
+                            Messages.T("runtime.range.endpoint_needs_number", !BuiltinClasses.TryAsDouble(lo, out _) ? lo : hi), ErrorKind.Type);
+                    cf.Stack.Add(new RangeVal(lo, hi, info.StartClosed, info.EndClosed));
+                    break;
+                }
+
+                case BcOp.MakeBlock:
+                {
+                    var info = chunk.Blocks[ins.A];
+                    cf.Stack.Add(new BlockVal(info.Chunk, cf.Scope));
+                    break;
+                }
+
+                case BcOp.MakeLambda:
+                {
+                    var info = chunk.Lambdas[ins.A];
+                    var lam = info.Node;
+                    var pt = AsClass(Pop(cf), lam.Param.Name);
+                    var display = lam.Param.Pattern is NamePattern np ? np.Name : lam.Param.Name;
+                    cf.Stack.Add(new LambdaVal(lam.Param.Name, display, pt, info.Chunk, info.Signature)
+                    {
+                        CaptureScope = cf.Scope,
+                        ParamAttrs = lam.Param.Attrs,
+                    });
+                    break;
+                }
+
+                case BcOp.SetAutoImport:
+                    if (Pop(cf) is BoolVal flag) cf.Scope.AutoImportHere = flag.Value;
+                    cf.Stack.Add(VoidVal.Instance);
+                    break;
+
+                case BcOp.WarnForgot:
+                    if (cf.Stack.Count > 0)
+                        WarnForgotAt(chunk.Source, chunk.Lines[ip], chunk.Cols[ip], cf.Stack[^1]);
+                    break;
+
+                case BcOp.MakeByteCodes:
+                {
+                    var node = chunk.Nodes[ins.A];
+                    var bc = ByteCodes.From(node);
+                    bc.Chunk = BcCompiler.CompileNode(node);
+                    cf.Stack.Add(bc);
+                    break;
+                }
+
+                case BcOp.UnaryThrow:
+                    throw new RuntimeException(Messages.T("runtime.value.unknown_unary_operator", chunk.Names[ins.A]));
+
+                case BcOp.Fail:
+                    throw new RuntimeException(chunk.Names[ins.A]);
+
+                case BcOp.SlotVar:
+                {
+                    var name = chunk.Names[ins.A];
+                    var v = cf.Scope.LookupVar(name)
+                            ?? throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", name), ErrorKind.Name);
+                    CheckSlot(v, name);
+                    cf.Stack.Add(v.Value);
+                    break;
+                }
+
+                case BcOp.SlotMember:
+                {
+                    var name = chunk.Names[ins.A];
+                    var target = Pop(cf);
+                    if (target is not ObjectVal obj)
+                        throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", Messages.T("runtime.eval.by_read"), target.Type), ErrorKind.Type);
+                    var field = obj.Scope.LookupField(name)
+                                ?? BuiltinClasses.TraitSlot(this, obj, name)?.Slot
+                                ?? throw new RuntimeException(Messages.T("runtime.member.no_field", name), ErrorKind.Attribute);
+                    BoxedValue.GateRead(field, name, this);
+                    if (!CheckFieldAccess(field, obj)) throw BoxedValue.AccessDenied(field, name);
+                    CheckSlot(field, name);
+                    cf.Stack.Add(field.Value);
+                    break;
+                }
+
+                case BcOp.SlotAssignVar:
+                {
+                    var name = chunk.Names[ins.A];
+                    var define = ins.B != 0;
+                    var val = Pop(cf);
+                    var v = cf.Scope.LookupVar(name);
+                    if (define && v != null && !cf.Scope.Contains(name)) v = null;
+                    if (v == null)
+                    {
+                        if (!define)
+                            throw new RuntimeException(Messages.T("runtime.scope.undefined_variable", name), ErrorKind.Name);
+                        DefineSlot(cf.Scope, name, val);
+                        cf.Stack.Add(val);
+                        break;
+                    }
+
+                    if (v.HasAttr(Attr.Core) && !IsUnsafe)
+                        throw new RuntimeException(Messages.T("runtime.member.core_field_requires_unsafe", name), ErrorKind.Access);
+                    CheckSlot(v, name);
+                    v.ReplaceSlot(val);
+                    cf.Stack.Add(val);
+                    break;
+                }
+
+                case BcOp.SlotAssignMember:
+                {
+                    var name = chunk.Names[ins.A];
+                    var define = ins.B != 0;
+                    var val = Pop(cf);
+                    var target = Pop(cf);
+                    if (target is not ObjectVal obj)
+                        throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", Messages.T("runtime.eval.by_write"), target.Type), ErrorKind.Type);
+                    if (define)
+                    {
+                        DefineSlot(obj.Scope, name, val);
+                        cf.Stack.Add(val);
+                        break;
+                    }
+
+                    var field = obj.Scope.OwnField(name)
+                                ?? BuiltinClasses.TraitSlot(this, obj, name)?.Slot;
+                    if (field == null && BuiltinClasses.ClassBySlot(obj, name) is { } clsSlot)
+                    {
+                        CheckMemberAccess(clsSlot, obj, name);
+                        clsSlot.CheckWritable();
+                        DefineSlot(obj.Scope, name, val);
+                        cf.Stack.Add(val);
+                        break;
+                    }
+
+                    if (field == null)
+                        throw new RuntimeException(Messages.T("runtime.member.no_field", name), ErrorKind.Attribute);
+                    CheckMemberAccess(field, obj, name);
+                    CheckSlot(field, name);
+                    field.ReplaceSlot(val);
+                    cf.Stack.Add(val);
+                    break;
+                }
+
+                case BcOp.MemberCheck:
+                {
+                    var member = chunk.Names[ins.A];
+                    var isDefine = ins.B != 0;
+                    var obj = cf.Stack[^1];
+                    if (!obj.HasOwnMembers)
+                        throw new RuntimeException(Messages.T("runtime.member.value_type_has_no_members", obj.Type, member), ErrorKind.Type);
+                    var ov = (ObjectVal)obj;
+                    var ownF = ov.Scope.LookupField(member) ?? BuiltinClasses.ClassBySlot(ov, member);
+                    var field = ownF ?? (ownF == null ? BuiltinClasses.TraitSlot(this, ov, member, allowPlain: true)?.Slot : null);
+                    if (field == null)
+                    {
+                        if (!isDefine)
+                            throw new RuntimeException(Messages.T("runtime.member.no_field", member), ErrorKind.Attribute);
+                    }
+                    else
+                    {
+                        CheckMemberAccess(field, ov, member);
+                    }
+
+                    break;
+                }
+
+                case BcOp.SetMember:
+                {
+                    var member = chunk.Names[ins.A];
+                    var isDefine = ins.B != 0;
+                    var rv = Pop(cf);
+                    var obj2 = Pop(cf);
+                    var ov2 = (ObjectVal)obj2;
+                    if (isDefine)
+                    {
+                        ov2.Scope.DefineOrReplace(member, rv);
+                        cf.Stack.Add(rv);
+                        break;
+                    }
+
+                    var own2 = ov2.Scope.LookupField(member) ?? BuiltinClasses.ClassBySlot(ov2, member);
+                    var hit2 = own2 == null ? BuiltinClasses.TraitSlot(this, ov2, member, allowPlain: true) : null;
+                    var field2 = own2 ?? hit2?.Slot
+                                 ?? throw new RuntimeException(Messages.T("runtime.member.no_field", member), ErrorKind.Attribute);
+                    var prop = PropOf(field2, hit2, ov2);
+                    if (field2.HasAttr(Attr.By))
+                    {
+                        field2.CheckWritable();
+                        PushCallReturn(cf, PropertySetter(prop, field2.Name), rv, rv);
+                        return;
+                    }
+
+                    field2.Assign(rv);
+                    cf.Stack.Add(rv);
+                    break;
+                }
+
+                case BcOp.CompoundMemberBegin:
+                {
+                    var member = chunk.Names[ins.A];
+                    var op = chunk.Names[ins.B];
+                    var right = Pop(cf);
+                    var obj = Pop(cf);
+                    if (!obj.HasOwnMembers)
+                        throw new RuntimeException(Messages.T("runtime.eval.compound_assignment_no_own_members", obj.Type), ErrorKind.Type);
+                    var ov = (ObjectVal)obj;
+                    var own = ov.Scope.LookupField(member) ?? BuiltinClasses.ClassBySlot(ov, member);
+                    var hit = own == null ? BuiltinClasses.TraitSlot(this, ov, member, allowPlain: true) : null;
+                    var field = own ?? hit?.Slot
+                                ?? throw new RuntimeException(Messages.T("runtime.member.no_field", member), ErrorKind.Attribute);
+                    CheckMemberAccess(field, ov, member);
+
+                    if (field.HasAttr(Attr.By))
+                    {
+                        var prop = PropOf(field, hit, ov);
+                        cf.MemberState = new MemberCompoundState
+                        {
+                            Obj = ov, Right = right, Member = member, Op = op, By = true, Field = field, Prop = prop,
+                        };
+                        CallInto(cf, PropertyGetter(prop, member), VoidVal.Instance);
+                        return;
+                    }
+
+                    var (pv, pr) = PromoteNumbers(field.Value, right, op);
+                    var (fn, _) = BindOperator(pv, op);
+                    if (fn is BuiltinMethodVal bm)
+                    {
+                        var r = bm.Invoke(this, pv, pr);
+                        field.Assign(r);
+                        cf.Stack.Add(r);
+                        break;
+                    }
+
+                    cf.MemberState = new MemberCompoundState
+                    {
+                        Obj = ov, Right = right, Member = member, Op = op, Field = field,
+                    };
+                    CallInto(cf, BindSelf(fn, field.Value), right);
+                    return;
+                }
+
+                case BcOp.CompoundMemberResume:
+                {
+                    var st = cf.MemberState;
+                    if (st == null) break;
+                    if (st.By)
+                    {
+                        if (st.Stage == 0)
+                        {
+                            var cur = Pop(cf);
+                            var (fn, _) = BindOperator(cur, st.Op);
+                            st.NewValue = cur;
+                            st.Stage = 1;
+                            CallInto(cf, BindSelf(fn, cur), st.Right);
+                            return;
+                        }
+
+                        if (st.Stage == 1)
+                        {
+                            var newVal = Pop(cf);
+                            st.NewValue = newVal;
+                            st.Stage = 2;
+                            st.Field!.CheckWritable();
+                            CallInto(cf, PropertySetter(st.Prop!, st.Member), newVal);
+                            return;
+                        }
+
+                        Pop(cf);
+                        cf.Stack.Add(st.NewValue!);
+                        cf.MemberState = null;
+                        break;
+                    }
+
+                    var final = Pop(cf);
+                    st.Field!.Assign(final);
+                    cf.Stack.Add(final);
+                    cf.MemberState = null;
+                    break;
+                }
+
+                default:
+                    throw new InvalidOperationException("未知的字节码指令：" + ins.Op);
+            }
+
+            if (!ReferenceEquals(_top, cf)) return;
+        }
+    }
+
+    private bool TryAutoImportCode(CodeFrame cf, int ip, string name)
+    {
+        var lib = FindLibrary(name, out var exported);
+        if (lib == null) return false;
+
+        cf.ImportIp = ip;
+        _codeImportResume.Remove(cf);
+        _codeImportResume.Add(cf, new StrongBox<int>(ip));
+
+        var moduleList = new ListVal(lib.Modules.Select(m => (RuntimeValue)new StringVal(m)).ToList());
+        _top = new ControlFrame(
+            ControlKind.AutoImport,
+            RList<RuntimeValue>.Empty.Add(new StringVal(lib.Path)).Add(moduleList).Add(new BoolVal(exported)),
+            VoidVal.Instance)
+        {
+            Parent = cf,
+            Scope = cf.Scope,
+            CallSite = null,
+        };
+        return true;
+    }
+}

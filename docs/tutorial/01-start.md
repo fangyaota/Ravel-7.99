@@ -107,6 +107,8 @@ print (x + y)   # 行尾注释
 | `ravel test <词>` | 运行名字包含该词的测试用例 |
 | `ravel strip` | 就地去除源码注释 |
 | `ravel ast` | 转储语法树 |
+| `ravel bc` | 转储字节码 |
+| `ravel compile` | 把 `.rav` 编译成同目录下的 `.ravc` 缓存 |
 
 **注意**
 

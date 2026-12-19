@@ -40,7 +40,7 @@ internal static class CompileWarnings
             {
                 if (block[i] is not ExpressionStatement { Expr: { } e } st) continue;
 
-                if (e is BinaryExpr { Op: ":" })
+                if (AsOperatorChain(e) is { Op: ":" })
                     hits.Add((Messages.T("parse.warn.type_test_without_bind"), st));
 
             }

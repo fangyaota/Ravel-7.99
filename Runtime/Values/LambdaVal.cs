@@ -1,10 +1,8 @@
 namespace Ravel.Runtime;
 
-public sealed record LambdaVal(string ParamName, Expression ParamTypeExpr, ObjectVal ParamType, BlockExpr Block)
+public sealed record LambdaVal(string ParamName, string ParamDisplay, ObjectVal ParamType, BcChunk Chunk, string Signature)
     : FunctionVal(null!, (_, _) => FunctionVal.PlaceholderBody("LambdaVal"))
 {
-    public Pattern? ParamPattern { get; init; }
-
     public List<string>? ParamAttrs { get; init; }
 
     public override string ToString()
@@ -12,7 +10,7 @@ public sealed record LambdaVal(string ParamName, Expression ParamTypeExpr, Objec
 
     internal string Describe()
     {
-        var text = AstPrinter.Signature(this);
+        var text = Signature;
         var applied = Applied();
         if (applied.Count > 0) text += " applied " + string.Join(" ", applied);
         return text;
@@ -26,9 +24,7 @@ public sealed record LambdaVal(string ParamName, Expression ParamTypeExpr, Objec
             if (scope.LookupField("self")?.Value is not FunctionVal caller) break;
             var name = caller switch
             {
-
-                LambdaVal { ParamPattern: NamePattern np } => np.Name,
-                LambdaVal l => l.ParamName,
+                LambdaVal l => l.ParamDisplay,
                 NativeClosure nc => nc.ParamName,
                 _ => null,
             };

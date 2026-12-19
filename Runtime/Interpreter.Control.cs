@@ -1,4 +1,4 @@
-﻿namespace Ravel.Runtime;
+namespace Ravel.Runtime;
 
 public partial class Interpreter
 {
@@ -22,7 +22,7 @@ public partial class Interpreter
             case ControlKind.CtorApply: StepCtorApply(cf); break;
             case ControlKind.Ravel: StepRavel(cf); break;
             case ControlKind.While: StepWhile(cf); break;
-            case ControlKind.TreeEval: StepTreeEval(cf); break;
+            case ControlKind.ByteCodesEval: StepByteCodesEval(cf); break;
             case ControlKind.Export: StepExport(cf); break;
             case ControlKind.AutoImport: StepAutoImport(cf); break;
 
@@ -40,7 +40,7 @@ public partial class Interpreter
             var bodyScope = BuiltinClasses.HasOwnTable(obj)
                 ? new BodyScope(body.CaptureScope, ((ObjectVal)obj).Scope)
                 : body.CaptureScope.Push();
-            _top = new BlockExecFrame(body.Block) { Parent = cf, Scope = bodyScope };
+            _top = BlockFrame(body.Chunk, cf, bodyScope);
             return;
         }
 
@@ -54,19 +54,23 @@ public partial class Interpreter
         if (cf.Count == 0)
         {
             var mv = EnterModuleBlock(name.Value, cf.Scope);
-            _top = new BlockExecFrame(body.Block) { Parent = cf with { State = mv }, Scope = mv.Scope };
+            _top = BlockFrame(body.Chunk, cf with { State = mv }, mv.Scope);
             return;
         }
 
         Return(cf, cf.State);
     }
 
-    private void StepTreeEval(ControlFrame cf)
+    private void StepByteCodesEval(ControlFrame cf)
     {
-        var tree = cf.Arg<TreeVal>(0, "Evaluate");
+        var tree = cf.Arg<ByteCodesVal>(0, "Evaluate");
         if (cf.Count == 0)
         {
-            _top = RentNode(Trees.ToNode(tree), cf);
+            var chunk = tree.Chunk ??= BcCompiler.CompileNode(ByteCodes.ToNode(tree));
+            if (chunk.Source == null)
+                for (var f = cf.Parent; f != null; f = f.Parent)
+                    if (f is CodeFrame pcf && pcf.Chunk.Source is { } src) { chunk.Source = src; break; }
+            _top = new CodeFrame(chunk) { Parent = cf, Scope = cf.Scope };
             return;
         }
 
@@ -165,11 +169,7 @@ public partial class Interpreter
             _refsByPath.TryAdd(full, []);
             var depth = _loading.Count;
             _loading.Push(full);
-            _top = new BlockExecFrame(ast)
-            {
-                Parent = cf with { State = new ListVal([new StringVal(full), IntVal.Of(depth)]) },
-                Scope = GlobalScope
-            };
+            _top = BlockFrame(ast, cf with { State = new ListVal([new StringVal(full), IntVal.Of(depth)]) }, GlobalScope);
             return;
         }
 
@@ -230,12 +230,7 @@ public partial class Interpreter
             var depth = _loading.Count;
             _loading.Push(full);
 
-            _top = new BlockExecFrame(ast)
-            {
-                Parent = cf with { State = new ListVal([new StringVal(full), IntVal.Of(depth)]) },
-
-                Scope = GlobalScope
-            };
+            _top = BlockFrame(ast, cf with { State = new ListVal([new StringVal(full), IntVal.Of(depth)]) }, GlobalScope);
             return;
         }
 
@@ -261,7 +256,7 @@ public partial class Interpreter
             var block = Parser.ParseBlock(code, "<eval>", Parser.DeclaresMoreControlFlow(code, MoreControlFlow));
 
             if (WarnForgotCall) ReportCompileWarnings(block.Statements, block.Source);
-            _top = new BlockExecFrame(block) { Parent = cf, Scope = cf.Scope };
+            _top = BlockFrame(block, cf, cf.Scope);
             return;
         }
 
@@ -329,11 +324,7 @@ public partial class Interpreter
 
         if (body is BlockVal block)
         {
-            _top = new BlockExecFrame(block.Block)
-            {
-                Parent = cf,
-                Scope = LayerScope(type, lexical, inst.Scope, owner)
-            };
+            _top = BlockFrame(block.Chunk, cf, LayerScope(type, lexical, inst.Scope, owner));
             return;
         }
 
@@ -384,7 +375,7 @@ public partial class Interpreter
             }
 
             impl.Scope.Reparent(blk.CaptureScope);
-            _top = new BlockExecFrame(blk.Block) { Parent = cf, Scope = impl.Scope };
+            _top = BlockFrame(blk.Chunk, cf, impl.Scope);
             return;
         }
 

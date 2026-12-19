@@ -3,12 +3,12 @@ namespace Ravel.Runtime;
 public record BlockVal : FunctionVal
 {
     public override ObjectVal Type => ClassType ??= BuiltinClasses.Block;
-    public BlockExpr Block { get; init; }
+    public BcChunk Chunk { get; init; }
 
-    public BlockVal(BlockExpr block, Scope captureScope)
+    public BlockVal(BcChunk chunk, Scope captureScope)
         : base(null!, (_, _) => FunctionVal.PlaceholderBody("BlockVal"))
     {
-        Block = block;
+        Chunk = chunk;
         CaptureScope = captureScope;
         ClassType = BuiltinClasses.Block;
     }

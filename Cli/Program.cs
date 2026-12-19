@@ -46,6 +46,11 @@ internal static class Program
                 .WithExample("ast", "lib tests examples")
                 .WithExample("ast", "--source lib/prelude.rav")
                 .WithExample("ast", "--out out/ast lib tests examples");
+            config.AddCommand<BcCommand>("bc").WithDescription(Messages.T("cli.bc_description"))
+                .WithExample("bc", "lib/table.rav")
+                .WithExample("bc", "--out out/bc lib");
+            config.AddCommand<CompileCommand>("compile").WithDescription(Messages.T("cli.compile_description"))
+                .WithExample("compile", "examples/smoke.rav");
         });
         return app.Run(head);
     }
@@ -72,6 +77,8 @@ internal static class Program
             Console.WriteLine(Messages.T("cli.usage_test"));
             Console.WriteLine(Messages.T("cli.usage_strip"));
             Console.WriteLine(Messages.T("cli.usage_ast"));
+            Console.WriteLine(Messages.T("cli.usage_bc"));
+            Console.WriteLine(Messages.T("cli.usage_compile"));
             Console.WriteLine(Messages.T("cli.usage_help"));
             return 1;
         }
@@ -84,7 +91,7 @@ internal static class Program
         while (i < args.Length && args[i].StartsWith('-')) i++;
 
         if (i >= args.Length) return (args, []);
-        if (args[i] is "test" or "strip" or "ast")
+        if (args[i] is "test" or "strip" or "ast" or "bc" or "compile")
         {
             var leading = args[..i];
             return ([args[i], .. leading, .. args[(i + 1)..]], []);
@@ -119,8 +126,19 @@ internal static class Program
         {
 
             var flow = s.MoreControlFlow || Parser.DeclaresMoreControlFlow(source);
-            new Interpreter(scriptArgs) { WarnForgotCall = s.Warn, MoreControlFlow = flow }
-                .Interpret(Parser.ParseSource(source, path, flow));
+            var interpreter = new Interpreter(scriptArgs) { WarnForgotCall = s.Warn, MoreControlFlow = flow };
+            if (Ravc.TryLoad(path, source, flow) is { } cached)
+            {
+                interpreter.Interpret(new global::Ravel.Program(cached.Root.Statements) { Source = cached.Root.Source ?? path }, cached.Chunk);
+            }
+            else
+            {
+                var program = Parser.ParseSource(source, path, flow);
+                var root = new BlockExpr(program.Statements) { Line = 1, Column = 1, Source = program.Source };
+                var chunk = BcCompiler.Compile(root);
+                interpreter.Interpret(program, chunk);
+                Ravc.Save(path, source, flow, root, chunk);
+            }
             return 0;
         }
 
@@ -234,4 +252,34 @@ internal sealed class AstCommand : Command<AstSettings>
 {
     public override int Execute(CommandContext context, AstSettings settings, CancellationToken cancellation)
         => AstDump.Run(settings.Paths, settings.Source, settings.Out) ? 0 : 1;
+}
+
+internal sealed class BcSettings : CliSettings
+{
+    [CommandArgument(0, "<文件或目录…>")]
+    [Description("目录会递归收 *.rav")]
+    public string[] Paths { get; init; } = [];
+
+    [CommandOption("-o|--out")]
+    [Description("写成文件而不是打到 stdout；每个 .rav 落一份 .bc.txt")]
+    public string? Out { get; init; }
+}
+
+internal sealed class BcCommand : Command<BcSettings>
+{
+    public override int Execute(CommandContext context, BcSettings settings, CancellationToken cancellation)
+        => BytecodeDump.Run(settings.Paths, settings.Out) ? 0 : 1;
+}
+
+internal sealed class CompileSettings : CliSettings
+{
+    [CommandArgument(0, "<文件或目录…>")]
+    [Description("目录会递归收 *.rav")]
+    public string[] Paths { get; init; } = [];
+}
+
+internal sealed class CompileCommand : Command<CompileSettings>
+{
+    public override int Execute(CommandContext context, CompileSettings settings, CancellationToken cancellation)
+        => BytecodeDump.Compile(settings.Paths) ? 0 : 1;
 }

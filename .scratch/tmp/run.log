@@ -1,0 +1,141 @@
+class/138_property.rav              FAIL
+       expected: 99\n7\n7\n7\n1: 报错了\n2: 报错了\n3: 报错了\n4: 报错了\n5: 报错了\n()\n1\n()\n1\n7\n9\n6: 参数 'q' 要求 Integer，实际为 String\nanything\n42\n5\n换之前 旧 1 新 0\n500\n700\n换之后 旧 1 新 1\n8: 'plain' 并非 by 属性\n9: 未定义的变量 'nope'\n<property>\n取完 getter 被调了 0 次\n9\ntrue\n9\n至此 getter 被调了 2 次\n10: '_v' 并非 by 属性\n11: 'plain' 并非 by 属性\n1
+       got:      C# 异常 NullReferenceException 泄漏至顶层（不应出现，应转换为 RuntimeException）：Object reference not set to an instance of an object.
+class/139_property_init.rav         OK
+class/148_member_define.rav         FAIL
+       expected: 42\nhello\n99\n7\n11\n1000\n7\n5\n5\n88\n88\n6\n6\n1: 报错了\n2: 报错了\n3: 报错了\n149_member_assign_missing: 报错了\n15\n12\n24\nabc\n25\n1\n11\n17\n15\n30\n39\n17\n1\n2\n1: 报错了\n2: 报错了\n2\ninner\nouter\n1\n3: 报错了\nQ.init\nclass { this = class {...} }\nR.init\nclass { this = class {...} }\nQ.init\n5: 报错了\nQ.init\n6: 报错了\n4: 报错了\n6\nend
+       got:      C# 异常 InvalidOperationException 泄漏至顶层（不应出现，应转换为 RuntimeException）：定义语句不允许作为表达式使用
+class/195_member_lookup.rav         OK
+class/196_member_scope.rav          OK
+class/213_interface.rav             FAIL
+       expected: 1: 报错了\n2: 报错了\n0\n7\n7\n7\nmyTrait.b override\ntrue\ntrue\ntrue\ntrue\n7\n7\n0\n3: 报错了\n4: 报错了\n99\n7\n5: 报错了\n6: 报错了\nfalse\n7: 报错了\n7\n1\n2\n1\n20\n10\n3\n2\n42\n1: 报错了\n2: 报错了\n3: 报错了\n42\n99\n4: 报错了\n8\n5: 报错了
+       got:      C# 异常 NullReferenceException 泄漏至顶层（不应出现，应转换为 RuntimeException）：Object reference not set to an instance of an object.
+class/217_ienumerable.rav           OK
+class/218_interface_requires.rav    OK
+class/222_interface_access.rav      OK
+class/235_ikey.rav                  OK
+class/290_enum.rav                  OK
+class/349_singleton_scope.rav       OK
+class/350_singleton_scope_mod.rav   OK
+class/357_copy_custom.rav           OK
+class/53_class.rav                  OK
+class/58_readonly.rav               [outdated] 'old' is deprecated
+[outdated] 'd' is deprecated
+OK
+class/64_operator_class.rav         OK
+class/66_pair.rav                   OK
+diag/106_throw_uncaught.rav         OK (expected error)
+diag/107_exit.rav                   OK (expected error)
+diag/155_catch_runtime_error.rav    OK
+diag/259_error_kinds.rav            OK
+diag/264_warn_forgot_call.rav       OK
+diag/313_warn_bare_type_test.rav    OK
+diag/337_warn_void_arg.rav          OK
+lang/01_core.rav                    OK
+lang/02_control_flow.rav            OK
+lang/03_functions.rav               OK
+lang/04_numbers.rav                 OK
+lang/05_strings.rav                 OK
+lang/06_types.rav                   OK
+lang/07_internal.rav                OK
+lang/08_callcc.rav                  OK
+lang/09_eval.rav                    FAIL
+       expected: [1 2 3 4]\n7\n79_eval_error: 报错了\nA[意外的表达式结束，此处要求一个表达式]\nB[意外的')'，此处要求一个表达式]\nafter\n5\n7\n1\n2\n4\n1: 报错了\n13\n2: 报错了\n3: 报错了\n4: 报错了\n5: 报错了\n6: 报错了\n0\nSome(7)\n4: 报错了\n串\n1\nSome(())\n空\nSome(3)\nSome(3)\n-1\n0: 报错了\n[2 1]\n()\n没跑\n第一次\n第一次\n第一次\n6: 报错了\n写上\n1\n写上\n2\n写上\n1\n兜底\nSome(有)\n[1 1]\nNone\nSome(hi)\nNone\nSome(2)\nNone\nSome(3)\n0\n2: 报错了\n3: 报错了
+       got:      C# 异常 NullReferenceException 泄漏至顶层（不应出现，应转换为 RuntimeException）：Object reference not set to an instance of an object.
+lang/10_collections.rav             OK
+lang/11_continuation.rav            OK
+lang/12_containers.rav              OK
+lang/13_destructure.rav             OK
+lang/14_patterns.rav                OK
+lang/15_pattern_kinds.rav           OK
+lang/16_guards.rav                  OK
+lang/17_protocol.rav                OK
+lang/18_lambdas.rav                 OK
+lang/19_flow_flags.rav              OK
+lang/20_short_circuit.rav           OK
+lang/21_not.rav                     OK
+lang/226_abort_mod.rav              OK (expected error)
+lang/22_const_container.rav         OK
+lang/23_prefix.rav                  OK
+lang/24_func_body.rav               OK
+lang/25_dict_add.rav                OK
+lang/26_with_scope.rav              OK
+lang/27_text.rav                    OK
+lang/28_while_method.rav            OK
+lang/29_expand.rav                  OK
+lib/208_monad.rav                   这行去 stderr
+OK
+lib/229_io_fs.rav                   这行去 stderr（比对不到，只在终端上看得见）
+OK
+lib/241_json.rav                    OK
+lib/244_expected.rav                OK
+lib/245_dispatch.rav                OK
+lib/246_generator.rav               OK
+lib/247_time.rav                    OK
+lib/248_seqs.rav                    OK
+lib/249_args_env.rav                OK
+lib/250_test.rav                    OK
+lib/252_ienumerable.rav             OK
+lib/253_seq_monad.rav               OK
+lib/254_random.rav                  OK
+lib/255_range.rav                   OK
+lib/256_regex.rav                   OK
+lib/257_dataclass.rav               OK
+lib/260_format.rav                  OK
+lib/261_text.rav                    OK
+lib/262_encoding.rav                OK
+lib/263_csv.rav                     OK
+lib/270_io_entries.rav              OK
+lib/272_hash.rav                    OK
+lib/273_uuid.rav                    OK
+lib/274_sqlite.rav                  OK
+lib/275_structures.rav              OK
+lib/276_args.rav                    OK
+lib/277_table.rav                   OK
+lib/278_log.rav                     OK
+lib/279_crypto.rav                  OK
+lib/282_zip.rav                     OK
+lib/283_glob.rav                    OK
+lib/284_xml.rav                     OK
+lib/285_terminal.rav                OK
+lib/287_html.rav                    OK
+lib/343_cas.rav                     OK
+lib/344_trait_cache.rav             OK
+lib/345_amb.rav                     OK
+lib/346_bench.rav                   OK
+lib/351_generic.rav                 OK
+lib/352_generic_bad_arg.rav         OK (expected error)
+lib/353_generic_extends.rav         OK
+lib/354_gather.rav                  OK
+lib/355_generic_meta.rav            OK
+lib/358_copyable.rav                OK
+module/129_circ_ref_a.rav           OK (expected error)
+module/130_circ_ref_b.rav           OK (expected error)
+module/131_mod_lib.rav              OK
+module/132_mod_simple.rav           OK
+module/187_ravel_back_to_global.rav OK
+module/292_module_references.rav    OK
+module/293_module_member_table.rav  OK
+module/294_module_member_define.rav OK (expected error)
+module/295_graph.rav                OK
+module/296_using_short.rav          OK
+module/305_using_nested.rav         OK
+module/320_destructure_lib.rav      OK
+module/320_destructure_scope.rav    OK
+module/347_throw_body.rav           OK (expected error)
+module/348_use_after_module_error.rav OK
+module/356_library.rav              OK
+module/75_modules.rav               OK
+module/95_circular_ref.rav          OK (expected error)
+net/268_http.rav                    OK
+net/269_http_live.rav               OK
+net/300_httpd.rav                   OK
+net/301_httpd_conc.rav              OK
+net/302_httpd_tls.rav               OK
+net/303_httpd_stop.rav              OK
+net/304_httpd_cap.rav               OK
+task/297_tasks_1.rav                OK
+task/297_tasks_2.rav                OK
+task/298_task_http.rav              OK
+
+  通过 123，失败 4，待办 0 

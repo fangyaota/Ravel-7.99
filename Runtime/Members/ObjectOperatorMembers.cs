@@ -32,16 +32,16 @@ internal static class ObjectOperatorMembers
         => new BoolVal(!BuiltinClasses.StrictSame(a, b));
 
     [ClassOp("<:")]
-    private static RuntimeValue SubtypeOf(RuntimeValue a, RuntimeValue b)
+    private static RuntimeValue SubtypeOf(Interpreter interp, RuntimeValue a, RuntimeValue b)
     {
         var (x, y) = BuiltinClasses.AsTypes(a, b, "<:");
-        return new BoolVal(x.IsAssignableTo(y));
+        return new BoolVal(BuiltinClasses.MatchesType(interp, x, y));
     }
 
     [ClassOp(":>")]
-    private static RuntimeValue SupertypeOf(RuntimeValue a, RuntimeValue b)
+    private static RuntimeValue SupertypeOf(Interpreter interp, RuntimeValue a, RuntimeValue b)
     {
         var (x, y) = BuiltinClasses.AsTypes(a, b, ":>");
-        return new BoolVal(y.IsAssignableTo(x));
+        return new BoolVal(BuiltinClasses.MatchesType(interp, y, x));
     }
 }

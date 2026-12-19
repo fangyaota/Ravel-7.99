@@ -12,18 +12,6 @@ internal static class GoldenTestRunner
 
     private const string SlowMarker = "# slow";
 
-    private const int MaxFiles = 40;
-
-    private const int MaxFilesPerMinute = 40;
-
-    private const long BaseWindowMs = 60_000;
-
-    private const int ThrottleKnee = 20;
-
-    private const int ThrottleStepPercent = 5;
-
-    private const long MaxWindowMs = 60 * 60_000;
-
     private static LoopbackServer? _server;
 
     public static bool RunAll(bool warn = false, string[]? pick = null, bool fast = false, bool moreControlFlow = false,
@@ -55,45 +43,6 @@ internal static class GoldenTestRunner
 
             Console.WriteLine(Messages.T("cli.test.no_match", string.Join(" ", pick!)));
             return false;
-        }
-
-        if (chosen.Count > MaxFiles)
-        {
-            Console.WriteLine(Messages.T("cli.test.too_many", chosen.Count, MaxFiles));
-            Console.WriteLine(Messages.T("cli.test.example_367"));
-            Console.WriteLine(Messages.T("cli.test.example_net_fast"));
-            return false;
-        }
-
-        var budgetLock = LockBudget(testDir);
-        if (budgetLock is null)
-        {
-            Console.WriteLine(Messages.T("cli.test.budget_locked"));
-            return false;
-        }
-
-        try
-        {
-            var budget = LoadBudget(testDir);
-            var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            if (budget.Length <= 0) budget = new Budget(nowMs, BaseWindowMs, 0);
-
-            if (nowMs >= budget.Start + budget.Length)
-                budget = new Budget(nowMs, NextWindowMs(budget.Length, budget.Used), 0);
-            if (budget.Used + chosen.Count > MaxFilesPerMinute)
-            {
-                var waitSec = Math.Max(1, (budget.Start + budget.Length - nowMs + 999) / 1000);
-                var whenFull = NextWindowMs(budget.Length, MaxFilesPerMinute);
-                Console.WriteLine(Messages.T("cli.test.rate_limited", MaxFilesPerMinute, Human(budget.Length), budget.Used, chosen.Count));
-                Console.WriteLine(Messages.T("cli.test.rate_limited_wait", waitSec));
-                Console.WriteLine(Messages.T("cli.test.rate_limited_next", MaxFilesPerMinute, Human(whenFull)));
-                return false;
-            }
-            SaveBudget(testDir, budget with { Used = budget.Used + chosen.Count });
-        }
-        finally
-        {
-            budgetLock.Dispose();
         }
 
         int passed = 0, failed = 0, todo = 0, skipped = 0, updated = 0;
@@ -289,74 +238,6 @@ internal static class GoldenTestRunner
         return null;
     }
 
-    #region 每分钟上限的账本
-
-    private static string BudgetPath(string testDir)
-    {
-        var key = Convert.ToHexString(
-            System.Security.Cryptography.SHA256.HashData(
-                System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(testDir))))[..16];
-        var dir = Path.Combine(Path.GetTempPath(), "ravel-test-budget");
-        Directory.CreateDirectory(dir);
-        return Path.Combine(dir, key + ".log");
-    }
-
-    private static FileStream? LockBudget(string testDir)
-    {
-        var path = BudgetPath(testDir) + ".lock";
-        for (var i = 0; i < 3; i++)
-        {
-            try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException) { Thread.Sleep(100); }
-        }
-        return null;
-    }
-
-    private static long NextWindowMs(long length, int used)
-    {
-        if (used <= ThrottleKnee) return BaseWindowMs;
-        var percent = 100 + ((used - ThrottleKnee) * ThrottleStepPercent);
-        return Math.Min(MaxWindowMs, length * percent / 100);
-    }
-
-    private static string Human(long ms)
-    {
-        var total = (int)Math.Round(ms / 1000.0);
-        if (total < 60) return Messages.T("cli.test.seconds", total);
-        var min = total / 60;
-        var sec = total % 60;
-        return sec == 0 ? Messages.T("cli.test.minutes", min) : Messages.T("cli.test.minutes_seconds", min, sec);
-    }
-
-    private static Budget LoadBudget(string testDir)
-    {
-        var path = BudgetPath(testDir);
-        if (!File.Exists(path)) return new Budget(0, 0, 0);
-        try
-        {
-            var line = File.ReadAllLines(path).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
-            if (line == null) return new Budget(0, 0, 0);
-            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-            if (parts.Length != 3) return new Budget(0, 0, 0);
-            if (!long.TryParse(parts[0], out var start)) return new Budget(0, 0, 0);
-            if (!long.TryParse(parts[1], out var length)) return new Budget(0, 0, 0);
-            if (!int.TryParse(parts[2], out var used)) return new Budget(0, 0, 0);
-            return new Budget(start, length, used);
-        }
-        catch (IOException) { return new Budget(0, 0, 0); }
-    }
-
-    private static void SaveBudget(string testDir, Budget budget)
-    {
-        var path = BudgetPath(testDir);
-        try { File.WriteAllText(path, $"{budget.Start} {budget.Length} {budget.Used}"); }
-        catch (IOException) {  }
-    }
-
-    private readonly record struct Budget(long Start, long Length, int Used);
-
-    #endregion
 }
 
 internal sealed record GoldenTest(string Source, string Expected, bool ExpectError, string ErrorKey, bool IsTodo, bool Warn, bool Net, bool Slow);

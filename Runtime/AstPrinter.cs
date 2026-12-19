@@ -1,4 +1,4 @@
-﻿namespace Ravel.Runtime;
+namespace Ravel.Runtime;
 
 using System.Text;
 
@@ -10,13 +10,13 @@ internal static class AstPrinter
 
     private const int InlineMax = 60;
 
-    public static string Signature(LambdaVal lam)
+    public static string Signature(LambdaExpr lam)
     {
-        var parts = new List<string> { Param(lam.ParamName, lam.ParamTypeExpr, lam.ParamPattern, -1, lam.ParamAttrs) };
-        var body = lam.Block;
+        var parts = new List<string> { Param(lam.Param, -1) };
+        var body = lam.Body;
         while (Next(body) is { } inner)
         {
-            parts.Add(Param(inner.Param.Name, inner.Param.Type, inner.Param.Pattern, -1, inner.Param.Attrs));
+            parts.Add(Param(inner.Param, -1));
             body = inner.Body;
         }
 

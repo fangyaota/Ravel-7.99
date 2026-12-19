@@ -303,7 +303,7 @@ Ravel "Httpd" {
                 Statics.Foreach (s: dict) => {
                     p := s.Get "prefix"
                     want := p
-                    ((p.Length () > 0) && ((p.At ((p.Length ()) - 1)) == "/")) { want = p; } { want = p + "/"; }
+                    (((p.Length ()) > 0) && ((p.At ((p.Length ()) - 1)) == "/")) { want = p; } { want = p + "/"; }
                     (((req.Path) == p) || ((req.Path).StartsWith want)) { hit.Add s; } { 0; }
                 }
                 hit.IsEmpty () { NotFound (); } { me.SendFile g req (hit.At 0); }

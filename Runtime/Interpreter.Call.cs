@@ -47,7 +47,7 @@ public partial class Interpreter
                     || !lam.ParamAttrs.Any(a => a is Attr.Public or Attr.Private or Attr.Protected))
                     paramVar.SetAttr(Attr.Private);
 
-                _top = new BlockExecFrame(lam.Block) { Parent = sink, Scope = lamScope };
+                _top = BlockFrame(lam.Chunk, sink, lamScope);
                 break;
             case NativeClosure nc:
             {
@@ -65,7 +65,7 @@ public partial class Interpreter
             }
 
             case BlockVal blk:
-                _top = new BlockExecFrame(blk.Block) { Parent = sink, Scope = callScope ?? blk.CaptureScope };
+                _top = BlockFrame(blk.Chunk, sink, callScope ?? blk.CaptureScope);
                 break;
 
             case ClassVal cv:
@@ -78,8 +78,7 @@ public partial class Interpreter
             case BoundTraitOp bto:
 
                 PushControl(sink, ControlKind.TraitOp,
-                    RList<RuntimeValue>.Empty.Add(bto.Self).Add(arg).Add(new StringVal(bto.OpName)),
-                    callSite: false);
+                    RList<RuntimeValue>.Empty.Add(bto.Self).Add(arg).Add(new StringVal(bto.OpName)));
                 break;
 
             case BoundTraitQuery q:
@@ -114,7 +113,7 @@ public partial class Interpreter
                 if (arg is not BlockVal elseBlock) throw new RuntimeException(Messages.T("runtime.call.wrong_block_count", arg.Type), ErrorKind.Argument);
                 var chosen = pb.Value ? pb.Then : elseBlock;
 
-                _top = new BlockExecFrame(chosen.Block) { Parent = sink, Scope = chosen.CaptureScope };
+                _top = BlockFrame(chosen.Chunk, sink, chosen.CaptureScope);
                 break;
 
             case FunctionVal fv:
@@ -140,20 +139,14 @@ public partial class Interpreter
     }
 
     private void PushControl(Frame sink, ControlKind kind, RList<RuntimeValue> args,
-                             RuntimeValue? state = null, bool callSite = true)
+                             RuntimeValue? state = null)
     {
         _top = new ControlFrame(kind, args, state ?? VoidVal.Instance)
         {
             Parent = sink,
             Scope = sink.Scope,
-            CallSite = callSite ? (_top as NodeFrame)?.Node : null,
+            CallSite = null,
         };
-    }
-
-    private void PushCallAssign(NodeFrame nf, FunctionVal bound, RuntimeValue arg, string target)
-    {
-        var args = RList<RuntimeValue>.Empty.Add(bound).Add(arg).Add(new StringVal(target));
-        _top = new ControlFrame(ControlKind.CallAssign, args, VoidVal.Instance) { Parent = nf.Parent, Scope = nf.Scope };
     }
 
     private void PushCallReturn(Frame parent, FunctionVal fn, RuntimeValue arg, RuntimeValue result)

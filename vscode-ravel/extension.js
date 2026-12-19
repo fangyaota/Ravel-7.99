@@ -220,6 +220,88 @@ async function showDesugared() {
     });
 }
 
+/** 右键命令的参数：编辑器里点没参数，explorer 里点带 uri；都统一成磁盘路径 */
+async function ravelTarget(uri) {
+    if (uri && typeof uri.fsPath === 'string') return uri.fsPath;
+    return currentRavelFile();
+}
+
+/**
+ * 查看字节码：跑 `ravel bc -o <临时目录>`，把每条指令按操作数表展开成文本，
+ * 和去糖一样在旁边打开那份 `.bc.txt`。临时目录每次换一个（同去糖，避开 VS Code 的文档缓存）。
+ */
+async function showBytecode(uri) {
+    const file = await ravelTarget(uri);
+    if (!file) return;
+
+    const dll = await findRavelDll();
+    if (typeof dll !== 'string') {
+        vscode.window.showErrorMessage(dll.error);
+        return;
+    }
+
+    const dir = path.join(os.tmpdir(), 'ravel-bytecode', String(Date.now()));
+    fs.mkdirSync(dir, { recursive: true });
+
+    const code = await new Promise((resolve) => {
+        cp.spawn('dotnet', [dll, 'bc', '-o', dir, file], { cwd: workspaceCwd() })
+            .on('error', () => resolve(-1))
+            .on('close', (c) => resolve(c));
+    });
+
+    const produced = fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile() && e.name.endsWith('.bc.txt'))
+        .map((e) => path.join(e.parentPath || e.path, e.name))[0];
+
+    if (!produced) {
+        vscode.window.showErrorMessage(`查看字节码失败（退出码 ${code}）—— 看 Ravel 输出面板里的报错。`);
+        return;
+    }
+
+    const doc = await vscode.workspace.openTextDocument(produced);
+    await vscode.window.showTextDocument(doc, {
+        preview: true,
+        viewColumn: vscode.ViewColumn.Beside,
+    });
+}
+
+/** 生成同目录下的 `.ravc` 缓存：下次运行直接读字节码，跳过解析和编译 */
+async function generateRavc(uri) {
+    const file = await ravelTarget(uri);
+    if (!file) return;
+
+    const dll = await findRavelDll();
+    if (typeof dll !== 'string') {
+        vscode.window.showErrorMessage(dll.error);
+        return;
+    }
+
+    const doc = vscode.workspace.textDocuments.find((d) => d.uri.fsPath === file);
+    if (doc && doc.isDirty && !(await doc.save())) {
+        vscode.window.showErrorMessage('文件保存失败，生成的 .ravc 对应旧内容。');
+        return;
+    }
+
+    let out = '';
+    const code = await new Promise((resolve) => {
+        const proc = cp.spawn('dotnet', [dll, 'compile', file], { cwd: workspaceCwd() });
+        proc.stdout.on('data', (d) => { out += d.toString(); });
+        proc.stderr.on('data', (d) => { out += d.toString(); });
+        proc.on('error', (err) => { out += `启动失败：${err.message}\n`; resolve(-1); });
+        proc.on('close', (c) => resolve(c));
+    });
+
+    const produced = file + 'c';
+    if (code !== 0 || !fs.existsSync(produced)) {
+        getChannel().show(true);
+        getChannel().appendLine(out.trim());
+        vscode.window.showErrorMessage(`生成 .ravc 失败（退出码 ${code}）—— 看 Ravel 输出面板里的报错。`);
+        return;
+    }
+
+    vscode.window.showInformationMessage(`已生成 .ravc：${produced}`);
+}
+
 /**
  * 折叠:算区间那半在 `folding.js`(纯函数,node 能直接测),这里只把它接到 VS Code 上。
  *
@@ -528,6 +610,8 @@ function activate(context) {
         vscode.commands.registerCommand('ravel.runTests', runTests),
         vscode.commands.registerCommand('ravel.openRepl', openRepl),
         vscode.commands.registerCommand('ravel.showDesugared', showDesugared),
+        vscode.commands.registerCommand('ravel.showBytecode', showBytecode),
+        vscode.commands.registerCommand('ravel.generateRavc', generateRavc),
         vscode.languages.registerFoldingRangeProvider({ language: 'ravel' }, foldingProvider),
         vscode.languages.registerDefinitionProvider({ language: 'ravel' }, definitionProvider),
         vscode.workspace.registerTextDocumentContentProvider('ravel-builtin', builtinContentProvider),

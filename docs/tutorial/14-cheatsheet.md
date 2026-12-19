@@ -148,6 +148,8 @@ ravel                   # 交互式（REPL）
 ravel test <词>         # 跑名字带这个词的用例，一次最多 20 个
 ravel strip lib         # 去注释
 ravel ast -s -o <目录>   # 去糖后的源码
+ravel bc <文件>          # 字节码文本
+ravel compile <文件>     # 生成同目录的 .ravc 缓存
 ```
 
 ```ravel

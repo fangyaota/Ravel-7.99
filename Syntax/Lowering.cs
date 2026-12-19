@@ -1,4 +1,4 @@
-﻿namespace Ravel;
+namespace Ravel;
 
 using Ravel.Runtime;
 
@@ -173,10 +173,11 @@ public sealed class Lowering
         _ => throw new NotSupportedException(Messages.T("lowering.internal_expression", e.GetType().Name)),
     };
 
-    private static bool IsMemberOperator(string op) => op is
+    internal static bool IsMemberOperator(string op) => op is
         "+" or "-" or "*" or "/" or "%" or "**"
         or "==" or "!=" or "<" or ">" or "<=" or ">="
-        or "<<" or ">>" or "<<<" or ">>>" or "&" or "^";
+        or "<<" or ">>" or "<<<" or ">>>" or "&" or "|" or "^"
+        or ":" or "<:" or ":>" or "->" or "===" or "!==";
 
     private Expression MemberCall(BinaryExpr b)
         => new CallExpr(
@@ -784,8 +785,9 @@ public sealed class Lowering
 
         Expression Step(int i)
         {
-            var cmp = new BinaryExpr(Ident(names[i], c), c.Ops[i], Ident(names[i + 1], c))
+            var raw = new BinaryExpr(Ident(names[i], c), c.Ops[i], Ident(names[i + 1], c))
                 { Line = c.Line, Column = c.Column };
+            var cmp = IsMemberOperator(c.Ops[i]) ? MemberCall(raw) : raw;
 
             var body = i + 2 == c.Operands.Count ? cmp : And(cmp, Step(i + 1), c);
 

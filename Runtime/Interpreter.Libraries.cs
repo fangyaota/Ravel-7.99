@@ -100,22 +100,4 @@ public partial class Interpreter
         return null;
     }
 
-    private bool TryAutoImport(NodeFrame nf, string name)
-    {
-        var lib = FindLibrary(name, out var exported);
-        if (lib == null) return false;
-
-        nf.Phase = 1;
-        var moduleList = new ListVal(lib.Modules.Select(m => (RuntimeValue)new StringVal(m)).ToList());
-        _top = new ControlFrame(
-            ControlKind.AutoImport,
-            RList<RuntimeValue>.Empty.Add(new StringVal(lib.Path)).Add(moduleList).Add(new BoolVal(exported)),
-            VoidVal.Instance)
-        {
-            Parent = nf,
-            Scope = nf.Scope,
-            CallSite = nf.CallSite
-        };
-        return true;
-    }
 }

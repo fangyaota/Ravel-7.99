@@ -1,14 +1,14 @@
 using "keys.rav"
 Ravel "Macros" {
-    Double := (t: Tree) => { (t.Evaluate ()) * 2; }
-    Flip := (t: Tree) => {
+    Double := (t: ByteCodes) => { (t.Evaluate ()) * 2; }
+    Flip := (t: ByteCodes) => {
         fn := t.Get "Function"
         lhs := fn.Get "Object"
         turned := fn.With ({"Object" -> (t.Get "Argument")})
         (t.With ({"Function" -> turned  "Argument" -> lhs})).Evaluate ();
     }
-    Show := (t: Tree) => { t.Text (); }
-    Kind := (t: Tree) => { t.Kind; }
+    Show := (t: ByteCodes) => { t.Text (); }
+    Kind := (t: ByteCodes) => { t.Kind; }
 }
 
 print (#[Expand = Macros.Double] 1 + 2)

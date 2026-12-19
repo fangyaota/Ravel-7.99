@@ -4,7 +4,7 @@ using System.Collections;
 using System.Reflection;
 using Ravel.Runtime.Values;
 
-internal static class Trees
+internal static class ByteCodes
 {
     private sealed record Shape(ConstructorInfo Ctor, PropertyInfo[] Props);
 
@@ -12,7 +12,7 @@ internal static class Trees
 
     private static readonly Dictionary<Type, Shape> Shapes = [];
 
-    static Trees()
+    static ByteCodes()
     {
         foreach (var t in typeof(AstNode).Assembly.GetTypes())
             if (!t.IsAbstract && t != typeof(AstNode) && typeof(AstNode).IsAssignableFrom(t))
@@ -34,12 +34,12 @@ internal static class Trees
         return shape;
     }
 
-    public static TreeVal From(AstNode node)
+    public static ByteCodesVal From(AstNode node)
     {
         var shape = ShapeOf(node.GetType());
         var values = new Dictionary<string, RuntimeValue>(StringComparer.Ordinal);
         foreach (var p in shape.Props) values[p.Name] = ToValue(p.GetValue(node));
-        return new TreeVal(node.GetType().Name, node.Line, node.Column, values);
+        return new ByteCodesVal(node.GetType().Name, node.Line, node.Column, values);
     }
 
     private static RuntimeValue ToValue(object? v) => v switch
@@ -63,10 +63,10 @@ internal static class Trees
         return new ListVal(items);
     }
 
-    public static AstNode ToNode(TreeVal tree)
+    public static AstNode ToNode(ByteCodesVal tree)
     {
         if (!Kinds.TryGetValue(tree.Kind, out var type))
-            throw new RuntimeException(Messages.T("runtime.tree.unknown_kind", tree.Kind), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.bytecodes.unknown_kind", tree.Kind), ErrorKind.Value);
 
         var shape = ShapeOf(type);
         var ps = shape.Ctor.GetParameters();
@@ -77,18 +77,18 @@ internal static class Trees
             var p = ps[i];
             if (tree.Values.TryGetValue(p.Name!, out var v)) args[i] = FromValue(v, p.ParameterType, tree, p.Name!);
             else if (p.HasDefaultValue) args[i] = p.DefaultValue;
-            else throw new RuntimeException(Messages.T("runtime.tree.missing_field", tree.Kind, p.Name!), ErrorKind.Key);
+            else throw new RuntimeException(Messages.T("runtime.bytecodes.missing_field", tree.Kind, p.Name!), ErrorKind.Key);
         }
 
         AstNode made;
         try { made = (AstNode)shape.Ctor.Invoke(args)!; }
         catch (Exception e)
         {
-            throw new RuntimeException(Messages.T("runtime.tree.invalid_node", tree.Kind, e.InnerException?.Message ?? e.Message), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.bytecodes.invalid_node", tree.Kind, e.InnerException?.Message ?? e.Message), ErrorKind.Value);
         }
 
         if (made is NumberLiteral nl && !IsNumber(nl))
-            throw new RuntimeException(Messages.T("runtime.tree.invalid_number", nl.Lexeme), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.bytecodes.invalid_number", nl.Lexeme), ErrorKind.Value);
 
         return made with { Line = tree.Line, Column = tree.Column };
     }
@@ -110,12 +110,12 @@ internal static class Trees
         };
     }
 
-    private static object? FromValue(RuntimeValue v, Type t, TreeVal owner, string field)
+    private static object? FromValue(RuntimeValue v, Type t, ByteCodesVal owner, string field)
     {
         if (t == typeof(RuntimeValue)) return v;
 
         if (typeof(AstNode).IsAssignableFrom(t))
-            return v is TreeVal tv ? ToNode(tv) : throw Mismatch(owner, field, t, v);
+            return v is ByteCodesVal tv ? ToNode(tv) : throw Mismatch(owner, field, t, v);
 
         if (v is VoidVal) return t.IsValueType ? throw Mismatch(owner, field, t, v) : null;
 
@@ -142,10 +142,10 @@ internal static class Trees
         throw Mismatch(owner, field, t, v);
     }
 
-    private static RuntimeException Mismatch(TreeVal owner, string field, Type want, RuntimeValue got)
-        => new(Messages.T("runtime.tree.field_type", owner.Kind, field, want.Name, got.Type), ErrorKind.Argument);
+    private static RuntimeException Mismatch(ByteCodesVal owner, string field, Type want, RuntimeValue got)
+        => new(Messages.T("runtime.bytecodes.field_type", owner.Kind, field, want.Name, got.Type), ErrorKind.Argument);
 
-    public static string Source(TreeVal tree)
+    public static string Source(ByteCodesVal tree)
     {
         try
         {

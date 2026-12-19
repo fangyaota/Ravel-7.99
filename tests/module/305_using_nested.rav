@@ -24,6 +24,8 @@ print (Outer.Go ())
 # `Io.Dir.Delete` **不递归** —— 先收掉里面那两个,再收目录本身
 (root.Child "inner.rav").Delete ()
 (root.Child "outer.rav").Delete ()
+(root.Child "inner.ravc").Delete ()
+(root.Child "outer.ravc").Delete ()
 root.Delete ()
 # --- expected ---
 # hi!
