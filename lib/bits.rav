@@ -8,6 +8,20 @@ Ravel "Bits" {
         i
     }
 
+    readonly private ByteValue := (what: string v: object) => {
+        (v : int) {
+            ((v >= 0) && (v <= 255)) { v; } { throw (AssertionError (what + ": 字节要在 0..255 里，得到 " + (string v))); }
+        } {
+            throw (AssertionError (what + ": 字节要是整数，得到 " + (string (typeof v))));
+        }
+    }
+
+    readonly private BitWidth := (what: string lo: int w: int) => {
+        ((w >= 1) && (w <= 32) && ((lo + w) <= 32)) { (); } {
+            throw (AssertionError (what + ": 位宽要在 1..32 里且不越过 32 位，得到 lo=" + (string lo) + " w=" + (string w)));
+        }
+    }
+
     readonly Mask := (w: int) => {
         (w <= 0) { 0; } {
             (w >= 32) { 0 - 1; } {
@@ -61,10 +75,15 @@ Ravel "Bits" {
     readonly Clear := (n: int i: int) => { n & (Not (1 << (BitIndex "Bits.Clear" i))); }
     readonly Toggle := (n: int i: int) => { n ^ (1 << (BitIndex "Bits.Toggle" i)); }
 
-    readonly Field := (n: int lo: int w: int) => { (Shr n (BitIndex "Bits.Field" lo)) & (Mask w); }
+    readonly Field := (n: int lo: int w: int) => {
+        at := BitIndex "Bits.Field" lo
+        BitWidth "Bits.Field" lo w
+        (Shr n at) & (Mask w);
+    }
 
     readonly PutField := (n: int lo: int w: int v: int) => {
         at := BitIndex "Bits.PutField" lo
+        BitWidth "Bits.PutField" lo w
         keep := n & (Not ((Mask w) << at))
         keep | ((v & (Mask w)) << at)
     }
@@ -80,8 +99,9 @@ Ravel "Bits" {
     }
 
     readonly FromBytes := (bs: list) => {
+        ((bs.Count ()) <= 4) { (); } { throw (AssertionError ("Bits.FromBytes: 字节最多 4 个，得到 " + (string (bs.Count ())))); }
         n := 0
-        bs.Foreach (b: object) => { n = (n << 8) | (int b); }
+        bs.Foreach (b: object) => { n = (n << 8) | (ByteValue "Bits.FromBytes" b); }
         n
     }
 

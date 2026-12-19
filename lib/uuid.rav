@@ -6,6 +6,10 @@ export Encoding
 Ravel "Uuid" {
 
     readonly Format := (h: string) => {
+        ((h.Length ()) == 32) { (); } { throw (AssertionError ("Uuid.Format: 要 32 个十六进制字符，得到 " + (string (h.Length ())) + " 个字符")); }
+        ok := true
+        (h.Chars ()).Foreach (c: object) => { (IsHex c) { 0; } { ok = false; } }
+        ok { (); } { throw (AssertionError ("Uuid.Format: 只接受十六进制字符")); }
         rest := h
         a := rest.Take 8
         rest = rest.Skip 8
@@ -93,8 +97,22 @@ Ravel "Uuid" {
         }
     }
 
-    readonly Bytes := (s: string) => { Encoding.Unhex (s.Replace "-" ""); }
-    readonly FromBytes := (bs: list) => { Format (Encoding.Hex bs); }
+    readonly Bytes := (s: string) => {
+        (IsValid s) { (); } { throw (AssertionError ("Uuid.Bytes: 不是合法的 UUID：" + s)); }
+        Encoding.Unhex (s.Replace "-" "");
+    }
+
+    readonly FromBytes := (bs: list) => {
+        ((bs.Count ()) == 16) { (); } { throw (AssertionError ("Uuid.FromBytes: 要 16 个字节，得到 " + (string (bs.Count ())))); }
+        bs.Foreach (b: object) => {
+            (b : int) {
+                ((b >= 0) && (b <= 255)) { (); } { throw (AssertionError ("Uuid.FromBytes: 字节要在 0..255 里，得到 " + (string b))); }
+            } {
+                throw (AssertionError ("Uuid.FromBytes: 字节要是整数，得到 " + (string (typeof b))));
+            }
+        }
+        Format (Encoding.Hex bs);
+    }
 
     readonly Time := (s: string) => {
         ((Version s) == 7) {

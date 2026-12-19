@@ -1,4 +1,0 @@
-#[Library = "ScanName"]
-Ravel "RealName" {
-    v := 7
-}

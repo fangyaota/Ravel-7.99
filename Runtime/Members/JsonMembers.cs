@@ -85,9 +85,15 @@ internal static class JsonMembers
         .. BuiltinClasses.KeysOf((JsonVal)self).Select(k => (RuntimeValue)new StringVal(k))]);
 
     [ClassMethod("ToString")]
-    private static RuntimeValue Text(RuntimeValue self, RuntimeValue arg) => new StringVal(arg is IntVal n
-        ? BuiltinClasses.WriteJson(((JsonVal)self).Token, n.Value)
-        : BuiltinClasses.WriteJson(((JsonVal)self).Token, null));
+    private static RuntimeValue Text(RuntimeValue self, RuntimeValue arg)
+    {
+        if (arg is VoidVal) return new StringVal(BuiltinClasses.WriteJson(((JsonVal)self).Token, null));
+        if (arg is not IntVal n)
+            throw new RuntimeException(Messages.T("runtime.json.indent_needs_int", arg.Type), ErrorKind.Argument);
+        if (n.Value < 0)
+            throw new RuntimeException(Messages.T("runtime.json.indent_negative", n.Value), ErrorKind.Value);
+        return new StringVal(BuiltinClasses.WriteJson(((JsonVal)self).Token, n.Value));
+    }
 
     [ClassMethod("Extract")]
     private static RuntimeValue Extract(RuntimeValue self) => BuiltinClasses.FromJson(((JsonVal)self).Token);

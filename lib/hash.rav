@@ -47,6 +47,11 @@ Ravel "Hash" {
     readonly private Crc32Of := (bytes: list) => {
         crc := 0 - 1
         bytes.Foreach (b: object) => {
+            (b : int) {
+                ((b >= 0) && (b <= 255)) { (); } { throw (AssertionError ("Hash.Crc32: 字节要在 0..255 里，得到 " + (string b))); }
+            } {
+                throw (AssertionError ("Hash.Crc32: 字节要是整数，得到 " + (string (typeof b))));
+            }
             crc = crc ^ (int b)
             i := 0
             while { i < 8; } {

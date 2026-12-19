@@ -42,12 +42,15 @@ readonly Response ::= class {
         HeaderOr := (name: string dflt: string) => { headers.GetOr (name.ToLower ()) dflt; }
 
         Charset := () => {
-            ct := HeaderOr "content-type" ""
+            ct := (HeaderOr "content-type" "").ToLower ()
             (ct.Contains "charset=") {
                 rest := ct.Skip ((ct.IndexOf "charset=") + 8)
                 head := (rest.Split ";").At 0
                 trimmed := head.Trim ()
-                trimmed.ToLower ()
+                (((trimmed.Length ()) >= 2) && (trimmed.StartsWith "\"") && (trimmed.EndsWith "\"")) {
+                    trimmed = trimmed.Slice [1 .. ((trimmed.Length ()) - 2)]
+                } { 0; }
+                trimmed.IsEmpty () { "utf-8"; } { trimmed; }
             } { "utf-8"; }
         }
 
@@ -55,6 +58,9 @@ readonly Response ::= class {
 }
 
 Ravel "Http" {
+
+    by TimeoutMs := property (() => { Native.HttpTimeoutMs (); }) ((v: object) => { Native.HttpTimeoutMs v; })
+    by MaxBytes := property (() => { Native.HttpMaxBytes (); }) ((v: object) => { Native.HttpMaxBytes v; })
 
     readonly private IntOr := (d: dict k: string dflt: int) => { (d.ContainsKey k) { d.Get k; } { dflt; } }
 
@@ -177,7 +183,7 @@ Ravel "Http" {
         (params.IsEmpty ()) { url; } {
             pairs := []
             (params.Keys ()).Foreach (k: object) => {
-                pairs.Add ((string k) + "=" + (Encoding.UrlEncode (string (params.Get k))));
+                pairs.Add ((Encoding.UrlEncode (string k)) + "=" + (Encoding.UrlEncode (string (params.Get k))));
             }
             url + ((url.Contains "?") { "&"; } { "?"; }) + (pairs.Join "&")
         }
@@ -196,9 +202,10 @@ Ravel "Http" {
         init = (link: string) => { Link = link; this; }
 
         Name := () => {
-            parts := Link.Split "/"
+            path := (Link.Split "?").At 0
+            parts := path.Split "/"
             last := parts.At ((parts.Count ()) - 1)
-            (last.IsEmpty ()) { parts.At ((parts.Count ()) - 2); } { last; }
+            ((last.IsEmpty ()) && ((parts.Count ()) > 1)) { parts.At ((parts.Count ()) - 2); } { last; }
         }
 
         IsDir := () => { false; }

@@ -7,6 +7,9 @@ export Hash
 
 Ravel "Crypto" {
 
+    private _maxRounds: int = 2000000
+    by MaxRounds := property (() => { _maxRounds; }) ((v: int) => { _maxRounds = v; })
+
     readonly private NonceLen := 12
 
     readonly SealBytes := (key: object data: object) => {
@@ -43,15 +46,16 @@ Ravel "Crypto" {
     readonly HashPassword := (password: object) => { HashWith password (Salt ()) Rounds; }
 
     readonly CheckPassword := (password: object stored: object) => {
-        (typeof stored) == string {
-            parts := stored.Split "$"
-            ((parts.Count ()) == 5) && (((parts.At 0) == "pbkdf2") && ((parts.At 1) == "sha256")) {
-                rounds := int (parts.At 2)
-                salt := Encoding.Unbase64 (parts.At 3)
-                want := Encoding.Hex (Encoding.Unbase64 (parts.At 4))
-                Hash.Equal (Encoding.Hex (DeriveKey password salt rounds)) want
-            } { false; }
-        } { false; }
+        (typeof stored) == string { (); } { return false; }
+        parts := stored.Split "$"
+        ((parts.Count ()) == 5) && (((parts.At 0) == "pbkdf2") && ((parts.At 1) == "sha256")) { (); } { return false; }
+        try {
+            rounds := int (parts.At 2)
+            ((rounds >= 1) && (rounds <= MaxRounds)) { (); } { throw (ValueError "rounds"); }
+            salt := Encoding.Unbase64 (parts.At 3)
+            want := Encoding.Hex (Encoding.Unbase64 (parts.At 4))
+            Hash.Equal (Encoding.Hex (DeriveKey password salt rounds)) want
+        } (e: Exception) => { false; }
     }
 
     readonly Token := (n: int) => { Hash.Token n; }

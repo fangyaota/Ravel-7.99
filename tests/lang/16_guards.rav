@@ -13,7 +13,7 @@ print "对象：${pt.x} / ${x} ${y}"
 print ">= ：${n1} ${r1}"
 [n2 == 3  r2] := [3 9]
 print "== ：${n2} ${r2}"
-[n3 |> Long2 = [c3 d3]] := [[7 8] 9]
+[n3 |> Long2 = [c3 d3]] := [[7 8]]
 print "|> + 子模式：${n3.ToList ()} ${c3} ${d3}"
 (pt2 |> OK = {a := x  b := y}) : Point = Point ()
 print "|> + 子模式 + 改名：${pt2.y} ${a} ${b}"

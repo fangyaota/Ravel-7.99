@@ -36,6 +36,5 @@ internal static class CharOperatorMembers
 
     [ClassOp("*")]
     private static RuntimeValue Repeat(RuntimeValue a, RuntimeValue b)
-        => new StringVal(string.Concat(
-            Enumerable.Repeat(((CharVal)a).Value, Math.Max(0, BuiltinClasses.Operand<IntVal>(b, "*").Value))));
+        => new StringVal(BuiltinClasses.RepeatChar(((CharVal)a).Value, Math.Max(0, BuiltinClasses.Operand<IntVal>(b, "*").Value)));
 }

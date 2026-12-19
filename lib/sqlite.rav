@@ -72,6 +72,12 @@ Ravel "Sqlite" {
 
     readonly Memory := () => { Open ":memory:"; }
 
-    readonly PathOf := (p: object) => { ((typeof p) == string) { p; } { p.Path; } }
+    readonly PathOf := (p: object) => {
+        ((typeof p) == string) { p; } {
+            try { p.Path; } (e: Exception) => {
+                throw (TypeError ("Sqlite.Open 的路径要求字符串或带 Path 的对象，实际为 " + ((typeof p).Name)));
+            }
+        }
+    }
 
 }

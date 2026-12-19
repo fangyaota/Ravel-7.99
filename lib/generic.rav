@@ -53,6 +53,9 @@ Ravel "Generics" {
         cache := {->}
         (type object) {
             init = (Func.Gather (typeList.Count ()) ((valueList) => {
+                valueList.Foreach (v) => {
+                    (v : type) { (); } { throw (AssertionError ("Generic 的类型实参必须是类型，得到 " + (string (typeof v)))); }
+                }
                 base := (typeof this).Name
                 key := !valueList
                 cache.ContainsKey key {

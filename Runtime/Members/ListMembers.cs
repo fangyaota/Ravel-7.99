@@ -8,7 +8,7 @@ internal sealed class ListMembers : ContainerMembers
 
     [ClassMethod("Contains")]
     private static RuntimeValue Contains(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((ListVal)self).Elements.Contains(arg));
+        => new BoolVal(((ListVal)self).Elements.Any(x => BuiltinClasses.StrictSame(x, arg)));
 
     private static ListVal Indexed(RuntimeValue s, RuntimeValue a, string what, bool allowEnd = false)
     {
@@ -91,7 +91,14 @@ internal sealed class ListMembers : ContainerMembers
     }
 
     [ClassMethod("IndexOf")]
-    private static RuntimeValue IndexOf(RuntimeValue self, RuntimeValue arg) => IntVal.Of(((ListVal)self).Elements.IndexOf(arg));
+    private static RuntimeValue IndexOf(RuntimeValue self, RuntimeValue arg)
+    {
+        var list = ((ListVal)self).Elements;
+        for (var i = 0; i < list.Count; i++)
+            if (BuiltinClasses.StrictSame(list[i], arg))
+                return IntVal.Of(i);
+        return IntVal.Of(-1);
+    }
 
     [ClassMethod("RemoveAt")]
     private static RuntimeValue RemoveAt(RuntimeValue self, RuntimeValue arg) => RemoveAtImpl(self, arg, "list.RemoveAt");

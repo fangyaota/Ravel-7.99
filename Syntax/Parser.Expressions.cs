@@ -271,7 +271,7 @@ public partial class Parser
 
     private void BumpExprDepth()
     {
-        if (++_exprDepth > MaxExprDepth)
+        if (++_exprDepth > Limits.MaxExprDepth)
             throw ParseError(Messages.T("parse.parser.expression_nesting_too_deep"));
     }
 }

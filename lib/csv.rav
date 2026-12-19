@@ -55,6 +55,7 @@ Ravel "Csv" {
         row := []
         cell := ""
         inQuote := false
+        started := false
         i := 0
         n := text.Length ()
 
@@ -77,6 +78,7 @@ Ravel "Csv" {
             } {
                 (c == '"') {
                     inQuote = true
+                    started = true
                     i += 1
                 } {
                     (c == ',') {
@@ -89,6 +91,7 @@ Ravel "Csv" {
                             cell = ""
                             rows.Add row
                             row = []
+                            started = false
 
                             (((i + 1) < n) && (c == '\r') && ((text.At (i + 1)) == '\n')) { i += 2; } { i += 1; }
                         } {
@@ -100,7 +103,10 @@ Ravel "Csv" {
             }
         }
 
-        (!(cell.IsEmpty ()) || !(row.IsEmpty ())) {
+        inQuote {
+            throw (AssertionError "Csv.Grid: 引号没有闭合");
+        } { 0; }
+        (started || !(cell.IsEmpty ()) || !(row.IsEmpty ())) {
             row.Add cell
             rows.Add row
         } { 0; }
@@ -112,6 +118,12 @@ Ravel "Csv" {
         (rows.IsEmpty ()) { []; } {
             head := []
             (rows.At 0).Foreach (k: string) => { head.Add k; }
+            check := []
+            head.Foreach (k: string) => {
+                check.Contains k {
+                    throw (AssertionError ("Csv.Parse: 表头 '" + k + "' 重复了"));
+                } { check.Add k; }
+            }
             out := []
             i := 1
             while { i < (rows.Count ()); } {

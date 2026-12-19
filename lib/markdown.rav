@@ -125,11 +125,25 @@ Ravel "Markdown" {
         out;
     }
 
+    readonly private IsSeparator := (row: string) => {
+        cells := Cells row
+        (cells.IsEmpty ()) { false; } {
+            ok := true
+            cells.Foreach (c: object) => {
+                s := (c.Replace "-" "").Replace ":" ""
+                (s.IsEmpty ()) { 0; } { ok = false; }
+            }
+            ok
+        }
+    }
+
     readonly Table := (rows: list) => {
         head := []
         (Cells (rows.At 0)).Foreach (c: string) => { head.Add (Html.El "th" {->} (Inline c)); }
         body := []
-        i := 2
+        i := (rows.Count ()) > 1 {
+            (IsSeparator (rows.At 1)) { 2; } { 1; }
+        } { 1; }
         while { i < (rows.Count ()); } {
             cells := []
             (Cells (rows.At i)).Foreach (c: string) => { cells.Add (Html.El "td" {->} (Inline c)); }

@@ -103,7 +103,7 @@ public abstract record Expression : AstNode
 
 public record NumberLiteral(string Lexeme, bool IsFloat = false) : Expression
 {
-    public char Suffix => char.IsLetter(Lexeme[^1]) ? Lexeme[^1] : '\0';
+    public char Suffix => Lexeme.Length > 0 && char.IsLetter(Lexeme[^1]) ? Lexeme[^1] : '\0';
 
     internal string Digits => Suffix == '\0' ? Lexeme : Lexeme[..^1];
 

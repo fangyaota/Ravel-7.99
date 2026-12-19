@@ -30,7 +30,18 @@ Ravel "Html" {
         }
     }
 
+    readonly private IsName := (name: string) => {
+        (name.IsEmpty ()) { false; } {
+            ok := true
+            (name.Chars ()).Foreach (c: char) => {
+                ((c.IsLetter ()) || (c.IsDigit ()) || (c == '-') || (c == '_') || (c == ':')) { 0; } { ok = false; }
+            }
+            ok
+        }
+    }
+
     readonly Build := (name: string attrs: object kids: object) => {
+        IsName name { 0; } { throw (Exception ("Html: 元素名不合法：" + name)); }
         ks := KidsOf kids
         IsVoid name {
             (ks.Count ()) > 0 {
@@ -51,19 +62,33 @@ Ravel "Html" {
     readonly Frag := (kids: object) => { KidsOf kids; }
 
     readonly private AttrText := (v: object) => {
-        v : list { v.Join " "; } { string v; }
+        v : list {
+            parts := []
+            v.Foreach (x: object) => {
+                x : Option {
+                    (x.IsSome ()) { parts.Add (string (x.Value)); } { 0; }
+                } {
+                    parts.Add (string x);
+                }
+            }
+            parts.Join " ";
+        } {
+            string v;
+        }
     }
 
     readonly private AttrsText := (attrs: object) => {
         out := []
         (attrs.Keys ()).Foreach (k: string) => {
+            IsName k { 0; } { throw (Exception ("Html: 属性名不合法：" + k)); }
             v := attrs.GetOr k ""
             (v : Option) { v = v.ValueOr ""; } { 0; }
-            ((v : void) || (v == "")) { 0; } {
-                v : bool {
-                    v { out.Add ((" " + k)); } { 0; }
-                } {
-                    out.Add ((" " + k + "=\"" + (Encoding.HtmlEscape (AttrText v)) + "\""))
+            v : bool {
+                v { out.Add ((" " + k)); } { 0; }
+            } {
+                text := AttrText v
+                (text == "") { 0; } {
+                    out.Add ((" " + k + "=\"" + (Encoding.HtmlEscape text) + "\""))
                 }
             }
         }
@@ -106,6 +131,7 @@ Ravel "Html" {
         sink := (s: string) => { out.Add (s); }
         elem := (x: object depth: int go: function) => {
             name := x.GetOr "name" ""
+            IsName name { 0; } { throw (Exception ("Html: 元素名不合法：" + name)); }
             sink ("<" + name + (AttrsText (x.GetOr "attrs" {->})))
             IsVoid name {
                 sink (">")

@@ -80,8 +80,34 @@ internal static class Trees
             else throw new RuntimeException(Messages.T("runtime.tree.missing_field", tree.Kind, p.Name!), ErrorKind.Key);
         }
 
-        var made = (AstNode)shape.Ctor.Invoke(args)!;
+        AstNode made;
+        try { made = (AstNode)shape.Ctor.Invoke(args)!; }
+        catch (Exception e)
+        {
+            throw new RuntimeException(Messages.T("runtime.tree.invalid_node", tree.Kind, e.InnerException?.Message ?? e.Message), ErrorKind.Value);
+        }
+
+        if (made is NumberLiteral nl && !IsNumber(nl))
+            throw new RuntimeException(Messages.T("runtime.tree.invalid_number", nl.Lexeme), ErrorKind.Value);
+
         return made with { Line = tree.Line, Column = tree.Column };
+    }
+
+    private static bool IsNumber(NumberLiteral nn)
+    {
+        if (nn.Lexeme.Length == 0) return false;
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        var text = nn.Digits;
+        return nn.Suffix switch
+        {
+            'f' => double.TryParse(text, System.Globalization.NumberStyles.Float, ci, out _),
+            'n' when !nn.IsFloat => System.Numerics.BigInteger.TryParse(text, System.Globalization.NumberStyles.Integer, ci, out _),
+            'i' when !nn.IsFloat => int.TryParse(text, System.Globalization.NumberStyles.None, ci, out _),
+            '\0' => nn.IsFloat
+                ? double.TryParse(text, System.Globalization.NumberStyles.Float, ci, out _)
+                : int.TryParse(text, System.Globalization.NumberStyles.None, ci, out _) || System.Numerics.BigInteger.TryParse(text, System.Globalization.NumberStyles.Integer, ci, out _),
+            _ => false,
+        };
     }
 
     private static object? FromValue(RuntimeValue v, Type t, TreeVal owner, string field)
@@ -91,7 +117,7 @@ internal static class Trees
         if (typeof(AstNode).IsAssignableFrom(t))
             return v is TreeVal tv ? ToNode(tv) : throw Mismatch(owner, field, t, v);
 
-        if (v is VoidVal) return null;
+        if (v is VoidVal) return t.IsValueType ? throw Mismatch(owner, field, t, v) : null;
 
         if (t == typeof(string)) return v is StringVal s ? s.Value : throw Mismatch(owner, field, t, v);
         if (t == typeof(int)) return v is IntVal i ? i.Value : throw Mismatch(owner, field, t, v);

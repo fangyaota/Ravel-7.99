@@ -10,6 +10,10 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
 
     public bool IsWhole() => Infinite(Start, out _) && Infinite(End, out _);
 
+    public bool StartInfinite => Infinite(Start, out _);
+
+    public bool EndInfinite => Infinite(End, out _);
+
     public (BigInteger First, bool Up) Head()
     {
         if (IsWhole())
@@ -44,7 +48,7 @@ public record RangeVal(RuntimeValue Start, RuntimeValue End, bool StartClosed, b
             throw new RuntimeException(
                 IsWhole()
                     ? Messages.T("runtime.range.whole_has_no_count", this)
-                    : Messages.T("runtime.range.unbounded_has_no_count", this),
+                    : Messages.T(StartInfinite ? "runtime.range.unbounded_below_has_no_count" : "runtime.range.unbounded_has_no_count", this),
                 ErrorKind.Value);
         var (first, last, up) = Walk();
         if (up ? first > last : first < last) return BigInteger.Zero;

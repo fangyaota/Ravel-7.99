@@ -80,7 +80,7 @@ System.DeletePath ".io-test"
 # {hit: [a.rav] miss: [b.md]}
 # src/*.cs
 # ^[^/]*\.txt$
-# ^.*[^/]*\.cs$
+# ^(?:[\s\S]*/)?[^/]*\.cs$
 # [a.txt]
 # [a.txt sub/c.txt]
 # [a.txt b.md sub sub/c.txt]

@@ -47,7 +47,7 @@ internal static class RangeMembers
             throw new RuntimeException(
                 r.IsWhole()
                     ? Messages.T("runtime.range.whole_has_no_table", r)
-                    : Messages.T("runtime.range.unbounded_has_no_table", r),
+                    : Messages.T(r.StartInfinite ? "runtime.range.unbounded_below_has_no_table" : "runtime.range.unbounded_has_no_table", r),
                 ErrorKind.Value);
         var (first, last, up) = r.Walk();
         var out_ = new List<RuntimeValue>();

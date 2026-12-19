@@ -54,6 +54,8 @@ public class RuntimeException(string message, ErrorKind kind = ErrorKind.Error) 
     public IReadOnlyList<string> Trace { get; internal set; } = [];
 
     internal bool Located => Line != 0;
+
+    internal bool Escalated { get; set; }
 }
 
 public sealed class TypeMismatchException(string message) : RuntimeException(message, ErrorKind.Type);

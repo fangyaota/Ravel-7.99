@@ -518,8 +518,10 @@ public sealed class Lowering
         }
 
         var k = 0;
+        var rest = false;
         foreach (var part in l.Parts)
         {
+            if (part is RestPattern) rest = true;
             if (part is RestPattern) { Bind(part, gid, eff, outs); continue; }
 
             k += 1;
@@ -548,6 +550,12 @@ public sealed class Lowering
                     break;
                 }
             }
+        }
+
+        if (!rest)
+        {
+            outs.Add(ExprStmt(If(Call0(Member(gid, "MoveNext")),
+                Reject(Msg(at, "lowering.list_extra", Num(l.Parts.Count.ToString(), at)), at), at), at));
         }
 
         return;

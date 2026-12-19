@@ -79,21 +79,23 @@ internal static class MathNative
     [RavelFn("Abs")] public static RuntimeValue AbsFn(RuntimeValue v) => Abs(v);
     [RavelFn("Sign")] public static RuntimeValue SignFn(RuntimeValue v) => Sign(v);
 
+    private static bool IsNaN(RuntimeValue v) => v is Ravel.Runtime.RealVal r && double.IsNaN(r.Value);
+
     [RavelFn("Min")]
     public static RuntimeValue Min(RuntimeValue a, RuntimeValue b)
-        => Num(a, "min") <= Num(b, "min") ? a : b;
+        => IsNaN(a) || IsNaN(b) ? new RealVal(double.NaN) : Num(a, "min") <= Num(b, "min") ? a : b;
 
     [RavelFn("Max")]
     public static RuntimeValue Max(RuntimeValue a, RuntimeValue b)
-        => Num(a, "max") >= Num(b, "max") ? a : b;
+        => IsNaN(a) || IsNaN(b) ? new RealVal(double.NaN) : Num(a, "max") >= Num(b, "max") ? a : b;
 
     [RavelFn("MinMagnitude")]
     public static RuntimeValue MinMagnitude(RuntimeValue a, RuntimeValue b)
-        => Math.Abs(Num(a, "minMagnitude")) <= Math.Abs(Num(b, "minMagnitude")) ? a : b;
+        => IsNaN(a) || IsNaN(b) ? new RealVal(double.NaN) : Math.Abs(Num(a, "minMagnitude")) <= Math.Abs(Num(b, "minMagnitude")) ? a : b;
 
     [RavelFn("MaxMagnitude")]
     public static RuntimeValue MaxMagnitude(RuntimeValue a, RuntimeValue b)
-        => Math.Abs(Num(a, "maxMagnitude")) >= Math.Abs(Num(b, "maxMagnitude")) ? a : b;
+        => IsNaN(a) || IsNaN(b) ? new RealVal(double.NaN) : Math.Abs(Num(a, "maxMagnitude")) >= Math.Abs(Num(b, "maxMagnitude")) ? a : b;
 
     [RavelFn("Clamp")]
     public static RuntimeValue Clamp(RuntimeValue x, RuntimeValue lo)

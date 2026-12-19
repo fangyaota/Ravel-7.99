@@ -12,6 +12,27 @@ using static Ravel.Runtime.PluginKit;
 [RavelModule("Native")]
 internal static class ServerNative
 {
+
+    [RavelFn("HttpdMaxHead")]
+    public static RuntimeValue HttpdMaxHead(RuntimeValue a)
+    {
+        if (a is not VoidVal) HttpWire.MaxHead = Limit("Httpd.MaxHead", a);
+        return IntVal.Of(HttpWire.MaxHead);
+    }
+
+    [RavelFn("HttpdDrainCap")]
+    public static RuntimeValue HttpdDrainCap(RuntimeValue a)
+    {
+        if (a is not VoidVal) HttpWire.DrainCap = Limit("Httpd.DrainCap", a);
+        return IntVal.Of(HttpWire.DrainCap);
+    }
+
+    [RavelFn("HttpdMaxBody")]
+    public static RuntimeValue HttpdMaxBody(RuntimeValue a)
+    {
+        if (a is not VoidVal) DefaultMaxBody = Limit("Httpd.MaxBody", a);
+        return IntVal.Of(DefaultMaxBody);
+    }
     private sealed class Listener
     {
         public TcpListener Tcp = null!;
@@ -234,6 +255,7 @@ internal static class ServerNative
         var status = OptInt(resp, "status", 200);
         var body = Opt(resp, "body") is { } b ? Bytes(b, Messages.T("ext.http.arg_body", "HttpAnswer")) : Array.Empty<byte>();
         var close = OptBool(resp, "close", true);
+        var omitBody = OptBool(resp, "omit_body", false);
 
         var headers = new List<(string Name, string Value)>();
         if (Opt(resp, "headers") is DictVal hs)
@@ -251,7 +273,7 @@ internal static class ServerNative
         try
         {
             await c.Stream.WriteAsync(head);
-            if (!bodyless && body.Length > 0) await c.Stream.WriteAsync(body);
+            if (!bodyless && !omitBody && body.Length > 0) await c.Stream.WriteAsync(body);
             await c.Stream.FlushAsync();
         }
         catch (Exception)
@@ -308,5 +330,5 @@ internal static class ServerNative
 
     private static string Show2Host(string host) => host is "0.0.0.0" or "*" ? "127.0.0.1" : host;
 
-    private const int DefaultMaxBody = 16 * 1024 * 1024;
+    private static int DefaultMaxBody = 16 * 1024 * 1024;
 }

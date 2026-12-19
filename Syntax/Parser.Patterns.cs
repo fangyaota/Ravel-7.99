@@ -116,7 +116,12 @@ public partial class Parser
     private Pattern ParsePattern()
     {
         _patternDepth++;
-        try { return ParsePatternHere(); }
+        try
+        {
+            if (_patternDepth > Limits.MaxParseDepth)
+                throw ParseError(Messages.T("parse.parser.pattern_nesting_too_deep"));
+            return ParsePatternHere();
+        }
         finally { _patternDepth--; }
     }
 

@@ -65,6 +65,9 @@ internal static class SysCore
     [Sys("Unhandled")]
     public static RuntimeValue HandBack(Interpreter self, RuntimeValue e) => self.Unhandled(e);
 
+    [Sys("Escalate")]
+    public static RuntimeValue Escalate(Interpreter self, RuntimeValue e) => self.Escalate(e);
+
     [Sys("LoadingState")]
     public static RuntimeValue LoadingState(Interpreter self, RuntimeValue _) => self.SnapshotLoading();
 

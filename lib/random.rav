@@ -11,7 +11,8 @@ readonly IRandom ::= interface {
         internal Int := (rng: Range) => {
             n := rng.Count ()
             (n >= 1) { (); } { throw (AssertionError ("Random.Int: " + (rng.ToString ()) + " 里没有可取的数")); }
-            (rng.First ()) + (instance.Below n)
+            at := instance.Below n
+            ((rng.Step ()) > 0) { (rng.First ()) + at; } { (rng.First ()) - at; }
         }
 
         internal Below := (n: int) => {

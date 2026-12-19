@@ -317,6 +317,10 @@ internal static partial class BuiltinClasses
         if (scope.Lookup(ObjectVal.ThisMember).Value is not ClassVal self)
             throw new RuntimeException(Messages.T("runtime.class.type_is_interface"), ErrorKind.Type);
 
+        if (parent.Type.IsAssignableTo(Interface) && !self.Type.IsAssignableTo(Interface))
+            throw new RuntimeException(
+                Messages.T("runtime.class.parent_must_be_class", parent.DisplayName), ErrorKind.Type);
+
         self.Scope.DefineOrReplace(ObjectVal.ParentMember, parent).SetAttr(Attr.Readonly);
         self.Scope.DefineOrReplace(ObjectVal.BlockMember, blk).SetAttr(Attr.Readonly);
         self.Name = "";
@@ -408,8 +412,8 @@ internal static partial class BuiltinClasses
             if (t == null) break;
             var body = t.ClassBody;
             if (body == null) break;
-            var steps = new List<BodyStep> { new(body, body.CaptureScope) };
-            foreach (var extra in t.BodyExtras) steps.Add(new(extra, body.CaptureScope));
+            var steps = new List<BodyStep> { new(body, body.CaptureScope, t as ClassVal) };
+            foreach (var extra in t.BodyExtras) steps.Add(new(extra, body.CaptureScope, t as ClassVal));
             layers.Add(steps);
             if (t.Parent == t) break;
         }
@@ -419,4 +423,4 @@ internal static partial class BuiltinClasses
     }
 }
 
-internal readonly record struct BodyStep(FunctionVal Body, Scope Lexical);
+internal readonly record struct BodyStep(FunctionVal Body, Scope Lexical, ClassVal? Owner);

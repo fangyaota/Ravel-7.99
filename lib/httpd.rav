@@ -13,6 +13,10 @@ export Keys
 
 Ravel "Httpd" {
 
+    by MaxHead := property (() => { Native.HttpdMaxHead (); }) ((v: object) => { Native.HttpdMaxHead v; })
+    by DrainCap := property (() => { Native.HttpdDrainCap (); }) ((v: object) => { Native.HttpdDrainCap v; })
+    by MaxBody := property (() => { Native.HttpdMaxBody (); }) ((v: object) => { Native.HttpdMaxBody v; })
+
     readonly private DefaultIdle := 15000;
 
     readonly private ParseQuery := (q: string) => {
@@ -75,6 +79,7 @@ Ravel "Httpd" {
         Status: int = 200
         Headers: dict = {->}
         Body: list = []
+        Omit: bool = false
 
         init = (status: int headers: dict body: list) => {
             Status = status
@@ -92,7 +97,7 @@ Ravel "Httpd" {
         }
 
         Wire := (close: bool) => {
-            {"status"-> Status "headers"-> Headers "body"-> Body "close"-> close};
+            {"status"-> Status "headers"-> Headers "body"-> Body "close"-> close "omit_body"-> Omit};
         }
     }
 
@@ -116,7 +121,7 @@ Ravel "Httpd" {
         Response 302 {"location"-> to "content-length"-> "0"} [];
     }
 
-    readonly NoContent := () => { Build 204 {->} []; }
+    readonly NoContent := () => { Build 204 "" []; }
 
     readonly NotFound := () => { Text 404 "404 没有这条路由"; }
 
@@ -238,23 +243,27 @@ Ravel "Httpd" {
             Conns += 1
             Open.Set c true
             open := true
-            while { open; } {
-                r := g.Await (Tasks.Of (Native.HttpRead c Idle))
-                r.IsEmpty () { open = false; } {
+            try {
+                while { open; } {
+                    r := g.Await (Tasks.Of (Native.HttpRead c Idle))
+                    r.IsEmpty () { open = false; } {
 
-                    Requests += 1
+                        Requests += 1
 
-                    (r.ContainsKey "oversize") {
-                        me.Reply g c (Text 413 (r.Get "why")) true
-                        open = false
-                    } {
-                        req := Request r peer
-                        close := !(req.KeepAlive)
-                        me.Reply g c (me.Answer g req) close
-                        close { open = false; } { 0; }
+                        (r.ContainsKey "oversize") {
+                            me.Reply g c (Text 413 (r.Get "why")) true
+                            open = false
+                        } {
+                            req := Request r peer
+                            close := !(req.KeepAlive)
+                            resp := me.Answer g req
+                            (req.Method == "HEAD") { resp.Omit = true; } { 0; }
+                            me.Reply g c resp close
+                            close { open = false; } { 0; }
+                        }
                     }
                 }
-            }
+            } (e: Exception) => { open = false; }
             Native.HttpClose c;
 
             Open.ContainsKey c { Open.Remove c; } { 0; }
@@ -289,12 +298,16 @@ Ravel "Httpd" {
 
         DispatchStatic := (g: Tasks.TaskGroup req: Request) => {
             me := this
-            hit := []
-            Statics.Foreach (s: dict) => {
-                p := s.Get "prefix"
-                (req.Path).StartsWith p { hit.Add s; } { 0; }
-            }
-            hit.IsEmpty () { NotFound (); } { me.SendFile g req (hit.At 0); }
+            ((req.Method == "GET") || (req.Method == "HEAD")) {
+                hit := []
+                Statics.Foreach (s: dict) => {
+                    p := s.Get "prefix"
+                    want := p
+                    ((p.Length () > 0) && ((p.At ((p.Length ()) - 1)) == "/")) { want = p; } { want = p + "/"; }
+                    (((req.Path) == p) || ((req.Path).StartsWith want)) { hit.Add s; } { 0; }
+                }
+                hit.IsEmpty () { NotFound (); } { me.SendFile g req (hit.At 0); }
+            } { Text 405 "405 不支持这个方法"; }
         }
 
         SendFile := (g: Tasks.TaskGroup req: Request s: dict) => {

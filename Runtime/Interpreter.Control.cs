@@ -134,9 +134,9 @@ public partial class Interpreter
         if (cf.Count == 0)
         {
             var target = cf.Arg<RuntimeValue>(0, "export");
-            if (target is ObjectVal obj)
+            if (target is ModuleVal module)
             {
-                ExportInto(cf.Scope, obj);
+                ExportInto(cf.Scope, module);
                 Return(cf, VoidVal.Instance);
                 return;
             }
@@ -268,10 +268,10 @@ public partial class Interpreter
         Return(cf, cf.Result(0));
     }
 
-    private static Scope LayerScope(ClassVal type, Scope lexical, Scope instanceScope)
+    private static Scope LayerScope(ClassVal type, Scope lexical, Scope instanceScope, ClassVal? owner = null)
         => type.IsAssignableTo(BuiltinClasses.BaseInterface)
             ? instanceScope
-            : new BodyScope(lexical, instanceScope);
+            : new BodyScope(lexical, instanceScope, owner);
 
     private void StepClassInit(ControlFrame cf)
     {
@@ -293,7 +293,8 @@ public partial class Interpreter
             state = new ListVal([
                 obj,
                 new ListVal([.. bodies.Select(b => (RuntimeValue)b.Body)]),
-                new ListVal([.. bodies.Select(b => (RuntimeValue)new ScopeVal(b.Lexical))])
+                new ListVal([.. bodies.Select(b => (RuntimeValue)new ScopeVal(b.Lexical))]),
+                new ListVal([.. bodies.Select(b => (RuntimeValue)b.Owner!)])
             ]);
             cf = cf with { State = state };
             _top = cf;
@@ -324,18 +325,19 @@ public partial class Interpreter
         var inst = (ObjectVal)state.Elements[0];
         var body = (FunctionVal)((ListVal)state.Elements[1]).Elements[layer];
         var lexical = ((ScopeVal)((ListVal)state.Elements[2]).Elements[layer]).Inner;
+        var owner = ((ListVal)state.Elements[3]).Elements[layer] as ClassVal;
 
         if (body is BlockVal block)
         {
             _top = new BlockExecFrame(block.Block)
             {
                 Parent = cf,
-                Scope = LayerScope(type, lexical, inst.Scope)
+                Scope = LayerScope(type, lexical, inst.Scope, owner)
             };
             return;
         }
 
-        CallInto(cf, body, new ScopeVal(LayerScope(type, lexical, inst.Scope)));
+        CallInto(cf, body, new ScopeVal(LayerScope(type, lexical, inst.Scope, owner)));
     }
 
     private void CallClassInit(ControlFrame cf, ClassVal type, ObjectVal inst, RuntimeValue arg)

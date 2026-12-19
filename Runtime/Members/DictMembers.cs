@@ -66,7 +66,7 @@ internal sealed class DictMembers : ContainerMembers
 
     [ClassMethod("ContainsValue")]
     private static RuntimeValue HasValue(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((DictVal)self).Entries.ContainsValue(arg));
+        => new BoolVal(((DictVal)self).Entries.Values.Any(v => BuiltinClasses.StrictSame(v, arg)));
 
     [ClassMethod("GetOr")]
     private static RuntimeValue GetOrElse(RuntimeValue self, RuntimeValue arg)

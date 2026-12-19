@@ -162,9 +162,9 @@ internal static class HttpWire
         _ => "OK",
     };
 
-    internal const int MaxHead = 64 * 1024;
+    internal static int MaxHead = 64 * 1024;
 
-    private const int DrainCap = 1024 * 1024;
+    internal static int DrainCap = 1024 * 1024;
 
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromMilliseconds(250);
 }

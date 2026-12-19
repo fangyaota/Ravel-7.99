@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 
 namespace Ravel.Runtime;
 
@@ -66,10 +67,19 @@ internal static class SysTime
         return new BigIntVal(new DateTimeOffset(t).ToUnixTimeMilliseconds());
     });
 
-    public static DateTime LocalTime(RuntimeValue v, string what) => v switch
+    private const long MinMs = -62135596800000L;
+    private const long MaxMs = 253402300799999L;
+
+    public static DateTime LocalTime(RuntimeValue v, string what)
     {
-        BigIntVal b => DateTimeOffset.FromUnixTimeMilliseconds((long)b.Value).LocalDateTime,
-        IntVal i => DateTimeOffset.FromUnixTimeMilliseconds(i.Value).LocalDateTime,
-        _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", Messages.T("runtime.time.arg_ms", what), " bigint", v.Type), ErrorKind.Argument),
-    };
+        BigInteger ms = v switch
+        {
+            BigIntVal b => b.Value,
+            IntVal i => i.Value,
+            _ => throw new RuntimeException(Messages.T("runtime.call.needs_argument_type", Messages.T("runtime.time.arg_ms", what), " bigint", v.Type), ErrorKind.Argument),
+        };
+        if (ms < MinMs || ms > MaxMs)
+            throw new RuntimeException(Messages.T("runtime.time.out_of_range", v), ErrorKind.Value);
+        return DateTimeOffset.FromUnixTimeMilliseconds((long)ms).LocalDateTime;
+    }
 }

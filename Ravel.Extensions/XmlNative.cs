@@ -8,7 +8,14 @@ using static Ravel.Runtime.PluginKit;
 [RavelModule("Native")]
 internal static class XmlNative
 {
-    private const int MaxDepth = 512;
+    private static int MaxDepth = 512;
+
+    [RavelFn("XmlMaxDepth")]
+    public static RuntimeValue XmlMaxDepth(RuntimeValue a)
+    {
+        if (a is not VoidVal) MaxDepth = Limit("Xml.MaxDepth", a);
+        return IntVal.Of(MaxDepth);
+    }
 
     [RavelFn("XmlParse")]
     public static RuntimeValue XmlParse(RuntimeValue text) => Bad(Messages.T("ext.xml.op_parse"), () =>

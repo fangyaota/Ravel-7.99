@@ -158,8 +158,18 @@ public partial class Interpreter
     internal bool CheckFieldAccess(Variable field, ObjectVal obj)
     {
         if (!field.HasAttr(Attr.Private) && !field.HasAttr(Attr.Protected)) return true;
+        var remote = field.HasAttr(Attr.Private) && field.DeclaredClass is not null
+            ? field.DeclaredClass
+            : null;
+
         for (var cur = CurrentScope; cur != null; cur = cur.Parent)
         {
+            if (remote is not null)
+            {
+                if (cur is BodyScope { Owner: var owner } && owner == remote) return true;
+                if ((cur == obj.Scope || cur.InstanceScope == obj.Scope) && obj.ClassType == remote) return true;
+                continue;
+            }
 
             if (cur == obj.Scope || cur.InstanceScope == obj.Scope) return true;
             if (field.HasAttr(Attr.Protected))

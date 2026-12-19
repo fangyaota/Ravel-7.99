@@ -13,14 +13,12 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
     private int _nilCount;
 
     private int _depth;
-    private const int MaxDepth = 200;
 
     private int _exprDepth;
 
     private bool _ignoreTypes;
     private bool _moreControlFlow = moreControlFlow;
 
-    private const int MaxExprDepth = 400;
 
     private readonly struct ExprDepth : IDisposable
     {
@@ -83,22 +81,29 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         if (!Check(TokenType.RightBracket))
             throw FailAt("parse.lexer.unterminated_attribute", open);
         _pos++;
+        if (nameTok.Lexeme is "Library" or "Include" && value is not StringLiteral)
+            throw FailAt("parse.parser.directive_needs_string", nameTok, nameTok.Lexeme, value is null ? "" : AstPrinter.Source(value));
         return (nameTok.Lexeme, value);
     }
 
     private void ApplyAttributeFlags(string name, Expression? value, Token at)
     {
-        if (name is not ("MoreControlFlow" or "IgnoreTypes")) return;
+        if (name is "Include") return;
+        if (name is "Library" or "Expand") return;
+
         bool? flag = value switch
         {
             IdentifierExpr { Name: "true" } => true,
             IdentifierExpr { Name: "false" } => false,
             _ => null,
         };
-        if (flag is null)
-            throw FailAt("parse.parser.directive_needs_bool", at, name, value is null ? "" : AstPrinter.Source(value));
-        if (name == "MoreControlFlow") _moreControlFlow = flag.Value;
-        else _ignoreTypes = flag.Value;
+        if (name is "MoreControlFlow" or "IgnoreTypes" or "Warn" or "NoLower" or "AutoImport")
+        {
+            if (flag is null)
+                throw FailAt("parse.parser.directive_needs_bool", at, name, value is null ? "" : AstPrinter.Source(value));
+            if (name == "MoreControlFlow") _moreControlFlow = flag.Value;
+            else if (name == "IgnoreTypes") _ignoreTypes = flag.Value;
+        }
     }
 
     public static BlockExpr ParseBlock(string source, string? fileName = null, bool moreControlFlow = true)

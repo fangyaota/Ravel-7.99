@@ -89,6 +89,15 @@ public static class PluginKit
 
     public static int Int(RuntimeValue v, string what) => BuiltinClasses.IntArg(v, what);
 
+    public static int Limit(string name, RuntimeValue v)
+    {
+        if (v is not IntVal iv)
+            throw new RuntimeException(Messages.T("runtime.builtin.limit_needs_int", name, v.Type), ErrorKind.Argument);
+        if (iv.Value < 1)
+            throw new RuntimeException(Messages.T("runtime.builtin.limit_needs_positive", name, iv.Value), ErrorKind.Argument);
+        return iv.Value;
+    }
+
     public static bool Bool(RuntimeValue v, string what) => Interpreter.As<BoolVal>(v, what).Value;
 
     public static char Char(RuntimeValue v, string what) => Interpreter.As<CharVal>(v, what).Value;

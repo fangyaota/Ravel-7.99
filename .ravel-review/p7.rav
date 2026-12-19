@@ -1,9 +1,0 @@
-Ravel "M" {
-using "keys.rav"
-f := () => {
-    s := currentScope ()
-    print ((s.Keys ()).Sort ())
-    print (s.Count ())
-}
-f ()
-}

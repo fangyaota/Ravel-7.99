@@ -52,6 +52,41 @@ internal static partial class BuiltinClasses
         return k == 0 ? x : unchecked((int)(((uint)x >> k) | ((uint)x << (WordBits - k))));
     }
 
+    internal static string RepeatText(string text, int count)
+    {
+        if (count <= 0 || text.Length == 0) return "";
+        if ((long)text.Length * count > Limits.MaxRepeatChars)
+            throw new RuntimeException(Messages.T("runtime.operator.repeat_result_too_large", text.Length, count), ErrorKind.Value);
+        return string.Concat(Enumerable.Repeat(text, count));
+    }
+
+    internal static string RepeatChar(char c, int count)
+    {
+        if (count <= 0) return "";
+        if (count > Limits.MaxRepeatChars)
+            throw new RuntimeException(Messages.T("runtime.operator.repeat_result_too_large", 1, count), ErrorKind.Value);
+        return new string(c, count);
+    }
+
+    internal static void GuardBigPow(System.Numerics.BigInteger x, int e)
+    {
+        if (e <= 1) return;
+        var ax = System.Numerics.BigInteger.Abs(x);
+        if (ax.IsZero || ax.IsOne) return;
+        var bits = ax.GetBitLength();
+        if ((long)e > Limits.MaxBigBits / bits)
+            throw new RuntimeException(Messages.T("runtime.operator.pow_result_too_large", x, e), ErrorKind.Value);
+    }
+
+    internal static System.Numerics.BigInteger BigIntShiftLeft(System.Numerics.BigInteger x, int k)
+    {
+        if (x.IsZero || k == 0) return x;
+        var bits = x.GetBitLength();
+        if (k >= Limits.MaxBigBits || bits + k > Limits.MaxBigBits)
+            throw new RuntimeException(Messages.T("runtime.operator.shift_result_too_large", bits + k), ErrorKind.Value);
+        return x << k;
+    }
+
     internal static IntVal Narrow(long r, string what)
         => r >= int.MinValue && r <= int.MaxValue
             ? IntVal.Of((int)r)
@@ -183,17 +218,42 @@ internal static partial class BuiltinClasses
     internal static void FitsFraction(bool tooBig)
     {
         if (tooBig)
-            throw new RuntimeException(Messages.T("runtime.operator.fraction_result_out_of_int_range", ""), ErrorKind.Value);
+            throw new RuntimeException(Messages.T("runtime.operator.fraction_result_out_of_int_range"), ErrorKind.Value);
     }
 
     internal static RuntimeValue MakeFraction(long num, long den)
     {
-        FitsFraction(num < int.MinValue || num > int.MaxValue || den < int.MinValue || den > int.MaxValue);
-        return new FractionVal((int)num, (int)den);
+        if (den == 0)
+        {
+            FitsFraction(num < int.MinValue || num > int.MaxValue);
+            return new FractionVal((int)num, 0);
+        }
+        var n = num;
+        var d = den;
+        if (d < 0) { n = -n; d = -d; }
+        var g = FractionGcd(Math.Abs(n), d);
+        n /= g;
+        d /= g;
+        FitsFraction(n < int.MinValue || n > int.MaxValue || d < int.MinValue || d > int.MaxValue);
+        return new FractionVal((int)n, (int)d);
+    }
+
+    private static long FractionGcd(long a, long b)
+    {
+        while (b != 0) (a, b) = (b, a % b);
+        return a;
     }
 
     internal static RuntimeValue MakeFraction(System.Numerics.BigInteger num, System.Numerics.BigInteger den)
     {
+        if (den.IsZero)
+        {
+            FitsFraction(num < int.MinValue || num > int.MaxValue);
+            return new FractionVal((int)num, 0);
+        }
+        if (den.Sign < 0) { num = -num; den = -den; }
+        var g = System.Numerics.BigInteger.GreatestCommonDivisor(num, den);
+        if (!g.IsZero) { num /= g; den /= g; }
         FitsFraction(num < int.MinValue || num > int.MaxValue || den < int.MinValue || den > int.MaxValue);
         return new FractionVal((int)num, (int)den);
     }
@@ -228,9 +288,11 @@ internal static partial class BuiltinClasses
         switch (b)
         {
             case IntVal i when i.Value >= 0:
+                GuardBigPow(x, i.Value);
                 return new BigIntVal(System.Numerics.BigInteger.Pow(x, i.Value));
             case BigIntVal g when g.Value.Sign >= 0:
                 if (g.Value > int.MaxValue) throw PowExponentTooBig(g.Value);
+                GuardBigPow(x, (int)g.Value);
                 return new BigIntVal(System.Numerics.BigInteger.Pow(x, (int)g.Value));
             default:
                 return new RealVal(Math.Pow((double)x, AsDouble(b, "**")));
@@ -247,6 +309,9 @@ internal static partial class BuiltinClasses
         if (k < 0 && x.Num == 0)
             throw new RuntimeException(Messages.T("runtime.operator.pow_zero_negative_exponent"), ErrorKind.ZeroDivision);
 
+        if (k == int.MinValue)
+            throw new RuntimeException(Messages.T("runtime.operator.pow_fraction_too_large"), ErrorKind.Value);
+
         if ((k > 31 || k < -31) && (Math.Abs((long)x.Num) >= 2 || Math.Abs((long)x.Den) >= 2))
             throw new RuntimeException(
                 Messages.T("runtime.operator.fraction_result_out_of_int_range", Messages.T("runtime.operator.pow_fraction_prefix")), ErrorKind.Value);
@@ -262,10 +327,15 @@ internal static partial class BuiltinClasses
             return new RealVal(Math.Pow((double)x.Num / (double)x.Den, AsDouble(b, "**")));
         if (k < 0 && x.Num.IsZero)
             throw new RuntimeException(Messages.T("runtime.operator.pow_zero_negative_exponent"), ErrorKind.ZeroDivision);
+        if (k == int.MinValue)
+            throw new RuntimeException(Messages.T("runtime.operator.exponent_too_large", k), ErrorKind.Value);
 
+        var e = k < 0 ? -k : k;
+        GuardBigPow(x.Num, e);
+        GuardBigPow(x.Den, e);
         return k >= 0
             ? new BigFractionVal(System.Numerics.BigInteger.Pow(x.Num, k), System.Numerics.BigInteger.Pow(x.Den, k))
-            : new BigFractionVal(System.Numerics.BigInteger.Pow(x.Den, -k), System.Numerics.BigInteger.Pow(x.Num, -k));
+            : new BigFractionVal(System.Numerics.BigInteger.Pow(x.Den, e), System.Numerics.BigInteger.Pow(x.Num, e));
     }
 
     internal static int? PowCount(RuntimeValue b) => b switch

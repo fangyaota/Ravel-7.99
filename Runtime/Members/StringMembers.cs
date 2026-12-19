@@ -99,12 +99,14 @@ internal static class StringMembers
     private static RuntimeValue Replace(RuntimeValue self, RuntimeValue arg)
     {
         var from = BuiltinClasses.TextArg(arg, "s.Replace");
+        if (from.Length == 0)
+            throw new RuntimeException(Messages.T("runtime.string.replace_empty_old"), ErrorKind.Value);
         return FunctionVal.Direct(b => new StringVal(((StringVal)self).Value.Replace(from, BuiltinClasses.TextArg(b, "s.Replace"), StringComparison.Ordinal)));
     }
 
     [ClassMethod("Repeat")]
-    private static RuntimeValue Repeat(RuntimeValue self, RuntimeValue arg) => new StringVal(string.Concat(
-        Enumerable.Repeat(((StringVal)self).Value, Math.Max(0, BuiltinClasses.IntArg(arg, "s.Repeat")))));
+    private static RuntimeValue Repeat(RuntimeValue self, RuntimeValue arg) => new StringVal(
+        BuiltinClasses.RepeatText(((StringVal)self).Value, Math.Max(0, BuiltinClasses.IntArg(arg, "s.Repeat"))));
 
     [ClassMethod("Reverse")]
     private static RuntimeValue Reverse(RuntimeValue self)

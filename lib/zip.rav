@@ -90,7 +90,8 @@ Ravel "Zip" {
 
         FileOf := (name: string) => {
             all := Members Handle
-            cand := (all.ContainsKey name) || ((all.ContainsKey (name + "/")) || (HasUnder all name)) { name; } { Prefix + name; }
+            prefixed := Prefix + name
+            cand := (all.ContainsKey prefixed) || ((all.ContainsKey (prefixed + "/")) || (HasUnder all prefixed)) { prefixed; } { name; }
             all.ContainsKey cand { cand; } {
                 ((all.ContainsKey (cand + "/")) || (HasUnder all cand)) { (); } { throw (AssertionError (Path + " 里没有 '" + name + "' 这个成员")); }
                 throw (Exception ("'" + cand + "' 是个目录（往下走用 Sub / Child）"));

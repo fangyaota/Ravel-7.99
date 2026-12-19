@@ -102,6 +102,7 @@ public partial class Interpreter
                     throw new RuntimeException(Messages.T("runtime.call.default_continuation_not_callable"), ErrorKind.Value);
 
                 RestoreLoadingIfNeeded(k.Loading);
+                _handed = null;
                 _top = Clone(k.Captured).WithResult(arg);
                 break;
             case BoolVal bv:

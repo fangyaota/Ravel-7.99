@@ -87,10 +87,39 @@ public partial class Interpreter
     private static readonly RealVal PositiveInfinity = new(double.PositiveInfinity);
     private static readonly RealVal NegativeInfinity = new(double.NegativeInfinity);
 
+    private static (RuntimeValue Left, RuntimeValue Right) PromoteNumbers(RuntimeValue a, RuntimeValue b, string op)
+    {
+        if (op is not ("+" or "-" or "*" or "/" or "%" or "**")) return (a, b);
+        if (!BuiltinClasses.IsNumeric(a) || !BuiltinClasses.IsNumeric(b)) return (a, b);
+        if (a is RealVal || b is RealVal)
+            return (new RealVal(BuiltinClasses.AsDouble(a, op)), new RealVal(BuiltinClasses.AsDouble(b, op)));
+        if (a is BigFractionVal || b is BigFractionVal
+            || a is FractionVal && b is BigIntVal || b is FractionVal && a is BigIntVal)
+            return (ToBigFraction(a), ToBigFraction(b));
+        if (a is FractionVal || b is FractionVal)
+            return (ToFraction(a), ToFraction(b));
+        return (a, b);
+    }
+
+    private static RuntimeValue ToFraction(RuntimeValue v) => v switch
+    {
+        IntVal i => new FractionVal(i.Value, 1),
+        _ => v,
+    };
+
+    private static RuntimeValue ToBigFraction(RuntimeValue v) => v switch
+    {
+        FractionVal f => new BigFractionVal(f.Num, f.Den),
+        BigIntVal bi => new BigFractionVal(bi.Value, System.Numerics.BigInteger.One),
+        IntVal i => new BigFractionVal(i.Value, System.Numerics.BigInteger.One),
+        _ => v,
+    };
+
     private void StepBinaryOp(NodeFrame nf, BinaryExpr bin)
     {
         var left = nf.Result(0);
         var right = nf.Result(1);
+        (left, right) = PromoteNumbers(left, right, bin.Op);
 
         if (bin.Op == "=")
             throw new RuntimeException(Messages.T("runtime.eval.assignment_target_invalid", left.Type));
@@ -122,6 +151,7 @@ public partial class Interpreter
     {
         if (bin.Left is not IdentifierExpr target)
             throw new RuntimeException(Messages.T("runtime.eval.compound_assignment_target_invalid", left.Type));
+        (left, right) = PromoteNumbers(left, right, BaseOp(bin.Op));
         var (fn, builtin) = BindOperator(left, BaseOp(bin.Op));
         if (fn is not BuiltinMethodVal bm)
         {
@@ -158,10 +188,11 @@ public partial class Interpreter
 
         if (nf.Count == 2)
         {
-            var (fn, _) = BindOperator(field.Value, op);
+            var (pv, pr) = PromoteNumbers(field.Value, nf.Result(1), op);
+            var (fn, _) = BindOperator(pv, op);
             if (fn is BuiltinMethodVal bm)
             {
-                var r = bm.Invoke(this, field.Value, nf.Result(1));
+                var r = bm.Invoke(this, pv, pr);
                 field.Assign(r);
                 Return(nf, r);
                 return;

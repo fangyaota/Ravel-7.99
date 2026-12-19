@@ -7,8 +7,6 @@ public static class Attributes
 {
     public readonly record struct Span(int Start, int Length, string Inner);
 
-    private const int MaxDepth = 32;
-
     public static List<Span> Scan(string source)
     {
         var spans = new List<Span>();
@@ -176,7 +174,7 @@ public static class Attributes
             var path = Resolve(value, file, spot);
             if (loading.Contains(path))
                 throw new SyntaxException(Messages.T("parse.include.cycle", value), spot);
-            if (depth >= MaxDepth)
+            if (depth >= Limits.MaxIncludeDepth)
                 throw new SyntaxException(Messages.T("parse.include.too_deep", value), spot);
 
             var body = File.ReadAllText(path);

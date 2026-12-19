@@ -30,6 +30,7 @@ internal sealed class SetMembers : ContainerMembers
     [ClassMethod("Clear")]
     private static RuntimeValue Clear(RuntimeValue self)
     {
+        ContainerFreeze.NeedMutable(self, "set.Clear");
         ((SetVal)self).Elements.Clear();
         return VoidVal.Instance;
     }
@@ -41,14 +42,14 @@ internal sealed class SetMembers : ContainerMembers
     [ClassMethod("Intersect")]
     private static RuntimeValue Intersect(RuntimeValue self, RuntimeValue arg)
     {
-        var other = BuiltinClasses.ElementsOf(arg, "Intersect").ToHashSet();
+        var other = BuiltinClasses.ElementsOf(arg, "Intersect").ToHashSet(SameComparer.Instance);
         return new SetVal([.. ((SetVal)self).Elements.Where(other.Contains)]);
     }
 
     [ClassMethod("Except")]
     private static RuntimeValue Except(RuntimeValue self, RuntimeValue arg)
     {
-        var other = BuiltinClasses.ElementsOf(arg, "Except").ToHashSet();
+        var other = BuiltinClasses.ElementsOf(arg, "Except").ToHashSet(SameComparer.Instance);
         return new SetVal([.. ((SetVal)self).Elements.Where(x => !other.Contains(x))]);
     }
 
@@ -61,7 +62,7 @@ internal sealed class SetMembers : ContainerMembers
     [ClassMethod("IsSubsetOf")]
     private static RuntimeValue IsSubsetOf(RuntimeValue self, RuntimeValue arg)
     {
-        var other = BuiltinClasses.ElementsOf(arg, "IsSubsetOf").ToHashSet();
+        var other = BuiltinClasses.ElementsOf(arg, "IsSubsetOf").ToHashSet(SameComparer.Instance);
         return new BoolVal(((SetVal)self).Elements.All(other.Contains));
     }
 }

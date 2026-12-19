@@ -35,7 +35,7 @@ internal sealed class BigIntMembers : NumericOpsMembers
 
     [ClassOp("<<")]
     private static RuntimeValue ShiftLeft(RuntimeValue a, RuntimeValue b)
-        => new BigIntVal(BuiltinClasses.AsBigInt(a, "<<") << BuiltinClasses.ShiftCount(b, "<<"));
+        => new BigIntVal(BuiltinClasses.BigIntShiftLeft(BuiltinClasses.AsBigInt(a, "<<"), BuiltinClasses.ShiftCount(b, "<<")));
 
     [ClassOp(">>")]
     private static RuntimeValue ShiftRight(RuntimeValue a, RuntimeValue b)

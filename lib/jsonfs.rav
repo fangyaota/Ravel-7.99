@@ -12,6 +12,7 @@ Ravel "IoJson" {
         Label: string = ""
         Value: Json = Json ()
         Parent: object = ()
+        Deleted: bool = false
 
         init = (label: string value: Json parent: object) => {
             Label = label
@@ -21,25 +22,33 @@ Ravel "IoJson" {
         }
 
         Name := () => { Label; }
-        Exists := () => { true; }
+        Exists := () => { !Deleted; }
 
         IsDir := () => { ((Value.Kind ()) == "object") || ((Value.Kind ()) == "array"); }
 
-        Read := () => { Value.ToString (); }
+        Read := () => {
+            Deleted { throw (Exception ("这个节点已经删了：" + Label)); } { 0; }
+            Value.ToString ();
+        }
         Size := () => { (Read ()).Length (); }
 
         Write := (t: string) => { Replace (Json.FromString t); (); }
         Append := (t: string) => { throw (Exception ("JSON 的节点没有追写这回事：" + Label)); }
 
         Delete := () => {
+            Deleted { throw (Exception ("这个节点已经删了：" + Label)); } { 0; }
             ((typeof Parent) == JsonNode) {
                 (Parent).Drop Label
+                Deleted = true
+                Parent = ()
                 ();
             } { throw (Exception ("这是个根节点，没有爹可摘：" + Label)); }
         }
 
         Replace := (v: Json) => {
-            ((typeof Parent) == JsonNode) { (Parent).Put Label v; } { Value = v; }
+            Deleted { throw (Exception ("这个节点已经删了：" + Label)); } { 0; }
+            ((typeof Parent) == JsonNode) { (Parent).Put Label v; } { 0; }
+            Value = v;
             ();
         }
 

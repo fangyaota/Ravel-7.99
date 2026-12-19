@@ -45,7 +45,7 @@ readonly onError := (e: Exception) => {
             Ex.HandlerStack = Ex.HandlerStack.Skip 1
             top e
         } {
-            System.Unhandled e
+            System.Escalate e
         }
 }
 Ex.Install ()

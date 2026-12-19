@@ -91,7 +91,7 @@ internal abstract class SequenceMembers
     [ClassMethod("Distinct")]
     private static RuntimeValue Distinct(RuntimeValue self)
     {
-        var seen = new HashSet<RuntimeValue>();
+        var seen = new HashSet<RuntimeValue>(SameComparer.Instance);
         var kept = new List<RuntimeValue>();
         foreach (var x in Items(self))
             if (seen.Add(x))

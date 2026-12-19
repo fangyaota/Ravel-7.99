@@ -9,6 +9,8 @@ export Keys
 
 Ravel "Xml" {
 
+    by MaxDepth := property (() => { Native.XmlMaxDepth (); }) ((v: object) => { Native.XmlMaxDepth v; })
+
     readonly Parse := (text: string) => { XmlNode (Native.XmlParse text) (); }
     readonly Render := (n: object) => { Native.XmlRender (TreeOf n); }
 

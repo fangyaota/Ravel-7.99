@@ -54,6 +54,20 @@ internal static class NetNative
         return Send(req, null, path, OptText(req, "field", "file"));
     }
 
+    [RavelFn("HttpTimeoutMs")]
+    public static RuntimeValue HttpTimeoutMs(RuntimeValue a)
+    {
+        if (a is not VoidVal) DefaultTimeoutMs = Limit("Http.TimeoutMs", a);
+        return IntVal.Of(DefaultTimeoutMs);
+    }
+
+    [RavelFn("HttpMaxBytes")]
+    public static RuntimeValue HttpMaxBytes(RuntimeValue a)
+    {
+        if (a is not VoidVal) DefaultMaxBytes = Limit("Http.MaxBytes", a);
+        return IntVal.Of(DefaultMaxBytes);
+    }
+
     [RavelFn("DecodeText")]
     public static RuntimeValue DecodeText(RuntimeValue a, RuntimeValue b) => Guarded(Messages.T("ext.net.op_decode_text"), () =>
         new StringVal(Decode(Bytes(a, Messages.T("ext.net.arg_bytes", "DecodeText")), Text(b, Messages.T("ext.net.arg_charset", "DecodeText")).Value)));
@@ -253,8 +267,8 @@ internal static class NetNative
 
     public static readonly UTF8Encoding LenientUtf8 = new(false, throwOnInvalidBytes: false);
 
-    private const int DefaultTimeoutMs = 30_000;
-    private const int DefaultMaxBytes = 16 * 1024 * 1024;
+    private static int DefaultTimeoutMs = 30_000;
+    private static int DefaultMaxBytes = 16 * 1024 * 1024;
 
     private static readonly GuardRule[] NetFaults =
     [

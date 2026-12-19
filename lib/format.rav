@@ -90,24 +90,60 @@ Ravel "Format" {
         }
     }
 
+    readonly private Expand := (text: string) => {
+        lower := text.ToLower ()
+        (lower.Contains "e") { (); } { return text; }
+        at := lower.IndexOf "e"
+        mant := text.Slice [0..at)
+        ex := int (text.Skip (at + 1))
+        sign := mant.StartsWith "-"
+        body := sign { mant.Skip 1; } { mant; }
+        dot := (body.Contains ".") { body.IndexOf "."; } { 0 - 1; }
+        intPart := dot >= 0 { body.Slice [0..dot); } { body; }
+        fracPart := dot >= 0 { body.Skip (dot + 1); } { ""; }
+        combined := intPart + fracPart
+        pos := (intPart.Length ()) + ex
+        intOut := ""
+        fracOut := ""
+        pos <= 0 {
+            intOut = "0"
+            fracOut = (("0").Repeat (0 - pos)) + combined
+        } {
+            pos >= (combined.Length ()) {
+                intOut = combined + (("0").Repeat (pos - (combined.Length ())))
+            } {
+                intOut = combined.Slice [0..pos)
+                fracOut = combined.Slice [pos..(combined.Length ()))
+            }
+        }
+        i := 0
+        while { ((i + 1) < (intOut.Length ())) && ((intOut.At i) == '0'); } { i += 1; }
+        intOut = intOut.Skip i
+        (sign { "-"; } { ""; }) + intOut + (fracOut.IsEmpty () { ""; } { "." + fracOut; })
+    }
+
     readonly Num := (x: real digits: int) => {
         ((digits >= 0) && (digits <= 15)) { (); } { throw (AssertionError ("Format.Num: 小数位要在 0..15，得到 " + (string digits))); }
-        text := string (Math.RoundTo x digits)
-        hasDot := text.Contains "."
-        digits == 0 {
-            hasDot { text.Slice [0..(text.IndexOf '.')); } { text; }
-        } {
-            hasDot {
-                frac := digits - ((text.Length ()) - (text.IndexOf '.') - 1)
-                frac <= 0 { text; } { text + (("0").Repeat frac); }
+        rounded := string (Math.RoundTo x digits)
+        (rounded == "NaN") || (rounded == "Inf") || (rounded == "-Inf") || (rounded == "Infinity") || (rounded == "-Infinity") { rounded; } {
+            text := Expand rounded
+            hasDot := text.Contains "."
+            digits == 0 {
+                hasDot { text.Slice [0..(text.IndexOf '.')); } { text; }
             } {
-                (text + ".") + (("0").Repeat digits)
+                hasDot {
+                    frac := digits - ((text.Length ()) - (text.IndexOf '.') - 1)
+                    frac <= 0 { text; } { text + (("0").Repeat frac); }
+                } {
+                    (text + ".") + (("0").Repeat digits)
+                }
             }
         }
     }
 
     readonly Thousands := (x: object) => {
-        text := Cell x
+        ((x : int) || (x : real) || (x : bigint)) { (); } { throw (AssertionError ("Format.Thousands: 要的是数，得到 " + (string x))); }
+        text := Expand (string x)
         neg := text.StartsWith "-"
         body := neg { text.Skip 1; } { text; }
         hasDot := body.Contains "."
@@ -131,11 +167,13 @@ Ravel "Format" {
     readonly Bin := Radix.Bin
     readonly Oct := Radix.Oct
 
-    readonly Bytes := (n: int) => {
-        units := ["B" "KB" "MB" "GB" "TB"]
+    readonly Bytes := (n: object) => {
+        ((n : int) || (n : bigint)) { (); } { throw (AssertionError ("Format.Bytes: 要的是整数，得到 " + (string n))); }
         v := real n
+        (v >= 0.0) { (); } { throw (AssertionError ("Format.Bytes: 字节数不能是负的，得到 " + (string n))); }
+        units := ["B" "KB" "MB" "GB" "TB"]
         k := 0
-        while { (v >= 1024.0) && (k < ((units.Count ()) - 1)); } {
+        while { ((Math.RoundTo v 1) >= 1024.0) && (k < ((units.Count ()) - 1)); } {
             v = v / 1024.0
             k += 1
         }

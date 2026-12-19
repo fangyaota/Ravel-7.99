@@ -147,6 +147,11 @@ public partial class Interpreter
         }
 
         BoxedValue.GateRead(v, id.Name, this);
+        if (owner is null && (v.HasAttr(Attr.Private) || v.HasAttr(Attr.Protected))
+            && nf.Scope.TryLookup(ObjectVal.ThisMember)?.Value is ObjectVal self
+            && ReferenceEquals(self.Scope.LookupField(id.Name), v))
+            owner = self;
+        if (owner is not null && !CheckFieldAccess(v, owner)) throw BoxedValue.AccessDenied(v, id.Name);
         if (v.HasAttr(Attr.By))
         {
 
@@ -211,12 +216,12 @@ public partial class Interpreter
                     nf.Stash = box.GetMember(ma.Member).Value;
 
                 nf.Phase = 2;
-                if (call.Argument is BlockExpr blk) FinishMemberCall(nf, new BlockVal(blk, nf.Scope));
+                if (call.Argument is BlockExpr blk) FinishMemberCall(nf, new BlockVal(blk, nf.Scope), ma.Member);
                 else PushChild(nf, call.Argument);
                 return;
             }
             case 2:
-                FinishMemberCall(nf, nf.Result(1));
+                FinishMemberCall(nf, nf.Result(1), ma.Member);
                 return;
             case 3:
                 if (call.Argument is BlockExpr b)
@@ -233,11 +238,23 @@ public partial class Interpreter
         }
     }
 
-    private void FinishMemberCall(NodeFrame nf, RuntimeValue arg)
+    private void FinishMemberCall(NodeFrame nf, RuntimeValue arg, string member)
     {
+        var obj = nf.Result(0);
+        var (promoted, promotedArg) = PromoteNumbers(obj, arg, member);
+        if (!ReferenceEquals(promoted, obj))
+        {
+            var pbox = new BoxedValue(promoted, this);
+            if (pbox.GetMemberValue(member) is BuiltinMethodVal pm)
+            {
+                _top = nf.Parent!.WithResult(pm.Invoke(this, promoted, promotedArg));
+                return;
+            }
+        }
+
         if (nf.Builtin is { } bm)
         {
-            _top = nf.Parent!.WithResult(bm.Invoke(this, nf.Result(0), arg));
+            _top = nf.Parent!.WithResult(bm.Invoke(this, obj, arg));
             return;
         }
 
@@ -493,6 +510,14 @@ public partial class Interpreter
         var field = nf.Scope.LookupVar(name, out var owner);
         if (field != null)
         {
+            if (owner is null && (field.HasAttr(Attr.Private) || field.HasAttr(Attr.Protected))
+                && nf.Scope.TryLookup(ObjectVal.ThisMember)?.Value is ObjectVal self
+                && ReferenceEquals(self.Scope.LookupField(name), field))
+                owner = self;
+            if (owner is not null && !CheckFieldAccess(field, owner))
+                throw new RuntimeException(Messages.T(field.HasAttr(Attr.Private)
+                    ? "runtime.member.field_private"
+                    : "runtime.member.field_protected", name), ErrorKind.Access);
             if (field.HasAttr(Attr.Core) && !IsUnsafe)
                 throw new RuntimeException(Messages.T("runtime.member.core_field_requires_unsafe", name), ErrorKind.Access);
 

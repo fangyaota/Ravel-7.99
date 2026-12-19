@@ -1,3 +1,0 @@
-X := class { }
-x := X ()
-print (x * 2)

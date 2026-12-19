@@ -82,10 +82,8 @@ public partial class Interpreter
         }
         catch (RuntimeException ex)
         {
-
-            if (ex.Located) throw;
-
-            Locate(ex, _top);
+            if (ex.Escalated) throw;
+            if (!ex.Located) Locate(ex, _top);
             if (HandToRavelHandler(ex)) return;
             throw;
         }
@@ -197,7 +195,28 @@ public partial class Interpreter
     {
         var ex = _handed;
         _handed = null;
-        throw ex ?? new RuntimeException(BuiltinClasses.ExceptionMessage(e) ?? Show(e));
+        if (ex != null)
+            throw new RuntimeException(ex.Message, ex.Kind)
+            {
+                File = ex.File,
+                Line = ex.Line,
+                Column = ex.Column,
+                Trace = ex.Trace,
+            };
+        throw new RuntimeException(BuiltinClasses.ExceptionMessage(e) ?? Show(e));
+    }
+
+    internal RuntimeValue Escalate(RuntimeValue e)
+    {
+        var ex = _handed;
+        _handed = null;
+        if (ex != null)
+        {
+            ex.Escalated = true;
+            throw ex;
+        }
+        var fresh = new RuntimeException(BuiltinClasses.ExceptionMessage(e) ?? Show(e)) { Escalated = true };
+        throw fresh;
     }
 
     private static (int Line, int Column) ErrorSpot(Frame top)

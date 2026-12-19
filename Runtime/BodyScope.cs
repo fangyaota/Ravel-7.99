@@ -1,8 +1,9 @@
 namespace Ravel.Runtime;
 
-internal sealed class BodyScope(Scope lexical, Scope instance) : Scope(lexical)
+internal sealed class BodyScope(Scope lexical, Scope instance, ClassVal? owner = null) : Scope(lexical)
 {
     internal Scope Instance => instance;
+    internal ClassVal? Owner => owner;
 
     internal override Scope? InstanceScope => instance;
 
@@ -13,8 +14,16 @@ internal sealed class BodyScope(Scope lexical, Scope instance) : Scope(lexical)
         => instance.LookupField(name) ?? base.LookupField(name);
 
     public override Variable Define(string name, RuntimeValue initialValue, Statement? site = null)
-        => instance.Define(name, initialValue, site);
+    {
+        var v = instance.Define(name, initialValue, site);
+        v.DeclaredClass ??= owner;
+        return v;
+    }
 
     public override Variable DefineOrReplace(string name, RuntimeValue initialValue)
-        => instance.DefineOrReplace(name, initialValue);
+    {
+        var v = instance.DefineOrReplace(name, initialValue);
+        v.DeclaredClass ??= owner;
+        return v;
+    }
 }

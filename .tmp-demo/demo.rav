@@ -1,5 +1,0 @@
-#[Library = "Demo"]
-Ravel "Demo" {
-    hello := (x: int) => { x + 1; }
-    Answer := 42
-}

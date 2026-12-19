@@ -74,14 +74,29 @@ public partial class Interpreter
         if (_loaded.Contains(full)) return null;
         _loaded.Add(full);
 
-        if (full.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+        try
         {
+            if (full.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    PluginLoader.Load(this, LoadPluginAssembly(full), _global, _modules);
+                }
+                catch (Exception e) when (e is not RuntimeException)
+                {
+                    throw new RuntimeException(Messages.T("runtime.module.bad_plugin", path, e.Message), ErrorKind.Io);
+                }
 
-            PluginLoader.Load(this, LoadPluginAssembly(full), _global, _modules);
-            return null;
+                return null;
+            }
+
+            return ParseLibBlock(full, MoreControlFlow);
         }
-
-        return ParseLibBlock(full, MoreControlFlow);
+        catch
+        {
+            _loaded.Remove(full);
+            throw;
+        }
     }
 
     private static System.Reflection.Assembly LoadPluginAssembly(string full)

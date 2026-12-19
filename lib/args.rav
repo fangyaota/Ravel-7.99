@@ -8,7 +8,12 @@ Ravel "Args" {
     readonly private Rest := "_"
     readonly private IsOpt := (v: string) => {
         (v.Length ()) < 2 { false; } {
-            !(v.StartsWith "-") { false; } { !((v.At 1).IsDigit ()); }
+            !(v.StartsWith "-") { false; } {
+                (v.StartsWith "--") { true; } {
+                    c := v.At 1
+                    (c.IsLetter ()) || (c == '_')
+                }
+            }
         }
     }
 
@@ -20,6 +25,9 @@ Ravel "Args" {
 
     readonly ParseWith := (argv: list spec: object) => {
         given := (typeof spec) == dict
+        given || (spec : void) { 0; } {
+            throw (Exception ("Args.Parse: 规格必须是一个字典，实际为 " + (string (typeof spec))))
+        }
         n := argv.Count ()
         out := {->}
         out.Set Rest []
@@ -57,6 +65,9 @@ Ravel "Args" {
 
         merge := (body: string) => {
             (body.Chars ()).Foreach (c: object) => {
+                ((c.IsLetter ()) || (c.IsDigit ()) || (c == '_')) { 0; } {
+                    throw (Exception ("Args.Parse: '-" + body + "' 里混进了不是字母的字符 '" + (string c) + "'"))
+                }
                 nm := string c
                 given && (!(isFlag nm)) {
                     throw (Exception ("Args.Parse: 合并的短开关不能带值 —— '-" + body + "' 里的 '" + nm + "' 是带值的，请写 '-" + nm + " 值'"))
@@ -105,27 +116,38 @@ Ravel "Args" {
     }
 
     readonly private Coerce := (t: string name: string v: object) => {
-        t == "flag" { true; } {
+        t == "flag" {
+            (v : bool) { v; } {
+                (v : string) {
+                    (v == "true") { true; } {
+                        (v == "false") { false; } {
+                            throw (Exception ("Args.Parse: '--" + name + "' 是开关，只接受 true 或 false，得到 '" + v + "'"));
+                        }
+                    }
+                } { v; }
+            }
+        } {
             t == "int" { AsInt name v; } {
-                t == "real" { AsReal name v; } { v; }
+                t == "real" { AsReal name v; } {
+                    (t == "string") || (t == "list") { v; } {
+                        throw (Exception ("Args.Parse: 规格里 '" + name + "' 的类型只能是 string / flag / int / real / list，得到 '" + t + "'"));
+                    }
+                }
             }
         }
     }
 
     readonly private AsInt := (name: string v: object) => {
         (typeof v) == string {
-            s := v.StartsWith "-" { v.Skip 1; } { v; }
-            ok := (s.Length ()) > 0
-            (s.Chars ()).Foreach (c: object) => {
-                !(c.IsDigit ()) { ok = false; } { 0; }
-            }
+            ok := try { int v; true; } (e: Exception) => { false; }
             ok { int v; } { throw (Exception ("Args.Parse: '--" + name + "' 要一个整数，得到 '" + v + "'")); }
         } { v; }
     }
 
     readonly private AsReal := (name: string v: object) => {
         (typeof v) == string {
-            try { real v; } (e: Exception) => { throw (Exception ("Args.Parse: '--" + name + "' 要一个数，得到 '" + v + "'")); }
+            ok := try { r := real v; ((r * 0) == 0); } (e: Exception) => { false; }
+            ok { real v; } { throw (Exception ("Args.Parse: '--" + name + "' 要一个数，得到 '" + v + "'")); }
         } { v; }
     }
 

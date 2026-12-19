@@ -95,7 +95,8 @@ internal static class SqliteNative
         StringVal s => s.Value,
         CharVal c => c.Value.ToString(),
         BoolVal b => b.Value ? 1 : 0,
-        BigIntVal g => (long)g.Value,
+        BigIntVal g when g.Value >= long.MinValue && g.Value <= long.MaxValue => (long)g.Value,
+        BigIntVal g => throw Fail(Messages.T("ext.sqlite.param_out_of_range", g), ErrorKind.Value),
         ListVal l => Bytes(l, Messages.T("ext.sqlite.arg_sql_param")),
         _ => throw Fail(
             Messages.T("ext.sqlite.param_unstorable", v.Type), ErrorKind.Type),

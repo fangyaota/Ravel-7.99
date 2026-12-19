@@ -80,6 +80,9 @@ public partial class Parser
         }
 
         var isBreak = kw.Lexeme == "break";
+        if (!isBreak && ctx.BodySeen + 1 < ctx.BodyAt)
+            throw FailAt("parse.parser.continue_outside_body", kw);
+
         var name = isBreak ? ctx.Brk : ctx.Cont;
         if (name.Length == 0)
         {

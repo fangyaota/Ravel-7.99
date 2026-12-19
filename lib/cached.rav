@@ -22,6 +22,14 @@ Ravel "Caching" {
             }
         }
 
+        snap := (args: list) => {
+            out := []
+            args.Foreach (a: object) => {
+                ((a : list) || (a : dict) || (a : set)) { out.Add (!a); } { out.Add a; }
+            }
+            out
+        }
+
         compute := (args: list) => {
             r: object = f
             args.Foreach (a: object) => { r = r a; }
@@ -30,7 +38,8 @@ Ravel "Caching" {
             r
         }
 
-        Func.Gather count ((args: list) => {
+        Func.Gather count ((got: list) => {
+            args := snap got
             found := -1
             i := 0
             while { i < keys.Count (); } {

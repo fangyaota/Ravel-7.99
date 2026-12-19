@@ -4,12 +4,56 @@ export Iterator
 using "keys.rav"
 export Keys
 Ravel "Dataclass" {
+
     readonly dataclass ::= class type {
         private parentInit := init
 
         private inject := {
             (() => {
                 cs := currentScope ()
+                    sameValue := (a: object b: object) => {
+                        (a : list) {
+                            (b : list) {
+                                ((a.Count ()) == (b.Count ())) {
+                                    ok := true
+                                    i := 0
+                                    while { i < (a.Count ()); } {
+                                        (sameValue (a.At i) (b.At i)) { 0; } { ok = false; }
+                                        i += 1
+                                    }
+                                    ok
+                                } { false; }
+                            } { false; }
+                        } {
+                            (a : dict) {
+                                (b : dict) {
+                                    ((a.Count ()) == (b.Count ())) {
+                                        ok := true
+                                        a.Foreach (k: object) => {
+                                            b.ContainsKey k {
+                                                (sameValue (a.Get k) (b.Get k)) { 0; } { ok = false; }
+                                            } { ok = false; }
+                                        }
+                                        ok
+                                    } { false; }
+                                } { false; }
+                            } {
+                                (a : set) {
+                                    (b : set) {
+                                        ((a.Count ()) == (b.Count ())) {
+                                            ok := true
+                                            a.Foreach (x: object) => {
+                                                b.Contains x { 0; } { ok = false; }
+                                            }
+                                            ok
+                                        } { false; }
+                                    } { false; }
+                                } {
+                                    a == b
+                                }
+                            }
+                        }
+                    }
                 valueOf := (n: string) => { (cs.Lookup n).Get (); }
 
                 mine := (n: string) => {
@@ -63,7 +107,7 @@ Ravel "Dataclass" {
                                 same := true
                                 i := 0
                                 while { i < (mine1.Count ()); } {
-                                    (mine1.At i) != (theirs.At i) { same = false; } { 0; }
+                                    (sameValue (mine1.At i) (theirs.At i)) { 0; } { same = false; }
                                     i += 1
                                 }
                                 same

@@ -2,20 +2,18 @@ namespace Ravel.Runtime;
 
 internal static class FrozenCompare
 {
-    private const int MaxDepth = 32;
-
     internal static bool Same(RuntimeValue a, RuntimeValue b, int depth = 0)
     {
         if (ReferenceEquals(a, b)) return true;
         if (a is not ObjectVal x || b is not ObjectVal y) return a.Equals(b);
         if (x.GetType() != y.GetType()) return false;
-        if (!x.IsFrozen || !y.IsFrozen || depth >= MaxDepth) return ReferenceEquals(a, b);
+        if (!x.IsFrozen || !y.IsFrozen || depth >= Limits.MaxFrozenDepth) return ReferenceEquals(a, b);
         return x.FrozenEquals(y, depth + 1);
     }
 
     internal static int Hash(RuntimeValue v, int depth = 0)
     {
-        if (depth >= MaxDepth) return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(v);
+        if (depth >= Limits.MaxFrozenDepth) return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(v);
         return v is ObjectVal o && o.IsFrozen
             ? o.FrozenHash(depth + 1)
             : v is ObjectVal

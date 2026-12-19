@@ -49,6 +49,9 @@ Ravel "Encoding" {
         out := []
         i := 0
         n := bytes.Count ()
+        cont := (k: int) => {
+            ((k < n) && ((int (bytes.At k)) >= 128) && ((int (bytes.At k)) <= 191))
+        }
         while { i < n; } {
             b := int (bytes.At i)
             (b < 128) {
@@ -57,22 +60,22 @@ Ravel "Encoding" {
             } {
                 wide := 0
                 cp := 0
-                (b >= 240) { wide = 4; cp = b - 240; } {
-                    (b >= 224) { wide = 3; cp = b - 224; } {
-                        (b >= 192) { wide = 2; cp = b - 192; } {
-                            out.Add ((string (char 65533)))
-                            i += 1
-                        }
+                ((b >= 194) && (b <= 223)) { wide = 2; cp = b - 192; } {
+                    ((b >= 224) && (b <= 239)) { wide = 3; cp = b - 224; } {
+                        ((b >= 240) && (b <= 244)) { wide = 4; cp = b - 240; } { wide = 0; cp = 0; }
                     }
                 }
-
-                ok := ((i + wide) <= n)
+                ok := (wide > 0) && ((i + wide) <= n)
                 k := 1
                 while { ok && (k < wide); } {
-                    more := int (bytes.At (i + k))
-                    ((more >= 128) && (more <= 191)) { cp = ((cp * 64) + (more - 128)); } { ok = false; }
+                    (cont (i + k)) { cp = ((cp * 64) + ((int (bytes.At (i + k))) - 128)); } { ok = false; }
                     k += 1
                 }
+                ok {
+                    ((wide == 3) && (cp < 2048)) { ok = false; } { 0; }
+                    ((wide == 3) && (cp >= 55296) && (cp <= 57343)) { ok = false; } { 0; }
+                    ((wide == 4) && ((cp < 65536) || (cp > 1114111))) { ok = false; } { 0; }
+                } { 0; }
                 ok {
                     (cp < 65536) {
                         out.Add ((string (char cp)))
@@ -91,10 +94,28 @@ Ravel "Encoding" {
         out.Join ""
     }
 
+    readonly private B64Digit := (c: char) => {
+        n := int c
+        ((n >= 65) && (n <= 90)) { n - 65; } {
+            ((n >= 97) && (n <= 122)) { n - 71; } {
+                ((n >= 48) && (n <= 57)) { n + 4; } {
+                    (n == 43) { 62; } { (n == 47) { 63; } { 0 - 1; } }
+                }
+            }
+        }
+    }
+
+    readonly private ByteValue := (v: object) => {
+        (v : int) { (); } { throw (AssertionError ("Encoding: 要的是一串字节（0..255 的整数），遇到 " + (string v))); }
+        (((int v) >= 0) && ((int v) <= 255)) { (); } { throw (AssertionError ("Encoding: 字节要在 0..255，遇到 " + (string v))); }
+        int v
+    }
+
     readonly private B64Table := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
     readonly Base64 := (bytes: list) => {
         out := []
+        bytes.Foreach (b: object) => { ByteValue b; }
         i := 0
         n := bytes.Count ()
         while { i < n; } {
@@ -113,24 +134,30 @@ Ravel "Encoding" {
 
     readonly Unbase64 := (s: string) => {
         out := []
-        i := 0
         n := s.Length ()
+        ((n % 4) == 0) { (); } { throw (AssertionError ("Encoding.Unbase64: 长度要是 4 的倍数，实际为 " + (string n))); }
+        i := 0
         while { i < n; } {
-            b0 := B64Table.IndexOf (s.At i)
-            b1 := ((i + 1) < n) && ((s.At (i + 1)) != '=') { B64Table.IndexOf (s.At (i + 1)); } { 0 - 1; }
-            b2 := ((i + 2) < n) && ((s.At (i + 2)) != '=') { B64Table.IndexOf (s.At (i + 2)); } { 0 - 1; }
-            b3 := ((i + 3) < n) && ((s.At (i + 3)) != '=') { B64Table.IndexOf (s.At (i + 3)); } { 0 - 1; }
-
-            (b0 >= 0) { (); } { throw (AssertionError ("Encoding.Unbase64: 不是合法的 Base64（'" + (string (s.At i)) + "'）")); }
-            out.Add (((b0 * 4) + (b1 < 0 { 0; } { b1 / 16; })) % 256)
-
-            b2 >= 0 {
-                out.Add ((((b1 % 16) * 16) + (b2 < 0 { 0; } { b2 / 4; })) % 256)
+            c0 := s.At i
+            c1 := s.At (i + 1)
+            c2 := s.At (i + 2)
+            c3 := s.At (i + 3)
+            pad := 0
+            (c2 == '=') { pad = 2; } { (c3 == '=') { pad = 1; } { 0; } }
+            pad > 0 {
+                ((i + 4) == n) { (); } { throw (AssertionError "Encoding.Unbase64: 填充符 '=' 只能出现在末尾"); }
+                ((pad != 2) || (c3 == '=')) { (); } { throw (AssertionError "Encoding.Unbase64: 填充符 '=' 只能出现在末尾"); }
             } { 0; }
-
-            b3 >= 0 {
-                out.Add ((((b2 % 4) * 64) + (b3 < 0 { 0; } { b3; })) % 256)
-            } { 0; }
+            b0 := B64Digit c0
+            b1 := B64Digit c1
+            b2 := (pad >= 2) { 0; } { B64Digit c2; }
+            b3 := (pad >= 1) { 0; } { B64Digit c3; }
+            ((b0 >= 0) && (b1 >= 0) && (b2 >= 0) && (b3 >= 0)) { (); } {
+                throw (AssertionError ("Encoding.Unbase64: 不是合法的 Base64（'" + s + "'）"));
+            }
+            out.Add ((b0 * 4) + (b1 / 16))
+            pad < 2 { out.Add ((((b1 % 16) * 16) + (b2 / 4))); } { 0; }
+            pad < 1 { out.Add ((((b2 % 4) * 64) + b3)); } { 0; }
             i += 4
         }
         out
@@ -159,7 +186,7 @@ Ravel "Encoding" {
     readonly Hex := (bytes: list) => {
         out := []
         bytes.Foreach (b: object) => {
-            out.Add ((Hex2 (int b) false))
+            out.Add ((Hex2 (ByteValue b) false))
         }
         out.Join ""
     }
@@ -208,7 +235,9 @@ Ravel "Encoding" {
                 out.Add (((hi * 16) + lo))
                 i += 3
             } {
-                (c == '+') { out.Add 32; } { out.Add (int c); }
+                (c == '+') { out.Add 32; } {
+                    (Utf8 (string c)).Foreach (b: object) => { out.Add (int b); }
+                }
                 i += 1
             }
         }

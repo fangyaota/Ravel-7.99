@@ -5,12 +5,10 @@ namespace Ravel.Runtime;
 
 internal static partial class BuiltinClasses
 {
-    private const int MaxJsonDepth = 64;
-
     internal static JToken ToJson(RuntimeValue v, int depth = 0)
     {
-        if (depth > MaxJsonDepth)
-            throw new RuntimeException(Messages.T("runtime.json.nesting_too_deep", MaxJsonDepth), ErrorKind.Value);
+        if (depth > Limits.MaxJsonDepth)
+            throw new RuntimeException(Messages.T("runtime.json.nesting_too_deep", Limits.MaxJsonDepth), ErrorKind.Value);
 
         return v switch
         {
@@ -19,7 +17,8 @@ internal static partial class BuiltinClasses
             ListVal l => new JArray(l.Elements.Select(x => ToJson(x, depth + 1))),
             SetVal s => new JArray(s.Elements.Select(x => ToJson(x, depth + 1))),
             IntVal i => new JValue(i.Value),
-            RealVal f => new JValue(f.Value),
+            RealVal f when double.IsFinite(f.Value) => new JValue(f.Value),
+            RealVal f => throw new RuntimeException(Messages.T("runtime.json.non_finite", f.Value), ErrorKind.Value),
             BigIntVal b => new JValue(b.Value),
             StringVal s => new JValue(s.Value),
             CharVal c => new JValue(c.Value.ToString()),
@@ -69,6 +68,7 @@ internal static partial class BuiltinClasses
         try
         {
             var token = JToken.ReadFrom(reader);
+            EnsureFinite(token);
             if (reader.Read())
                 throw new RuntimeException(Messages.T("runtime.json.trailing_content"), ErrorKind.Value);
             return new JsonVal(token);
@@ -79,6 +79,20 @@ internal static partial class BuiltinClasses
             throw new RuntimeException(
                 Messages.T("runtime.json.parse_error",ex.LineNumber + 1,ex.LinePosition + 1), ErrorKind.Value);
         }
+    }
+
+    private static void EnsureFinite(JToken t)
+    {
+        if (t is JValue self) CheckFinite(self);
+        else if (t is JContainer c)
+            foreach (var v in c.DescendantsAndSelf())
+                if (v is JValue jv) CheckFinite(jv);
+    }
+
+    private static void CheckFinite(JValue v)
+    {
+        if (v.Type == JTokenType.Float && v.Value is double d && !double.IsFinite(d))
+            throw new RuntimeException(Messages.T("runtime.json.non_finite", d), ErrorKind.Value);
     }
 
     internal static string WriteJson(JToken t, int? indent)

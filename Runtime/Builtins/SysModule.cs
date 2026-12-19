@@ -24,6 +24,30 @@ internal static class SysModule
         var setter = FunctionVal.Direct(v => { self.SetReferencesPath(v); return VoidVal.Instance; });
         var vr = scope.Define("ReferencesPath", new PropertyVal(getter, setter));
         vr.SetAttr(Attr.By);
+
+        Limit(scope, "MaxRepeatChars", () => Limits.MaxRepeatChars, v => Limits.MaxRepeatChars = v);
+        Limit(scope, "MaxBigBits", () => Limits.MaxBigBits, v => Limits.MaxBigBits = v);
+        Limit(scope, "MaxFrozenDepth", () => Limits.MaxFrozenDepth, v => Limits.MaxFrozenDepth = v);
+        Limit(scope, "MaxParseDepth", () => Limits.MaxParseDepth, v => Limits.MaxParseDepth = v);
+        Limit(scope, "MaxExprDepth", () => Limits.MaxExprDepth, v => Limits.MaxExprDepth = v);
+        Limit(scope, "MaxIncludeDepth", () => Limits.MaxIncludeDepth, v => Limits.MaxIncludeDepth = v);
+        Limit(scope, "MaxJsonDepth", () => Limits.MaxJsonDepth, v => Limits.MaxJsonDepth = v);
+    }
+
+    private static void Limit(Scope scope, string name, Func<int> get, Action<int> set)
+    {
+        var getter = FunctionVal.Direct(_ => IntVal.Of(get()));
+        var setter = FunctionVal.Direct(v =>
+        {
+            if (v is not IntVal iv)
+                throw new RuntimeException(Messages.T("runtime.builtin.limit_needs_int", "System." + name, v.Type), ErrorKind.Argument);
+            if (iv.Value < 1)
+                throw new RuntimeException(Messages.T("runtime.builtin.limit_needs_positive", "System." + name, iv.Value), ErrorKind.Argument);
+            set(iv.Value);
+            return VoidVal.Instance;
+        });
+        var vr = scope.Define(name, new PropertyVal(getter, setter));
+        vr.SetAttr(Attr.By);
     }
 
     private static void Types(Scope scope)

@@ -171,7 +171,7 @@ public partial class Parser
 
     private Expression Nested(Func<Expression> parse)
     {
-        if (_depth >= MaxDepth) throw ParseError(Messages.T("parse.parser.expression_nesting_too_deep"));
+        if (_depth >= Limits.MaxParseDepth) throw ParseError(Messages.T("parse.parser.expression_nesting_too_deep"));
 
         _depth++;
         try

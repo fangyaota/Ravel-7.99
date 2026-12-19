@@ -50,8 +50,12 @@ Ravel "Iterator" {
         }
 
         internal SelfOr := (fallback: function) => {
-            e := instance.GetEnumerator ()
-            e.MoveNext () { instance; } { fallback (); }
+            (instance : IEnumerator) {
+                instance.HasNext () { instance; } { fallback (); }
+            } {
+                e := instance.GetEnumerator ()
+                e.MoveNext () { instance; } { fallback (); }
+            }
         }
 
         internal Take := (n: int) => {

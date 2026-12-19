@@ -20,8 +20,7 @@ internal static class StringOperatorMembers
 
     [ClassOp("*")]
     private static RuntimeValue Repeat(RuntimeValue a, RuntimeValue b)
-        => new StringVal(string.Concat(
-            Enumerable.Repeat(((StringVal)a).Value, Math.Max(0, BuiltinClasses.Operand<IntVal>(b, "*").Value))));
+        => new StringVal(BuiltinClasses.RepeatText(((StringVal)a).Value, Math.Max(0, BuiltinClasses.Operand<IntVal>(b, "*").Value)));
 
     [ClassOp("<")]
     private static RuntimeValue Less(RuntimeValue a, RuntimeValue b)
