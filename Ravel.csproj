@@ -7,30 +7,25 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>7.999</Version>
     <AssemblyName>ravel</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 插件那一族**不在主项目里编译**:它们是 `Ravel.Structures/`、`Ravel.Extensions/`、`Ravel.Reflect/`
-         那三个项目编出来的 dll,运行时由 `using "plugins/xxx.dll"` 装进来
-         (见 Runtime/Builtins/PluginApi.cs)。
-         不排掉的话 SDK 默认的 `**/*.cs` 会把它们也编进来 —— 同一批类定义两遍。 -->
-    <Compile Remove="Ravel.Structures/**" />
-    <Compile Remove="Ravel.Extensions/**" />
-    <Compile Remove="Ravel.Reflect/**" />
-    <!-- 生成出来的适配层(`tools/mkadaptor.rav` 写的)。同一个道理 ——
-         而且这一族还多一条:它们的 `obj/` 里那份 AssemblyInfo 要是被主项目扫进来,
-         就是一堆 CS0579「特性重复」。 -->
-    <Compile Remove="Ravel.Generated/**" />
-    <Compile Remove="Ravel.Compile/**" />
-    <Compile Remove="plugins/**" />
-    <!-- 临时构建目录不进编译（子代理/并行构建用） -->
-    <Compile Remove="obj_*/**" />
-    <Compile Remove="out_check/**" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Ravel.Core\Ravel.Core.csproj" />
+    <ProjectReference Include="Ravel.Compiler\Ravel.Compiler.csproj" />
+    <ProjectReference Include="Ravel.Interpreter\Ravel.Interpreter.csproj" />
+    <ProjectReference Include="Ravel.Decompiler\Ravel.Decompiler.csproj" />
+    <ProjectReference Include="Ravel.Obfuscator\Ravel.Obfuscator.csproj" />
+    <ProjectReference Include="Ravel.Cli\Ravel.Cli.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
-    <!-- 命令行的骨架(见 `Cli/Program.cs`)。和上面那件**同版本** —— 它们本来就是一套,
+    <!-- 命令行的骨架(见 `Ravel.Cli/Program.cs`)。和上面那件**同版本** —— 它们本来就是一套,
          版本错开会拖来两份 Spectre.Console。 -->
     <PackageReference Include="Spectre.Console.Cli" Version="0.57.2" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
@@ -45,7 +40,7 @@
   <!-- 插件 dll:先编那两个插件项目(它们反过来引用本项目的输出),再把产物拷到
        **`$(OutDir)plugins/`** —— `using "plugins/Ravel.Extensions.dll"` 就找得到
        (搜索路径里有"跑起来的那个程序集的目录",所以从哪个工作目录跑都行,
-       见 Runtime/ModuleSearchPath.cs)。
+       见 Ravel.Interpreter/ModuleSearchPath.cs)。
        用 MSBuild 任务而不是 ProjectReference:那样会成环(插件依赖主项目,
        主项目再依赖插件就没法还原了)。 -->
   <!-- `IsPluginBuild` 那面旗子**不能省**:插件项目反过来引用主项目,所以编插件会连带把主项目
@@ -151,7 +146,7 @@
   <!-- 标准库(`lib/*.rav`)**不是编译产物** —— 解释器是**读源码**跑的,`prelude.rav` 就在里头。
        所以它也得跟着 dll 走,和插件那两趟一个落点、一个道理(见上):
        `$(OutDir)` 那份给平时 build / VS Code 的 F5,`$(PublishDir)` 那份给 `-o out`。
-       搜索路径里有"程序集目录下的 lib/"(见 Runtime/ModuleSearchPath.cs),
+       搜索路径里有"程序集目录下的 lib/"(见 Ravel.Interpreter/ModuleSearchPath.cs),
        拷过去之后**从哪个工作目录跑都行** —— 不然 `out/` 只在工作目录里正好有 `lib/` 时才转得起来。 -->
   <Target Name="CopyLib" AfterTargets="Build" Condition="'$(IsPluginBuild)' != 'true'">
     <PropertyGroup>
@@ -175,7 +170,7 @@
        (仓库里那份当然留着 —— 它是唯一能读的那份;`build` 拷进 `$(OutDir)` 的那份也留着,调试时要读。)
        用的是刚发布出来的那个 dll:`strip` 那条路**不进解释器**(只做源码加工),
        而"哪儿是注释"由引擎的词法器说了算 —— 所以这一步不能交给脚本或正则。
-       剥之前每个文件都自验过(token 与原文逐个相等),对不上就不写(见 `Syntax/CommentStripper.cs`)。
+       剥之前每个文件都自验过(token 与原文逐个相等),对不上就不写(见 `Ravel.Compiler/Syntax/CommentStripper.cs`)。
        `DependsOnTargets` 不能省:两个目标都挂在 `AfterTargets="Publish"` 上,得先拷完再剥。 -->
   <Target Name="StripLibComments" AfterTargets="Publish" DependsOnTargets="CopyLibToPublish"
           Condition="'$(IsPluginBuild)' != 'true'">
@@ -228,11 +223,8 @@
           SkipUnchangedFiles="true" />
   </Target>
 
-  <!-- 内置文案:`i18n/*.toml` 既**嵌进程序集**(中性语言中文那份当兜底),
+  <!-- 内置文案:`i18n/*.toml` 由 Ravel.Core 嵌进程序集(中性语言中文那份当兜底),
        也**拷到 out/i18n/**(放在外面才能现场加语言、现场改文案)。 -->
-  <ItemGroup>
-    <EmbeddedResource Include="i18n/*.toml" LogicalName="Ravel.i18n.%(Filename)%(Extension)" />
-  </ItemGroup>
 
   <Target Name="CopyI18n" AfterTargets="Build" Condition="'$(IsPluginBuild)' != 'true'">
     <PropertyGroup>

@@ -150,6 +150,8 @@ ravel strip lib         # 去注释
 ravel ast -s -o <目录>   # 去糖后的源码（.rava）
 ravel bc -o <目录> <文件> # 可视化字节码（.ravb）
 ravel compile <文件>     # 生成 __ravelcache__ 里的 .ravc 缓存
+ravel decompile <文件>   # .ravc / .ravb 反编译回 .rav（-o 指定目录）
+ravel obfuscate <文件>   # 混淆用户名字，输出 .obf.rav（-o 指定目录）
 ```
 
 ```ravel

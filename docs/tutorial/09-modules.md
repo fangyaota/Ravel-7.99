@@ -148,7 +148,7 @@ print ([1 2 3].Reverse ())
 
 ## 9.6 把代码当值：`ByteCodes` 与 `Expand`
 
-`#[Expand = 函数] 表达式` 先把这条表达式变成一棵树，交给那个函数；函数的返回值就是这条表达式的值。
+`#[Expand = 函数] 表达式` 先把这条表达式编译成字节码，交给那个函数；函数的返回值就是这条表达式的值。
 
 **实例**
 
@@ -165,30 +165,9 @@ print (#[Expand = Macros.Double] 1 + 2)
 
 **说明**
 
-- 树本身是值：`Kind` 是节点种类，`Get "格名"` 取一格，`With {"格名" -> 新值}` 返回改过的新树（原树不动），`Children ()` 是直接子节点，`Text ()` 打回源码，`Evaluate ()` 把它当代码执行。
-- 乘号在这里是成员调用，所以 `1 + 2` 的 `Kind` 是 `CallExpr`，`Function` 一格是 `1.+`。
-
-**实例**
-
-```ravel
-Ravel "Macros" {
-    Flip := (t: ByteCodes) => {
-        fn := t.Get "Function"
-        lhs := fn.Get "Object"
-        turned := fn.With ({"Object" -> (t.Get "Argument")})
-        (t.With ({"Function" -> turned  "Argument" -> lhs})).Evaluate ();
-    }
-}
-print (#[Expand = Macros.Flip] 10 - 3)
-```
-
-```text
--7
-```
-
-**说明**
-
-- 块也能交给宏：`#[Expand = 函数] { … }` 得到的是一棵 `BlockExpr`。
+- `ByteCodes` 值是编译好的表达式：`Evaluate ()` 在当前作用域执行它，返回这条表达式的值。
+- 表达式在交给函数之前先经过降糖，`1 + 2` 是成员调用 `1.+ (2)`。
+- 块表达式也能交给函数：`#[Expand = 函数] do { … }`；`Evaluate ()` 执行块体并返回最后一个表达式的值。
 
 ## 9.7 库标记、自动导入与 `export`
 

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>7.999</Version>
+    <AssemblyName>Ravel.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\i18n\*.toml" LogicalName="Ravel.i18n.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ravel.Compiler" />
+    <InternalsVisibleTo Include="Ravel.Interpreter" />
+    <InternalsVisibleTo Include="Ravel.Decompiler" />
+    <InternalsVisibleTo Include="Ravel.Obfuscator" />
+    <InternalsVisibleTo Include="Ravel.Cli" />
+  </ItemGroup>
+
+</Project>

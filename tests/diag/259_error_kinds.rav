@@ -1,5 +1,5 @@
 # 引擎报的错**按类分**:`Exception` 底下挂着一族错误类,报错那一刻由引擎挑
-# (见 Runtime/BuiltinClasses.Errors.cs 那张表)。于是 `try` 的 handler 能**按类型接** ——
+# (见 Ravel.Core/BuiltinClasses.Errors.cs 那张表)。于是 `try` 的 handler 能**按类型接** ——
 # 挑不上就试下一个(和 `|` 造自定义函数是同一套机制)。
 #
 #   Exception

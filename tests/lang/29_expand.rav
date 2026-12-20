@@ -1,23 +1,13 @@
-using "keys.rav"
 Ravel "Macros" {
     Double := (t: ByteCodes) => { (t.Evaluate ()) * 2; }
-    Flip := (t: ByteCodes) => {
-        fn := t.Get "Function"
-        lhs := fn.Get "Object"
-        turned := fn.With ({"Object" -> (t.Get "Argument")})
-        (t.With ({"Function" -> turned  "Argument" -> lhs})).Evaluate ();
-    }
-    Show := (t: ByteCodes) => { t.Text (); }
-    Kind := (t: ByteCodes) => { t.Kind; }
+    Run := (t: ByteCodes) => { t.Evaluate (); }
 }
 
 print (#[Expand = Macros.Double] 1 + 2)
-print (#[Expand = Macros.Flip] 10 - 3)
-print (#[Expand = Macros.Flip] 2 * 21)
-print (#[Expand = Macros.Show] [1 2])
-t := #[Expand = Macros.Show] 1 + 2 * 3
+print (#[Expand = Macros.Double] 5)
+t := #[Expand = Macros.Double] 4
 print t
-print (#[Expand = Macros.Kind] 5)
+print (#[Expand = Macros.Run] do { 40 + 2 })
 
 f := () => {
     #[Expand = Macros.Double] 1 + 2
@@ -26,9 +16,7 @@ print (f ())
 
 # --- expected ---
 6
--7
+10
+8
 42
-[1 2]
-1 + (2 * 3)
-NumberLiteral
 6

@@ -3,7 +3,7 @@
 # 字符串那批(`Contains` / `Find` / `Split` / `Replace` …)只认**字面量**;凡是"形状" ——
 # 一串数字、可选的结尾、几个空白折成一个 —— 就得靠它。
 #
-# 引擎那层还兜着两件(见 Runtime/Interpreter.Regex.cs):**超时**(坏模式不会把进程卡死)
+# 引擎那层还兜着两件(见 Ravel.Interpreter/Interpreter.Regex.cs):**超时**(坏模式不会把进程卡死)
 # 和 **C# 异常**(模式写错报成普通的 Ravel 错误,不会绕过 try 打掉程序)。
 using "regex.rav"
 using "iterator.rav"

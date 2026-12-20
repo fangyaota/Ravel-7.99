@@ -1,5 +1,5 @@
 # English language pack.
-# Mirrors i18n/zh.toml key-for-key (679 keys); {N} placeholders are indexed and must match per key.
+# Mirrors i18n/zh.toml key-for-key (690 keys); {N} placeholders are indexed and must match per key.
 # Register: plain engineering prose; argument errors follow "requires X, got Y";
 # parentheses only ever show a correct form; the single retained hint is the ';' one
 # in parse.parser.expected_block.
@@ -198,6 +198,15 @@ failed = "{0} failed to compile:\n{1}"
 arg_source = "the source of {0}"
 arg_out_path = "the output path of {0}"
 arg_extra_refs = "the extra references of {0}"
+
+[runtime.decompile]
+bad_const = "cannot restore constant: {0}"
+bad_dump = "cannot parse .ravb: {0}"
+bad_op = "unrecognized bytecode: {0}"
+expand_statement_body = "an Expand macro body must be a single statement"
+not_expression = "instruction sequence cannot be restored to an expression"
+pending_lambda = "a function definition is not followed by MkBlk"
+reject = "decompiling hit an instruction that always fails: {0}"
 
 [runtime.dict]
 key_not_found = "the given key is not in the dict: {0}"
@@ -401,7 +410,6 @@ member_suffix = "'s members"
 inherited_member = "an inherited member"
 
 [runtime.seq]
-pipe_lhs_not_function = "the left side of '<|' must be a function, got {0}"
 
 [runtime.container]
 frozen = "{0}: the container is frozen"
@@ -505,6 +513,8 @@ type_test_without_bind = "this statement is only a type test; it binds no name"
 ast_description = "dump the syntax tree or desugared source (.rava) as text for diffing"
 bc_description = "dump bytecode as .ravb text"
 compile_description = "compile .rav into a .ravc cache in __ravelcache__ beside it"
+decompile_description = "decompile .ravc or .ravb back to .rav source"
+obfuscate_description = "obfuscate user names in .rav source so that the .ravc is hard to decompile"
 file_not_found = "file not found: {0}"
 internal_error = "interpreter internal error {0}: {1}{2}"
 read_failed = "cannot read file '{0}': {1}"
@@ -514,6 +524,8 @@ unknown_switch = "unknown switch '{0}'."
 usage_ast = "      ravel ast <file or directory...>"
 usage_bc = "      ravel bc <file or directory...>"
 usage_compile = "      ravel compile <file or directory...>"
+usage_decompile = "      ravel decompile <file or directory...>"
+usage_obfuscate = "      ravel obfuscate <file or directory...>"
 usage_head = "usage: ravel [--warn] [--more-control-flow] [--lang <code>] [script.rav [args...]]"
 usage_help = "      ravel --help"
 usage_strip = "      ravel strip <file or directory...>"
@@ -542,6 +554,18 @@ usage = "usage: ravel bc [--out <dir>] <file or directory>..."
 [cli.compile]
 failed = "  {0}: {1}"
 usage = "usage: ravel compile <file or directory>..."
+written = "  wrote {0}"
+
+[cli.decompile]
+corrupt = "corrupt cache file: {0}"
+failed = "  {0}: {1}"
+unsupported = "unsupported file type '{0}'"
+usage = "usage: ravel decompile [--out <dir>] <file or directory>..."
+written = "  wrote {0}"
+
+[cli.obfuscate]
+failed = "  {0}: {1}"
+usage = "usage: ravel obfuscate [--out <dir>] <file or directory>..."
 written = "  wrote {0}"
 
 [cli.strip]
@@ -821,11 +845,3 @@ list_empty_expected = "an empty sequence is required, but it still has elements"
 nth_missing = "item {0} is required, but the sequence has ended"
 list_extra = "exactly {0} item(s) are required, but the sequence still has elements"
 
-[runtime.bytecodes]
-unknown_kind = "unknown bytecode kind: {0}"
-missing_field = "bytecode {0} is missing slot {1}"
-field_type = "slot {1} of bytecode {0} must be {2}, got {3}"
-no_field = "bytecode {0} has no slot {1}"
-field_needs_name = "the slot name of bytecode {0} must be a string"
-invalid_node = "slots of bytecode {0} cannot build that node: {1}"
-invalid_number = "numeric literal in bytecode is not a valid number: {0}"

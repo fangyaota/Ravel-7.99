@@ -16,7 +16,7 @@ print (Reflect.Call "hello" "Length" [])      # 属性也走 Call
 
 ## 门面:2 个类 + 5 个函数
 
-**两个类不住在这个插件里了**（2026-10-07 搬进引擎，见 `Runtime/BuiltinClasses.Net.cs`）——
+**两个类不住在这个插件里了**（2026-10-07 搬进引擎，见 `Ravel.Core/BuiltinClasses.Net.cs`）——
 `DotNetVal` 一造出来就要按名字挂 `DotNetObject` 那个类，类不在引擎里的话，
 没 `using` 这个插件的场合连造都造不出来。所以**值**（`DotNetVal` / `DotNetTypeVal`）、
 **类**、以及 `Object.ToDot` / `.ToObject` 都在引擎里；这一份只剩下面那五个函数。
@@ -47,7 +47,7 @@ print ((([1 2 3].ToDot ()).ToObject (Reflect.Type "System.Int32[]")).TypeOf ())
 # DotNetType System.Int32[]
 ```
 
-那张表在 `Runtime/Builtins/NetBridge.cs`，插件能在 C# 层加规则
+那张表在 `Ravel.Core/Builtins/NetBridge.cs`，插件能在 C# 层加规则
 （`PluginKit.RegisterConverter (typeof (你的类型), (值, 目标) => …)`）——
 引擎自己认得的是数组 / 泛型容器 / 枚举 / 数值那几条。
 

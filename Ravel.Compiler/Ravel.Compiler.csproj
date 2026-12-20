@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>7.999</Version>
+    <AssemblyName>Ravel.Compiler</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ravel.Core\Ravel.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ravel.Interpreter" />
+    <InternalsVisibleTo Include="Ravel.Decompiler" />
+    <InternalsVisibleTo Include="Ravel.Obfuscator" />
+    <InternalsVisibleTo Include="Ravel.Cli" />
+  </ItemGroup>
+
+</Project>

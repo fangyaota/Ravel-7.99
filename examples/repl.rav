@@ -1,5 +1,5 @@
 # 用 Ravel 写的 REPL —— 见 `lib/repl.rav`。**它就是 `ravel` 不带参数时进的那个**
-# (`Cli/Program.cs` 的 `RunRepl` 跑的就是下面这两行),这份例子只是把它摊开:
+# (`Ravel.Cli/Program.cs` 的 `RunRepl` 跑的就是下面这两行),这份例子只是把它摊开:
 #
 #     dotnet out/ravel.dll              # 同一个东西,省掉文件名
 #     dotnet out/ravel.dll examples/repl.rav

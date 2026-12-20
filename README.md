@@ -82,9 +82,12 @@ dotnet out/ravel.dll test lang   # 跑用例（要挑词，一次最多 20 个�
 ## 仓库结构
 
 ```
-Syntax/            词法、语法、AST
-Runtime/           求值器、值类型、内置类
-Cli/               命令行入口与测试运行器
+Ravel.Core/        值类型、作用域、内置类、运行时共享层
+Ravel.Compiler/    词法、语法、AST、字节码编译器
+Ravel.Interpreter/ 解释器与系统模块
+Ravel.Decompiler/  字节码反编译器
+Ravel.Obfuscator/  源码混淆器
+Ravel.Cli/         命令行入口与测试运行器
 Ravel.Structures/  官方插件：数据结构那一族
 Ravel.Extensions/  官方扩展：几个库的本机半边
 lib/               标准库，用 Ravel 写

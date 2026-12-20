@@ -27,7 +27,7 @@
 #
 # 发布产物是**自洽**的:插件 dll(`plugins/`)、标准库(`lib/`)和例子(`examples/`)
 # 都拷到 dll 旁边(见 Ravel.csproj 的 `CopyPlugins` / `CopyLib` / `CopyExamples`),
-# 搜索路径里有"程序集目录"那两格(见 Runtime/ModuleSearchPath.cs)——
+# 搜索路径里有"程序集目录"那两格(见 Ravel.Interpreter/ModuleSearchPath.cs)——
 # 所以 `out/` 那一份**换哪个工作目录都跑得起来**。最后一步的冒烟就是从别处跑它。
 set -euo pipefail
 

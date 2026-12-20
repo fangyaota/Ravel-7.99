@@ -109,6 +109,8 @@ print (x + y)   # 行尾注释
 | `ravel ast` | 转储语法树（`-s -o` 生成 `.rava` 去糖源码） |
 | `ravel bc` | 转储字节码（`-o` 生成 `.ravb`） |
 | `ravel compile` | 把 `.rav` 编译成同目录 `__ravelcache__` 下的 `.ravc` 缓存 |
+| `ravel decompile` | 把 `.ravc` 或 `.ravb` 反编译回 `.rav` |
+| `ravel obfuscate` | 混淆 `.rav` 里的用户名字（输出 `.obf.rav`），编译出的 `.ravc` 难以反编译 |
 
 **注意**
 

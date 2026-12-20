@@ -1,0 +1,167 @@
+namespace Ravel.Runtime;
+
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+
+internal sealed record RavbData(RuntimeValue[] Consts, string[] Names, BcIns[] Code, int RootEnd);
+
+internal static class Ravb
+{
+    internal static bool TryParse(string text, out RavbData data, out string error)
+    {
+        try
+        {
+            data = Parse(text);
+            error = "";
+            return true;
+        }
+        catch (DecompileException e)
+        {
+            data = new RavbData([], [], [], 0);
+            error = e.Message;
+            return false;
+        }
+    }
+
+    private static RavbData Parse(string text)
+    {
+        var consts = new List<RuntimeValue>();
+        var names = new List<string>();
+        var code = new List<BcIns>();
+        var section = 0;
+        var sawCode = false;
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        foreach (var raw in lines)
+        {
+            var line = raw.TrimEnd();
+            if (line.Length == 0) continue;
+            if (line.StartsWith("────", StringComparison.Ordinal)) continue;
+            if (line.StartsWith("---", StringComparison.Ordinal))
+            {
+                if (line.Contains("常量表", StringComparison.Ordinal)) section = 1;
+                else if (line.Contains("名字表", StringComparison.Ordinal)) section = 2;
+                else if (line.Contains("指令表", StringComparison.Ordinal)) { section = 3; sawCode = true; }
+                continue;
+            }
+            if (line.StartsWith("!!", StringComparison.Ordinal))
+                throw new DecompileException(Messages.T("runtime.decompile.bad_dump", line[2..].Trim()));
+            if (section == 1 || section == 2)
+            {
+                var pos = 0;
+                var index = ReadInt(line, ref pos);
+                if (index != (section == 1 ? consts.Count : names.Count))
+                    throw new DecompileException(Messages.T("runtime.decompile.bad_dump", line));
+                var value = line[pos..].TrimStart();
+                if (value.Length == 0)
+                    throw new DecompileException(Messages.T("runtime.decompile.bad_dump", line));
+                if (section == 1) consts.Add(ParseConst(value));
+                else names.Add(value);
+                continue;
+            }
+            if (section != 3) continue;
+
+            var hash = line.IndexOf('#');
+            var head = hash >= 0 ? line[..hash] : line;
+            var at = 0;
+            var number = ReadInt(head, ref at);
+            if (number != code.Count)
+                throw new DecompileException(Messages.T("runtime.decompile.bad_dump", line));
+            SkipSpaces(head, ref at);
+            var locStart = at;
+            while (at < head.Length && (char.IsDigit(head[at]) || head[at] == ':')) at++;
+            if (at == locStart)
+                throw new DecompileException(Messages.T("runtime.decompile.bad_dump", line));
+            SkipSpaces(head, ref at);
+            var parts = head[at..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length is 0 or > 3)
+                throw new DecompileException(Messages.T("runtime.decompile.bad_dump", line));
+            if (!Enum.TryParse<BcOp>(parts[0], false, out var op) || !Enum.IsDefined(op))
+                throw new DecompileException(Messages.T("runtime.decompile.bad_op", parts[0]));
+            var a = 0;
+            var b = 0;
+            if (parts.Length >= 2 && !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a))
+                throw new DecompileException(Messages.T("runtime.decompile.bad_dump", line));
+            if (parts.Length >= 3 && !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b))
+                throw new DecompileException(Messages.T("runtime.decompile.bad_dump", line));
+            code.Add(new BcIns(op, a, b));
+        }
+
+        if (!sawCode)
+            throw new DecompileException(Messages.T("runtime.decompile.bad_dump", "指令表"));
+        var rootEnd = code.Count;
+        foreach (var ins in code)
+            if (ins.Op is BcOp.MkBlk or BcOp.MkCode && ins.A < rootEnd) rootEnd = ins.A;
+        return new RavbData([.. consts], [.. names], [.. code], rootEnd);
+    }
+
+    private static int ReadInt(string s, ref int pos)
+    {
+        SkipSpaces(s, ref pos);
+        var start = pos;
+        while (pos < s.Length && char.IsDigit(s[pos])) pos++;
+        if (pos == start)
+            throw new DecompileException(Messages.T("runtime.decompile.bad_dump", s));
+        return int.Parse(s[start..pos], CultureInfo.InvariantCulture);
+    }
+
+    private static void SkipSpaces(string s, ref int pos)
+    {
+        while (pos < s.Length && char.IsWhiteSpace(s[pos])) pos++;
+    }
+
+    private static RuntimeValue ParseConst(string text)
+    {
+        if (text == "()") return VoidVal.Instance;
+        if (text == "true") return new BoolVal(true);
+        if (text == "false") return new BoolVal(false);
+        if (text == "NaN") return new RealVal(double.NaN);
+        if (text is "Inf" or "Infinity") return new RealVal(double.PositiveInfinity);
+        if (text is "-Inf" or "-Infinity") return new RealVal(double.NegativeInfinity);
+        if (text.Length >= 2 && text[0] == '"' && text[^1] == '"')
+            return new StringVal(Unescape(text[1..^1]));
+        if (text.Length >= 3 && text[0] == '\'' && text[^1] == '\'')
+        {
+            var value = Unescape(text[1..^1]);
+            if (value.Length != 1)
+                throw new DecompileException(Messages.T("runtime.decompile.bad_const", text));
+            return new CharVal(value[0]);
+        }
+        if (text.Length >= 2 && text[^1] == 'n'
+            && BigInteger.TryParse(text[..^1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var big))
+            return new BigIntVal(big);
+        if ((text.Contains('.') || text.Contains('E') || text.Contains('e'))
+            && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var real))
+            return new RealVal(real);
+        if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i))
+            return IntVal.Of(i);
+        throw new DecompileException(Messages.T("runtime.decompile.bad_const", text));
+    }
+
+    private static string Unescape(string s)
+    {
+        var sb = new StringBuilder();
+        for (var i = 0; i < s.Length; i++)
+        {
+            if (s[i] != '\\')
+            {
+                sb.Append(s[i]);
+                continue;
+            }
+            if (++i >= s.Length)
+                throw new DecompileException(Messages.T("runtime.decompile.bad_const", s));
+            sb.Append(s[i] switch
+            {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                '0' => '\0',
+                '\\' => '\\',
+                '"' => '"',
+                '\'' => '\'',
+                _ => s[i],
+            });
+        }
+        return sb.ToString();
+    }
+}
