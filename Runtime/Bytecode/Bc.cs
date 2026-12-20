@@ -2,70 +2,69 @@ namespace Ravel.Runtime;
 
 public enum BcOp : byte
 {
-    Const,
+    LdCst,
     Load,
     Define,
     Assign,
-    GetMember,
-    SetMember,
+    GetMbr,
+    SetMbr,
     Call,
     Pipe,
-    CompoundAssign,
+    AsgnOp,
     Pop,
-    MakeList,
-    MakeSet,
-    MakeDict,
-    MakeRange,
-    MakeBlock,
-    MakeLambda,
-    SetAutoImport,
-    WarnForgot,
-    MakeByteCodes,
-    UnaryThrow,
-    SlotVar,
-    SlotMember,
-    SlotAssignVar,
-    SlotAssignMember,
-    MemberCheck,
-    Fail,
-    CompoundMemberBegin,
-    CompoundMemberResume,
+    MkList,
+    MkSet,
+    MkDict,
+    MkRng,
+    MkBlk,
+    DefLam,
+    SetAut,
+    WarnFn,
+    MkCode,
+    GetSlV,
+    GetSlM,
+    SetSlV,
+    SetSlM,
+    ChkMbr,
+    Reject,
+    BegMbr,
+    ResMbr,
 }
 
 public readonly record struct BcIns(BcOp Op, int A = 0, int B = 0);
 
-public readonly record struct BcRangeInfo(bool HasLo, bool HasHi, bool StartClosed, bool EndClosed);
-
-public readonly record struct BcBlockInfo(BlockExpr Block, BcChunk Chunk);
-
-public readonly record struct BcLambdaInfo(LambdaExpr Node, BcChunk Chunk)
+public static class BcRangeFlags
 {
-    public string Signature { get; init; } = "";
+    public const int HasLo = 1;
+    public const int HasHi = 2;
+    public const int StartClosed = 4;
+    public const int EndClosed = 8;
 }
 
 public sealed class BcChunk
 {
     public string? Source;
+    public int RootEnd;
     public BcIns[] Code = [];
     public int[] Lines = [];
     public int[] Cols = [];
     public RuntimeValue[] Consts = [];
     public string[] Names = [];
-    public VarDefinition[] Defs = [];
-    public BcRangeInfo[] Ranges = [];
-    public BcBlockInfo[] Blocks = [];
-    public BcLambdaInfo[] Lambdas = [];
     public AstNode[] Nodes = [];
 }
+
+internal sealed record PendingLambda(string ParamName, List<string>? ParamAttrs);
 
 internal sealed record CodeFrame(BcChunk Chunk) : Frame
 {
     public int Ip;
+    public int End = Chunk.RootEnd;
     public List<RuntimeValue> Stack = new();
     public int ImportIp = -1;
     public int Line;
     public int Column;
     public MemberCompoundState? MemberState;
+    public PendingLambda? Pending;
 
     public override Frame WithResult(RuntimeValue v)
     {

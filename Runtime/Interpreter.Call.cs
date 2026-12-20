@@ -47,7 +47,7 @@ public partial class Interpreter
                     || !lam.ParamAttrs.Any(a => a is Attr.Public or Attr.Private or Attr.Protected))
                     paramVar.SetAttr(Attr.Private);
 
-                _top = BlockFrame(lam.Chunk, sink, lamScope);
+                _top = BlockFrame(lam.Chunk, lam.Entry, lam.End, sink, lamScope);
                 break;
             case NativeClosure nc:
             {
@@ -65,7 +65,7 @@ public partial class Interpreter
             }
 
             case BlockVal blk:
-                _top = BlockFrame(blk.Chunk, sink, callScope ?? blk.CaptureScope);
+                _top = BlockFrame(blk.Chunk, blk.Entry, blk.End, sink, callScope ?? blk.CaptureScope);
                 break;
 
             case ClassVal cv:
@@ -113,7 +113,7 @@ public partial class Interpreter
                 if (arg is not BlockVal elseBlock) throw new RuntimeException(Messages.T("runtime.call.wrong_block_count", arg.Type), ErrorKind.Argument);
                 var chosen = pb.Value ? pb.Then : elseBlock;
 
-                _top = BlockFrame(chosen.Chunk, sink, chosen.CaptureScope);
+                _top = BlockFrame(chosen.Chunk, chosen.Entry, chosen.End, sink, chosen.CaptureScope);
                 break;
 
             case FunctionVal fv:

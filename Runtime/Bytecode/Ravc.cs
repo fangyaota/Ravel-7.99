@@ -15,7 +15,7 @@ internal sealed record RavcFile(BlockExpr Root, BcChunk Chunk);
 
 internal static class Ravc
 {
-    private const int Version = 1;
+    private const int Version = 8;
     private static readonly byte[] Magic = [(byte)'R', (byte)'A', (byte)'V', (byte)'C'];
     private static readonly byte[] EngineId = typeof(Ravc).Assembly.ManifestModule.ModuleVersionId.ToByteArray();
 
@@ -38,7 +38,14 @@ internal static class Ravc
 
     private static string Canonical(string path) => Path.GetFullPath(path);
 
-    internal static string CachePath(string sourcePath) => Canonical(sourcePath) + "c";
+    private const string CacheDirName = "__ravelcache__";
+
+    internal static string CachePath(string sourcePath)
+    {
+        var canonical = Canonical(sourcePath);
+        var dir = Path.GetDirectoryName(canonical) ?? "";
+        return Path.Combine(dir, CacheDirName, Path.GetFileName(canonical) + "c");
+    }
 
     private static bool Cacheable(string path) =>
         !string.IsNullOrEmpty(path) && !path.StartsWith('<');
@@ -108,7 +115,7 @@ internal static class Ravc
             if (rootId < 0 || rootId >= count || nodes[rootId] is not BlockExpr root) return null;
             var chunk = ReadChunk(r, nodes);
             chunk.Source = sourcePath;
-            BcCompiler.RegisterTree(root, chunk);
+            BcCompiler.Register(root, chunk);
             return new RavcFile(root, chunk);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException
@@ -146,7 +153,9 @@ internal static class Ravc
                 WriteChunk(w, table, chunk);
             }
 
-            File.WriteAllBytes(CachePath(sourcePath), ms.ToArray());
+            var cachePath = CachePath(sourcePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
+            File.WriteAllBytes(cachePath, ms.ToArray());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -194,19 +203,6 @@ internal static class Ravc
 
         public void VisitChunk(BcChunk chunk)
         {
-            foreach (var def in chunk.Defs) Visit(def);
-            foreach (var range in chunk.Blocks)
-            {
-                Visit(range.Block);
-                VisitChunk(range.Chunk);
-            }
-
-            foreach (var lambda in chunk.Lambdas)
-            {
-                Visit(lambda.Node);
-                VisitChunk(lambda.Chunk);
-            }
-
             foreach (var node in chunk.Nodes) Visit(node);
         }
     }
@@ -329,6 +325,7 @@ internal static class Ravc
     {
         w.Write(chunk.Source is not null);
         if (chunk.Source is not null) w.Write(chunk.Source);
+        w.Write(chunk.RootEnd);
 
         w.Write(chunk.Code.Length);
         foreach (var ins in chunk.Code)
@@ -347,32 +344,6 @@ internal static class Ravc
         w.Write(chunk.Names.Length);
         foreach (var name in chunk.Names) w.Write(name);
 
-        w.Write(chunk.Defs.Length);
-        foreach (var def in chunk.Defs) w.Write(table.Id(def));
-
-        w.Write(chunk.Ranges.Length);
-        foreach (var range in chunk.Ranges)
-        {
-            w.Write(range.HasLo);
-            w.Write(range.HasHi);
-            w.Write(range.StartClosed);
-            w.Write(range.EndClosed);
-        }
-
-        w.Write(chunk.Blocks.Length);
-        foreach (var block in chunk.Blocks)
-        {
-            w.Write(table.Id(block.Block));
-            WriteChunk(w, table, block.Chunk);
-        }
-
-        w.Write(chunk.Lambdas.Length);
-        foreach (var lambda in chunk.Lambdas)
-        {
-            w.Write(table.Id(lambda.Node));
-            WriteChunk(w, table, lambda.Chunk);
-        }
-
         w.Write(chunk.Nodes.Length);
         foreach (var node in chunk.Nodes) w.Write(table.Id(node));
     }
@@ -381,6 +352,7 @@ internal static class Ravc
     {
         var chunk = new BcChunk();
         if (r.ReadBoolean()) chunk.Source = r.ReadString();
+        chunk.RootEnd = r.ReadInt32();
 
         var codeCount = r.ReadInt32();
         chunk.Code = new BcIns[codeCount];
@@ -397,34 +369,6 @@ internal static class Ravc
         var nameCount = r.ReadInt32();
         chunk.Names = new string[nameCount];
         for (var i = 0; i < nameCount; i++) chunk.Names[i] = r.ReadString();
-
-        var defCount = r.ReadInt32();
-        chunk.Defs = new VarDefinition[defCount];
-        for (var i = 0; i < defCount; i++) chunk.Defs[i] = (VarDefinition)NodeAt(nodes, r.ReadInt32());
-
-        var rangeCount = r.ReadInt32();
-        chunk.Ranges = new BcRangeInfo[rangeCount];
-        for (var i = 0; i < rangeCount; i++)
-            chunk.Ranges[i] = new BcRangeInfo(r.ReadBoolean(), r.ReadBoolean(), r.ReadBoolean(), r.ReadBoolean());
-
-        var blockCount = r.ReadInt32();
-        chunk.Blocks = new BcBlockInfo[blockCount];
-        for (var i = 0; i < blockCount; i++)
-        {
-            var id = r.ReadInt32();
-            var sub = ReadChunk(r, nodes);
-            chunk.Blocks[i] = new BcBlockInfo((BlockExpr)NodeAt(nodes, id), sub);
-        }
-
-        var lambdaCount = r.ReadInt32();
-        chunk.Lambdas = new BcLambdaInfo[lambdaCount];
-        for (var i = 0; i < lambdaCount; i++)
-        {
-            var id = r.ReadInt32();
-            var sub = ReadChunk(r, nodes);
-            var node = (LambdaExpr)NodeAt(nodes, id);
-            chunk.Lambdas[i] = new BcLambdaInfo(node, sub) { Signature = AstPrinter.Signature(node) };
-        }
 
         var nodeCount = r.ReadInt32();
         chunk.Nodes = new AstNode[nodeCount];

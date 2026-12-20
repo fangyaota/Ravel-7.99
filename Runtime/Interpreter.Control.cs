@@ -40,7 +40,7 @@ public partial class Interpreter
             var bodyScope = BuiltinClasses.HasOwnTable(obj)
                 ? new BodyScope(body.CaptureScope, ((ObjectVal)obj).Scope)
                 : body.CaptureScope.Push();
-            _top = BlockFrame(body.Chunk, cf, bodyScope);
+            _top = BlockFrame(body.Chunk, body.Entry, body.End, cf, bodyScope);
             return;
         }
 
@@ -54,7 +54,7 @@ public partial class Interpreter
         if (cf.Count == 0)
         {
             var mv = EnterModuleBlock(name.Value, cf.Scope);
-            _top = BlockFrame(body.Chunk, cf with { State = mv }, mv.Scope);
+            _top = BlockFrame(body.Chunk, body.Entry, body.End, cf with { State = mv }, mv.Scope);
             return;
         }
 
@@ -324,7 +324,7 @@ public partial class Interpreter
 
         if (body is BlockVal block)
         {
-            _top = BlockFrame(block.Chunk, cf, LayerScope(type, lexical, inst.Scope, owner));
+            _top = BlockFrame(block.Chunk, block.Entry, block.End, cf, LayerScope(type, lexical, inst.Scope, owner));
             return;
         }
 
@@ -375,7 +375,7 @@ public partial class Interpreter
             }
 
             impl.Scope.Reparent(blk.CaptureScope);
-            _top = BlockFrame(blk.Chunk, cf, impl.Scope);
+            _top = BlockFrame(blk.Chunk, blk.Entry, blk.End, cf, impl.Scope);
             return;
         }
 

@@ -252,7 +252,7 @@ print "ab".Length()
 # 100
 # 100
 # 'bad' 标记为 by，但其值不是 property（Integer 上不存在 getter）
-# <function (by y: int) => { y = y + 1; y; }>
+# <function y>
 # [2 4 6]
 # {2 4 6}
 # {1: 1 2: 2}

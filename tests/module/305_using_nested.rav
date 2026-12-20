@@ -21,11 +21,13 @@ System.ReferencesPath = [".using-test-nested"]
 using "outer.rav"
 print (Outer.Go ())
 
-# `Io.Dir.Delete` **不递归** —— 先收掉里面那两个,再收目录本身
+# `Io.Dir.Delete` **不递归** —— 先收掉里面那两个和缓存目录,再收目录本身
 (root.Child "inner.rav").Delete ()
 (root.Child "outer.rav").Delete ()
-(root.Child "inner.ravc").Delete ()
-(root.Child "outer.ravc").Delete ()
+cache := root.Child "__ravelcache__"
+(cache.Child "inner.ravc").Delete ()
+(cache.Child "outer.ravc").Delete ()
+cache.Delete ()
 root.Delete ()
 # --- expected ---
 # hi!

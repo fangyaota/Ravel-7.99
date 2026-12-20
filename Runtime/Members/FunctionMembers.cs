@@ -24,7 +24,7 @@ internal static class FunctionMembers
     [ClassMethod("Body")]
     private static RuntimeValue Body(RuntimeValue self) => self switch
     {
-        LambdaVal lam => new BlockVal(lam.Chunk, lam.CaptureScope),
+        LambdaVal lam => new BlockVal(lam.Chunk, lam.Entry, lam.End, lam.CaptureScope),
         ClassVal c => c.ClassBody ?? BuiltinClasses.EmptyBody,
         BlockVal b => b,
         _ => BuiltinClasses.EmptyBody,

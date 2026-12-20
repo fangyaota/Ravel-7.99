@@ -240,11 +240,11 @@ internal sealed class AstSettings : CliSettings
     public string[] Paths { get; init; } = [];
 
     [CommandOption("-s|--source")]
-    [Description("印成 .rav 源码(而不是结构转储);出来的是 Lowering 之后的树")]
+    [Description("印成 .rava 源码(而不是结构转储);出来的是 Lowering 之后的树")]
     public bool Source { get; init; }
 
     [CommandOption("-o|--out")]
-    [Description("写成文件而不是打到 stdout;每个 .rav 落两份(结构转储 + 还原的源码)")]
+    [Description("写成文件而不是打到 stdout;每个 .rav 落两份(结构转储 .ast.txt + 还原的源码 .rava)")]
     public string? Out { get; init; }
 }
 
@@ -261,7 +261,7 @@ internal sealed class BcSettings : CliSettings
     public string[] Paths { get; init; } = [];
 
     [CommandOption("-o|--out")]
-    [Description("写成文件而不是打到 stdout；每个 .rav 落一份 .bc.txt")]
+    [Description("写成文件而不是打到 stdout；每个 .rav 落一份 .ravb")]
     public string? Out { get; init; }
 }
 

@@ -189,7 +189,7 @@ print ((try { (am4 -> 9) := pair 1 2; } (e: Exception) => { e.Message; }))
 # 11
 # 3
 # 无法为只读变量 'a' 赋值
-# <function (private x: int) => { x + 1; }>
+# <function __p153f95_52>
 # 正
 # 五
 # 一位数

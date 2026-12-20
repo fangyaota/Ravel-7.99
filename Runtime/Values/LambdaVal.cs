@@ -1,6 +1,6 @@
 namespace Ravel.Runtime;
 
-public sealed record LambdaVal(string ParamName, string ParamDisplay, ObjectVal ParamType, BcChunk Chunk, string Signature)
+public sealed record LambdaVal(string ParamName, ObjectVal ParamType, BcChunk Chunk, int Entry, int End)
     : FunctionVal(null!, (_, _) => FunctionVal.PlaceholderBody("LambdaVal"))
 {
     public List<string>? ParamAttrs { get; init; }
@@ -10,7 +10,7 @@ public sealed record LambdaVal(string ParamName, string ParamDisplay, ObjectVal 
 
     internal string Describe()
     {
-        var text = Signature;
+        var text = ParamName;
         var applied = Applied();
         if (applied.Count > 0) text += " applied " + string.Join(" ", applied);
         return text;
@@ -24,7 +24,7 @@ public sealed record LambdaVal(string ParamName, string ParamDisplay, ObjectVal 
             if (scope.LookupField("self")?.Value is not FunctionVal caller) break;
             var name = caller switch
             {
-                LambdaVal l => l.ParamDisplay,
+                LambdaVal l => l.ParamName,
                 NativeClosure nc => nc.ParamName,
                 _ => null,
             };

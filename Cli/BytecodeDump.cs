@@ -6,6 +6,12 @@ using Ravel.Runtime;
 
 internal static class BytecodeDump
 {
+    private const int IndexWidth = 3;
+    private const int LocWidth = 6;
+    private const int BodyWidth = 28;
+    private const string OverflowGap = "  ";
+    private const string CommentGap = "# ";
+
     public static bool Run(IReadOnlyList<string> paths, string? outDir = null)
     {
         if (paths.Count == 0)
@@ -35,7 +41,7 @@ internal static class BytecodeDump
                 var root = new BlockExpr(program.Statements) { Line = 1, Column = 1, Source = program.Source };
                 var chunk = BcCompiler.Compile(root);
                 sb.Clear().Append(title).Append('\n');
-                Render(sb, chunk, "主块", 0);
+                Render(sb, chunk);
                 text = sb.ToString();
             }
             catch (Exception ex) when (ex is SyntaxException or RuntimeException)
@@ -50,7 +56,7 @@ internal static class BytecodeDump
                 continue;
             }
 
-            var path = Path.Combine(outDir, Path.ChangeExtension(rel, null)! + ".bc.txt");
+            var path = Path.Combine(outDir, Path.ChangeExtension(rel, null)! + ".ravb");
             WriteFile(path, text);
         }
 
@@ -103,120 +109,193 @@ internal static class BytecodeDump
         Console.Error.WriteLine("  " + path.Replace('\\', '/'));
     }
 
-    private static void Render(StringBuilder sb, BcChunk chunk, string title, int depth)
+    private static void Render(StringBuilder sb, BcChunk chunk)
     {
-        var pad = new string(' ', depth * 2);
-        sb.Append(pad).Append("== ").Append(title).Append(" ==\n");
+        if (chunk.Consts.Length > 0)
+        {
+            Heading(sb, "常量表");
+            for (var i = 0; i < chunk.Consts.Length; i++)
+                sb.Append(i.ToString(CultureInfo.InvariantCulture).PadLeft(IndexWidth)).Append("  ")
+                    .Append(new string(' ', LocWidth + 1))
+                    .Append(ShowConst(chunk.Consts[i])).Append('\n');
+            sb.Append('\n');
+        }
+
+        if (chunk.Names.Length > 0)
+        {
+            Heading(sb, "名字表");
+            for (var i = 0; i < chunk.Names.Length; i++)
+                Row(sb, i, chunk.Names[i]);
+            sb.Append('\n');
+        }
+
+        if (chunk.Nodes.Length > 0)
+        {
+            Heading(sb, "节点表");
+            for (var i = 0; i < chunk.Nodes.Length; i++)
+                Row(sb, i, chunk.Nodes[i].GetType().Name);
+            sb.Append('\n');
+        }
+
+        Heading(sb, "指令表");
         for (var i = 0; i < chunk.Code.Length; i++)
         {
             var ins = chunk.Code[i];
             var line = i < chunk.Lines.Length ? chunk.Lines[i] : 0;
             var col = i < chunk.Cols.Length ? chunk.Cols[i] : 0;
             var loc = line.ToString(CultureInfo.InvariantCulture) + ":" + col.ToString(CultureInfo.InvariantCulture);
-            sb.Append(pad).Append("  ")
-                .Append(i.ToString(CultureInfo.InvariantCulture).PadLeft(3)).Append("  ")
-                .Append(loc.PadRight(8)).Append(' ')
-                .Append(ins.Op.ToString().PadRight(20)).Append(' ')
-                .Append(Describe(chunk, ins)).Append('\n');
+            var value = Value(chunk, ins);
+            var body = value.Length > 0 ? ins.Op + " " + value : ins.Op.ToString();
+            sb.Append(i.ToString(CultureInfo.InvariantCulture).PadLeft(IndexWidth)).Append("  ")
+                .Append(loc.PadRight(LocWidth)).Append(' ')
+                .Append(body.Length >= BodyWidth ? body + OverflowGap : body.PadRight(BodyWidth))
+                .Append(CommentGap).Append(Explain(chunk, ins, i)).Append('\n');
         }
+    }
 
-        for (var i = 0; i < chunk.Blocks.Length; i++)
-        {
-            var b = chunk.Blocks[i];
-            Render(sb, b.Chunk, "块 #" + i + " @ " + b.Block.Line + ":" + b.Block.Column, depth + 1);
-        }
+    private static void Row(StringBuilder sb, int index, string text)
+    {
+        sb.Append(index.ToString(CultureInfo.InvariantCulture).PadLeft(IndexWidth)).Append("  ")
+            .Append(new string(' ', LocWidth + 1))
+            .Append(text).Append('\n');
+    }
 
-        for (var i = 0; i < chunk.Lambdas.Length; i++)
-        {
-            var l = chunk.Lambdas[i];
-            Render(sb, l.Chunk,
-                "lambda #" + i + " (" + l.Node.Param.Name + ") @ " + l.Node.Line + ":" + l.Node.Column, depth + 1);
-        }
+    private static string Span(int entry, int end)
+        => entry.ToString(CultureInfo.InvariantCulture) + " " + end.ToString(CultureInfo.InvariantCulture);
+
+    private static void Heading(StringBuilder sb, string title)
+    {
+        const int width = 64;
+        var text = " " + title + " ";
+        var pad = (width - DisplayWidth(text)) / 2;
+        var right = width - DisplayWidth(text) - pad;
+        sb.Append('-', pad).Append(text).Append('-', right).Append('\n');
+    }
+
+    private static int DisplayWidth(string s)
+    {
+        var n = 0;
+        foreach (var ch in s) n += ch > 0x7f ? 2 : 1;
+        return n;
     }
 
     private static string Name(BcChunk c, int i) => i >= 0 && i < c.Names.Length ? c.Names[i] : "#" + i;
 
-    private static string Describe(BcChunk c, BcIns ins)
+    private static string Value(BcChunk c, BcIns ins)
     {
-        Func<int, string> arg = i => i >= 0 && i < c.Consts.Length ? ShowConst(c.Consts[i]) : "#" + i;
         switch (ins.Op)
         {
-            case BcOp.Const:
-                return "值 #" + ins.A + " = " + arg(ins.A);
+            case BcOp.LdCst:
+                return ins.A.ToString(CultureInfo.InvariantCulture);
             case BcOp.Load:
-                return "名字 #" + ins.A + " " + Name(c, ins.A);
-            case BcOp.Define:
-                return ins.A >= 0 && ins.A < c.Defs.Length
-                    ? "定义 #" + ins.A + " " + c.Defs[ins.A].Name
-                    : "定义 #" + ins.A;
             case BcOp.Assign:
-                return "变量 " + Name(c, ins.A);
-            case BcOp.GetMember:
-                return "成员 " + Name(c, ins.A);
-            case BcOp.SetMember:
-            case BcOp.MemberCheck:
-                return "成员 " + Name(c, ins.A) + (ins.B != 0 ? "（`:=` 定义）" : "（`=` 赋值）");
-            case BcOp.CompoundAssign:
-                return "变量 " + Name(c, ins.A) + " " + Name(c, ins.B) + "=";
-            case BcOp.CompoundMemberBegin:
-                return "成员 " + Name(c, ins.A) + " " + Name(c, ins.B) + "=";
-            case BcOp.Call:
-                return "调用";
-            case BcOp.Pipe:
-                return "管道";
-            case BcOp.Pop:
-                return "丢弃";
-            case BcOp.MakeList:
-                return "列表 " + ins.A + " 项";
-            case BcOp.MakeSet:
-                return "集合 " + ins.A + " 项";
-            case BcOp.MakeDict:
-                return "字典 " + ins.A + " 项";
-            case BcOp.MakeRange:
-                return ins.A >= 0 && ins.A < c.Ranges.Length
-                    ? "区间 #" + ins.A + " " + ShowRange(c.Ranges[ins.A])
-                    : "区间 #" + ins.A;
-            case BcOp.MakeBlock:
-                return ins.A >= 0 && ins.A < c.Blocks.Length
-                    ? "块 #" + ins.A + " @ " + c.Blocks[ins.A].Block.Line + ":" + c.Blocks[ins.A].Block.Column
-                    : "块 #" + ins.A;
-            case BcOp.MakeLambda:
-                return ins.A >= 0 && ins.A < c.Lambdas.Length
-                    ? "lambda #" + ins.A + " (" + c.Lambdas[ins.A].Node.Param.Name + ") @ " +
-                      c.Lambdas[ins.A].Node.Line + ":" + c.Lambdas[ins.A].Node.Column
-                    : "lambda #" + ins.A;
-            case BcOp.MakeByteCodes:
-                return ins.A >= 0 && ins.A < c.Nodes.Length
-                    ? "节点 #" + ins.A + " " + c.Nodes[ins.A].GetType().Name
-                    : "节点 #" + ins.A;
-            case BcOp.UnaryThrow:
-                return "一元 " + Name(c, ins.A);
-            case BcOp.SlotVar:
-                return "槽位 " + Name(c, ins.A);
-            case BcOp.SlotMember:
-                return "成员槽位 " + Name(c, ins.A);
-            case BcOp.SlotAssignVar:
-                return "槽位变量 " + Name(c, ins.A) + (ins.B != 0 ? "（`:=`）" : "（`=`）");
-            case BcOp.SlotAssignMember:
-                return "槽位成员 " + Name(c, ins.A) + (ins.B != 0 ? "（`:=`）" : "（`=`）");
-            case BcOp.Fail:
-                return "失败 " + Name(c, ins.A);
-            case BcOp.CompoundMemberResume:
-                return "复合成员继续";
-            case BcOp.SetAutoImport:
-                return "设置自动导入";
-            case BcOp.WarnForgot:
-                return "缺调用警告";
+            case BcOp.GetMbr:
+            case BcOp.Reject:
+            case BcOp.GetSlV:
+            case BcOp.GetSlM:
+            case BcOp.MkRng:
+            case BcOp.MkCode:
+            case BcOp.MkList:
+            case BcOp.MkSet:
+            case BcOp.MkDict:
+                return ins.A.ToString(CultureInfo.InvariantCulture);
+            case BcOp.SetMbr:
+            case BcOp.ChkMbr:
+            case BcOp.SetSlV:
+            case BcOp.SetSlM:
+            case BcOp.AsgnOp:
+            case BcOp.BegMbr:
+            case BcOp.MkBlk:
+            case BcOp.Define:
+            case BcOp.DefLam:
+                return ins.A.ToString(CultureInfo.InvariantCulture) + " " + ins.B.ToString(CultureInfo.InvariantCulture);
             default:
-                return ins.ToString();
+                return "";
         }
     }
 
-    private static string ShowRange(BcRangeInfo r)
+    private static string Explain(BcChunk c, BcIns ins, int ip)
     {
-        var left = r.StartClosed ? "[" : "(";
-        var right = r.EndClosed ? "]" : ")";
-        return left + (r.HasLo ? "lo" : "") + " .. " + (r.HasHi ? "hi" : "") + right;
+        switch (ins.Op)
+        {
+            case BcOp.LdCst:
+                return ins.A >= 0 && ins.A < c.Consts.Length ? "常量 " + ShowConst(c.Consts[ins.A]) : "常量 #" + ins.A;
+            case BcOp.Load:
+                return "读取变量 " + Name(c, ins.A);
+            case BcOp.Define:
+                return "定义变量 " + Name(c, ins.A) + DefineMods(ins.B);
+            case BcOp.Assign:
+                return "给变量赋值 " + Name(c, ins.A);
+            case BcOp.GetMbr:
+                return "读取成员 " + Name(c, ins.A);
+            case BcOp.SetMbr:
+                return (ins.B != 0 ? "定义成员 " : "给成员赋值 ") + Name(c, ins.A);
+            case BcOp.ChkMbr:
+                return (ins.B != 0 ? "准备定义成员 " : "准备给成员赋值 ") + Name(c, ins.A);
+            case BcOp.Call:
+                return "调用";
+            case BcOp.Pipe:
+                return "管道调用";
+            case BcOp.AsgnOp:
+                return "复合赋值 " + Name(c, ins.A) + " " + Name(c, ins.B);
+            case BcOp.BegMbr:
+                return "开始复合成员赋值 " + Name(c, ins.A) + " " + Name(c, ins.B);
+            case BcOp.ResMbr:
+                return "继续复合成员赋值";
+            case BcOp.Pop:
+                return "丢弃栈顶";
+            case BcOp.MkList:
+                return "构造列表";
+            case BcOp.MkSet:
+                return "构造集合";
+            case BcOp.MkDict:
+                return "构造字典";
+            case BcOp.MkRng:
+                return "构造区间 " + ShowRange(ins.A);
+            case BcOp.DefLam:
+                return "定义函数 " + Name(c, ins.A) + DefineMods(ins.B);
+            case BcOp.MkBlk:
+                return ip > 0 && c.Code[ip - 1].Op == BcOp.DefLam
+                    ? "创建函数 " + Name(c, c.Code[ip - 1].A) + " " + Span(ins.A, ins.B)
+                    : "创建块 " + Span(ins.A, ins.B);
+            case BcOp.MkCode:
+                return ins.A >= 0 && ins.A < c.Nodes.Length
+                    ? "把节点编译成字节码 " + c.Nodes[ins.A].GetType().Name
+                    : "把节点编译成字节码 #" + ins.A;
+            case BcOp.GetSlV:
+                return "读取槽位变量 " + Name(c, ins.A);
+            case BcOp.GetSlM:
+                return "读取槽位成员 " + Name(c, ins.A);
+            case BcOp.SetSlV:
+                return (ins.B != 0 ? "定义槽位变量 " : "给槽位变量赋值 ") + Name(c, ins.A);
+            case BcOp.SetSlM:
+                return (ins.B != 0 ? "定义槽位成员 " : "给槽位成员赋值 ") + Name(c, ins.A);
+            case BcOp.Reject:
+                return "抛出错误 " + Name(c, ins.A);
+            case BcOp.SetAut:
+                return "设置自动导入";
+            case BcOp.WarnFn:
+                return "检查是否忘了调用";
+            default:
+                return ins.ToString() ?? "";
+        }
+    }
+
+    private static string DefineMods(int flags)
+    {
+        var parts = new List<string>();
+        if ((flags & DefineFlags.Preset) != 0) parts.Add("preset");
+        if ((flags & DefineFlags.Named) != 0) parts.Add("named");
+        foreach (var (bit, name) in DefineFlags.Attrs)
+            if ((flags & bit) != 0) parts.Add(name);
+        return parts.Count == 0 ? "" : " " + string.Join(" ", parts);
+    }
+
+    private static string ShowRange(int flags)
+    {
+        var left = (flags & BcRangeFlags.StartClosed) != 0 ? "[" : "(";
+        var right = (flags & BcRangeFlags.EndClosed) != 0 ? "]" : ")";
+        return left + ((flags & BcRangeFlags.HasLo) != 0 ? "?" : "") + ".." + ((flags & BcRangeFlags.HasHi) != 0 ? "?" : "") + right;
     }
 
     private static string ShowConst(RuntimeValue v) => v switch

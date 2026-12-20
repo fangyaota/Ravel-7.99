@@ -31,7 +31,7 @@ internal static class PathSet
         foreach (var file in plain)
         {
             var rel = Path.GetRelativePath(cwd, Path.GetFullPath(file));
-            files.Add((file, rel.StartsWith("..") ? Path.GetFileName(file) : rel));
+            files.Add((file, Path.IsPathRooted(rel) || rel.StartsWith("..") ? Path.GetFileName(file) : rel));
         }
 
         return true;

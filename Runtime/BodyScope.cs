@@ -13,7 +13,7 @@ internal sealed class BodyScope(Scope lexical, Scope instance, ClassVal? owner =
     public override Variable? LookupField(string name)
         => instance.LookupField(name) ?? base.LookupField(name);
 
-    public override Variable Define(string name, RuntimeValue initialValue, Statement? site = null)
+    public override Variable Define(string name, RuntimeValue initialValue, DefineSite site = default)
     {
         var v = instance.Define(name, initialValue, site);
         v.DeclaredClass ??= owner;

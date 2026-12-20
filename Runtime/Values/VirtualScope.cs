@@ -66,7 +66,7 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
 
     public override IEnumerable<KeyValuePair<string, Variable>> Variables => StoredHere;
 
-    public override Variable Define(string name, RuntimeValue initialValue, Statement? site = null)
+    public override Variable Define(string name, RuntimeValue initialValue, DefineSite site = default)
         => Writable
             ? base.Define(name, initialValue, site)
             : throw new RuntimeException(Messages.T("runtime.scope.value_members_write", Messages.T("runtime.scope.verb_define"), name), ErrorKind.Access);

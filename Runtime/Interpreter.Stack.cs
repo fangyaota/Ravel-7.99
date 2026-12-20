@@ -294,8 +294,9 @@ public partial class Interpreter
                 WhileFrame wf => wf with { Parent = parent },
                 CodeFrame cf => new CodeFrame(cf.Chunk)
                 {
-                    Parent = parent, Scope = cf.Scope, Ip = cf.Ip, ImportIp = cf.ImportIp,
+                    Parent = parent, Scope = cf.Scope, Ip = cf.Ip, End = cf.End, ImportIp = cf.ImportIp,
                     Line = cf.Line, Column = cf.Column, Stack = new List<RuntimeValue>(cf.Stack),
+                    MemberState = cf.MemberState, Pending = cf.Pending,
                 },
                 var other => throw new InvalidOperationException("未知的帧类型：" + other.GetType().Name),
             };
@@ -309,6 +310,9 @@ public partial class Interpreter
 
     private static Frame BlockFrame(BcChunk chunk, Frame? parent, Scope scope)
         => new CodeFrame(chunk) { Parent = parent, Scope = scope };
+
+    private static Frame BlockFrame(BcChunk chunk, int entry, int end, Frame? parent, Scope scope)
+        => new CodeFrame(chunk) { Parent = parent, Scope = scope, Ip = entry, End = end };
 
     internal void WarnForgotAt(string? source, int line, int col, RuntimeValue v)
     {

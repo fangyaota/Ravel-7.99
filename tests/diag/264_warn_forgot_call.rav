@@ -32,7 +32,7 @@ f ()
 
 print "end"
 # --- expected ---
-# 警告: 函数 <function (x: object) => { print ("h " + (string x)); self; }> 未被调用
+# 警告: 函数 <function x> 未被调用
 #   --> tests/diag/264_warn_forgot_call.rav:15:5
 #   15 |     h
 #      |     ^

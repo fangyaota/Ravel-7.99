@@ -1,7 +1,7 @@
 {
     "name": "ravel-language",
     "displayName": "Ravel",
-    "description": "Ravel 语言支持：语法高亮（含原始字符串、字符字面量、#[…] 属性）、折叠（按 {} 分块 + 注释段）、补全 / 签名提示 / 大纲、跳转定义 / 悬停、运行 .rav 文件与挑词跑测试、打开 REPL、查看字节码、生成 .ravc",
+    "description": "Ravel 语言支持：语法高亮（含原始字符串、字符字面量、#[…] 属性）、折叠（按 {} 分块 + 注释段）、补全 / 签名提示 / 大纲、跳转定义 / 悬停、运行 .rav 文件与挑词跑测试、打开 REPL、查看去糖后的代码（.rava）、查看可视化字节码（.ravb）、生成 .ravc",
     "version": "0.6.0",
     "publisher": "ravel",
     "license": "MIT",
@@ -59,12 +59,12 @@
             },
             {
                 "command": "ravel.showDesugared",
-                "title": "显示去糖后的代码",
+                "title": "查看去糖后的代码 (.rava)",
                 "category": "Ravel"
             },
             {
                 "command": "ravel.showBytecode",
-                "title": "查看可视化字节码",
+                "title": "查看可视化字节码 (.ravb)",
                 "category": "Ravel"
             },
             {
@@ -108,14 +108,19 @@
                     "group": "navigation@1"
                 },
                 {
-                    "command": "ravel.showBytecode",
+                    "command": "ravel.showDesugared",
                     "when": "resourceExtname == .rav",
                     "group": "navigation@2"
                 },
                 {
-                    "command": "ravel.generateRavc",
+                    "command": "ravel.showBytecode",
                     "when": "resourceExtname == .rav",
                     "group": "navigation@3"
+                },
+                {
+                    "command": "ravel.generateRavc",
+                    "when": "resourceExtname == .rav",
+                    "group": "navigation@4"
                 }
             ]
         },

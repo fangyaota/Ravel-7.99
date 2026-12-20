@@ -20,7 +20,7 @@ public partial class Interpreter
         var chunk = cf.Chunk;
         while (true)
         {
-            if (cf.Ip >= chunk.Code.Length)
+            if (cf.Ip >= cf.End)
             {
                 var v = cf.Stack.Count > 0 ? cf.Stack[^1] : VoidVal.Instance;
                 Return(cf, v);
@@ -33,7 +33,7 @@ public partial class Interpreter
             cf.Column = chunk.Cols[ip];
             switch (ins.Op)
             {
-                case BcOp.Const:
+                case BcOp.LdCst:
                     cf.Stack.Add(chunk.Consts[ins.A]);
                     break;
 
@@ -73,18 +73,17 @@ public partial class Interpreter
 
                 case BcOp.Define:
                 {
-                    var v = chunk.Defs[ins.A];
+                    var name = chunk.Names[ins.A];
                     var val = Pop(cf);
 
-                    var vr = v.Preset
-                        ? cf.Scope.DefineOrReplace(v.Name, val)
-                        : cf.Scope.Define(v.Name, val, v);
-                    if (v.Attrs != null)
-                        foreach (var a in v.Attrs)
-                            vr.SetAttr(a);
+                    var vr = (ins.B & DefineFlags.Preset) != 0
+                        ? cf.Scope.DefineOrReplace(name, val)
+                        : cf.Scope.Define(name, val, new DefineSite(chunk, ip));
+                    foreach (var (bit, attr) in DefineFlags.Attrs)
+                        if ((ins.B & bit) != 0) vr.SetAttr(attr);
 
-                    if (v.Named && val is ObjectVal named)
-                        named.Name = v.Name;
+                    if ((ins.B & DefineFlags.Named) != 0 && val is ObjectVal named)
+                        named.Name = name;
 
                     cf.Stack.Add(VoidVal.Instance);
                     break;
@@ -126,7 +125,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.GetMember:
+                case BcOp.GetMbr:
                 {
                     var name = chunk.Names[ins.A];
                     var obj = Pop(cf);
@@ -158,7 +157,7 @@ public partial class Interpreter
                     return;
                 }
 
-                case BcOp.CompoundAssign:
+                case BcOp.AsgnOp:
                 {
                     var target = chunk.Names[ins.A];
                     var op = chunk.Names[ins.B];
@@ -190,7 +189,7 @@ public partial class Interpreter
                     cf.Stack.RemoveAt(cf.Stack.Count - 1);
                     break;
 
-                case BcOp.MakeList:
+                case BcOp.MkList:
                 {
                     var vals = new RuntimeValue[ins.A];
                     for (int i = vals.Length - 1; i >= 0; i--) vals[i] = Pop(cf);
@@ -198,7 +197,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.MakeSet:
+                case BcOp.MkSet:
                 {
                     var vals = new RuntimeValue[ins.A];
                     for (int i = vals.Length - 1; i >= 0; i--) vals[i] = Pop(cf);
@@ -206,7 +205,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.MakeDict:
+                case BcOp.MkDict:
                 {
                     var entries = ins.A;
                     var vals = new RuntimeValue[entries * 2];
@@ -217,50 +216,56 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.MakeRange:
+                case BcOp.MkRng:
                 {
-                    var info = chunk.Ranges[ins.A];
-                    RuntimeValue hi = info.HasHi ? Pop(cf) : PositiveInfinity;
-                    RuntimeValue lo = info.HasLo ? Pop(cf) : NegativeInfinity;
+                    RuntimeValue hi = (ins.A & BcRangeFlags.HasHi) != 0 ? Pop(cf) : PositiveInfinity;
+                    RuntimeValue lo = (ins.A & BcRangeFlags.HasLo) != 0 ? Pop(cf) : NegativeInfinity;
                     if (!BuiltinClasses.TryAsDouble(lo, out _) || !BuiltinClasses.TryAsDouble(hi, out _))
                         throw new RuntimeException(
                             Messages.T("runtime.range.endpoint_needs_number", !BuiltinClasses.TryAsDouble(lo, out _) ? lo : hi), ErrorKind.Type);
-                    cf.Stack.Add(new RangeVal(lo, hi, info.StartClosed, info.EndClosed));
+                    cf.Stack.Add(new RangeVal(lo, hi, (ins.A & BcRangeFlags.StartClosed) != 0, (ins.A & BcRangeFlags.EndClosed) != 0));
                     break;
                 }
 
-                case BcOp.MakeBlock:
+                case BcOp.DefLam:
                 {
-                    var info = chunk.Blocks[ins.A];
-                    cf.Stack.Add(new BlockVal(info.Chunk, cf.Scope));
+                    List<string>? attrs = null;
+                    foreach (var (bit, attr) in DefineFlags.Attrs)
+                        if ((ins.B & bit) != 0) (attrs ??= []).Add(attr);
+                    cf.Pending = new PendingLambda(chunk.Names[ins.A], attrs);
                     break;
                 }
 
-                case BcOp.MakeLambda:
+                case BcOp.MkBlk:
                 {
-                    var info = chunk.Lambdas[ins.A];
-                    var lam = info.Node;
-                    var pt = AsClass(Pop(cf), lam.Param.Name);
-                    var display = lam.Param.Pattern is NamePattern np ? np.Name : lam.Param.Name;
-                    cf.Stack.Add(new LambdaVal(lam.Param.Name, display, pt, info.Chunk, info.Signature)
+                    if (cf.Pending is { } lam)
                     {
-                        CaptureScope = cf.Scope,
-                        ParamAttrs = lam.Param.Attrs,
-                    });
+                        cf.Pending = null;
+                        var pt = AsClass(Pop(cf), lam.ParamName);
+                        cf.Stack.Add(new LambdaVal(lam.ParamName, pt, chunk, ins.A, ins.B)
+                        {
+                            CaptureScope = cf.Scope,
+                            ParamAttrs = lam.ParamAttrs,
+                        });
+                    }
+                    else
+                    {
+                        cf.Stack.Add(new BlockVal(chunk, ins.A, ins.B, cf.Scope));
+                    }
                     break;
                 }
 
-                case BcOp.SetAutoImport:
+                case BcOp.SetAut:
                     if (Pop(cf) is BoolVal flag) cf.Scope.AutoImportHere = flag.Value;
                     cf.Stack.Add(VoidVal.Instance);
                     break;
 
-                case BcOp.WarnForgot:
+                case BcOp.WarnFn:
                     if (cf.Stack.Count > 0)
                         WarnForgotAt(chunk.Source, chunk.Lines[ip], chunk.Cols[ip], cf.Stack[^1]);
                     break;
 
-                case BcOp.MakeByteCodes:
+                case BcOp.MkCode:
                 {
                     var node = chunk.Nodes[ins.A];
                     var bc = ByteCodes.From(node);
@@ -269,13 +274,10 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.UnaryThrow:
-                    throw new RuntimeException(Messages.T("runtime.value.unknown_unary_operator", chunk.Names[ins.A]));
-
-                case BcOp.Fail:
+                case BcOp.Reject:
                     throw new RuntimeException(chunk.Names[ins.A]);
 
-                case BcOp.SlotVar:
+                case BcOp.GetSlV:
                 {
                     var name = chunk.Names[ins.A];
                     var v = cf.Scope.LookupVar(name)
@@ -285,7 +287,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.SlotMember:
+                case BcOp.GetSlM:
                 {
                     var name = chunk.Names[ins.A];
                     var target = Pop(cf);
@@ -301,7 +303,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.SlotAssignVar:
+                case BcOp.SetSlV:
                 {
                     var name = chunk.Names[ins.A];
                     var define = ins.B != 0;
@@ -325,7 +327,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.SlotAssignMember:
+                case BcOp.SetSlM:
                 {
                     var name = chunk.Names[ins.A];
                     var define = ins.B != 0;
@@ -360,7 +362,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.MemberCheck:
+                case BcOp.ChkMbr:
                 {
                     var member = chunk.Names[ins.A];
                     var isDefine = ins.B != 0;
@@ -383,7 +385,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.SetMember:
+                case BcOp.SetMbr:
                 {
                     var member = chunk.Names[ins.A];
                     var isDefine = ins.B != 0;
@@ -414,7 +416,7 @@ public partial class Interpreter
                     break;
                 }
 
-                case BcOp.CompoundMemberBegin:
+                case BcOp.BegMbr:
                 {
                     var member = chunk.Names[ins.A];
                     var op = chunk.Names[ins.B];
@@ -458,7 +460,7 @@ public partial class Interpreter
                     return;
                 }
 
-                case BcOp.CompoundMemberResume:
+                case BcOp.ResMbr:
                 {
                     var st = cf.MemberState;
                     if (st == null) break;

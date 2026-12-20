@@ -13,6 +13,40 @@ internal static class BcCompiler
     }
 
     private static readonly ConditionalWeakTable<BlockExpr, BcCache> Cache = new();
+
+    private sealed class ConstComparer : IEqualityComparer<RuntimeValue>
+    {
+        public static readonly ConstComparer Instance = new();
+
+        public bool Equals(RuntimeValue? x, RuntimeValue? y)
+        {
+            if (ReferenceEquals(x, y)) return true;
+            if (x is null || y is null || x.GetType() != y.GetType()) return false;
+            return (x, y) switch
+            {
+                (IntVal a, IntVal b) => a.Value == b.Value,
+                (RealVal a, RealVal b) => BitConverter.DoubleToInt64Bits(a.Value) == BitConverter.DoubleToInt64Bits(b.Value),
+                (BigIntVal a, BigIntVal b) => a.Value == b.Value,
+                (StringVal a, StringVal b) => string.Equals(a.Value, b.Value, StringComparison.Ordinal),
+                (CharVal a, CharVal b) => a.Value == b.Value,
+                (BoolVal a, BoolVal b) => a.Value == b.Value,
+                (VoidVal, VoidVal) => true,
+                _ => false,
+            };
+        }
+
+        public int GetHashCode(RuntimeValue obj) => obj switch
+        {
+            IntVal a => a.Value,
+            RealVal a => BitConverter.DoubleToInt64Bits(a.Value).GetHashCode(),
+            BigIntVal a => a.Value.GetHashCode(),
+            StringVal a => string.GetHashCode(a.Value, StringComparison.Ordinal),
+            CharVal a => a.Value,
+            BoolVal a => a.Value ? 1 : 0,
+            VoidVal => 0,
+            _ => RuntimeHelpers.GetHashCode(obj),
+        };
+    }
     private static readonly object CacheLock = new();
 
     public static BcChunk Compile(BlockExpr block)
@@ -23,7 +57,8 @@ internal static class BcCompiler
             if (entry.Done) return entry.Chunk!;
 
             var chunk = CompileChunk(block);
-            RegisterTree(block, chunk);
+            entry.Chunk = chunk;
+            entry.Done = true;
             return chunk;
         }
     }
@@ -36,13 +71,6 @@ internal static class BcCompiler
             entry.Chunk = chunk;
             entry.Done = true;
         }
-    }
-
-    internal static void RegisterTree(BlockExpr block, BcChunk chunk)
-    {
-        Register(block, chunk);
-        foreach (var sub in chunk.Blocks) RegisterTree(sub.Block, sub.Chunk);
-        foreach (var lambda in chunk.Lambdas) RegisterTree(lambda.Node.Body, lambda.Chunk);
     }
 
     private static readonly ConditionalWeakTable<AstNode, BcCache> NodeCache = new();
@@ -75,34 +103,57 @@ internal static class BcCompiler
                 throw new RuntimeException(Messages.T("runtime.eval.unhandled_node_kind", node.GetType().Name));
         }
 
-        return builder.Build();
+        return builder.BuildRoot();
     }
 
     private static BcChunk CompileChunk(BlockExpr block)
     {
         var builder = new Builder(block.Source);
         builder.CompileBody(block);
-        return builder.Build();
+        return builder.BuildRoot();
+    }
+
+    private sealed class Segment
+    {
+        public readonly List<BcIns> Code = [];
+        public readonly List<int> Lines = [];
+        public readonly List<int> Cols = [];
     }
 
     private sealed class Builder
     {
         private readonly string? _source;
-        private readonly List<BcIns> _code = [];
-        private readonly List<int> _lines = [];
-        private readonly List<int> _cols = [];
+        private readonly List<(Segment Segment, Segment Owner, int CodeIndex)> _pending = [];
+        private Segment _cur = new();
         private readonly List<RuntimeValue> _consts = [];
+        private readonly Dictionary<RuntimeValue, int> _constIndex = new(ConstComparer.Instance);
         private readonly List<string> _names = [];
         private readonly Dictionary<string, int> _nameIndex = new(StringComparer.Ordinal);
-        private readonly List<VarDefinition> _defs = [];
-        private readonly List<BcRangeInfo> _ranges = [];
-        private readonly List<BcBlockInfo> _blocks = [];
-        private readonly List<BcLambdaInfo> _lambdas = [];
         private readonly List<AstNode> _nodes = [];
 
         public Builder(string? source)
         {
             _source = source;
+        }
+
+        private void CompileNestedBlock(BlockExpr block, Segment owner, int codeIndex)
+        {
+            var saved = _cur;
+            var seg = new Segment();
+            _cur = seg;
+            CompileBody(block);
+            _cur = saved;
+            _pending.Add((seg, owner, codeIndex));
+        }
+
+        private void CompileNestedLambda(LambdaExpr lam, Segment owner, int codeIndex)
+        {
+            var saved = _cur;
+            var seg = new Segment();
+            _cur = seg;
+            CompileBody(lam.Body);
+            _cur = saved;
+            _pending.Add((seg, owner, codeIndex));
         }
 
         public void CompileBody(BlockExpr block)
@@ -125,15 +176,16 @@ internal static class BcCompiler
                 case ExpressionStatement es:
                     CompileExpr(es.Expr);
                     if (hasNext && es.Expr is IdentifierExpr or MemberAccess)
-                        Emit(BcOp.WarnForgot, es.Line, es.Column);
+                        Emit(BcOp.WarnFn, es.Line, es.Column);
                     break;
 
                 case VarDefinition v:
                 {
                     CompileExpr(v.Value);
-                    int defIndex = _defs.Count;
-                    _defs.Add(v);
-                    Emit(BcOp.Define, v.Line, v.Column, defIndex);
+                    int flags = (v.Preset ? DefineFlags.Preset : 0) | (v.Named ? DefineFlags.Named : 0);
+                    if (v.Attrs != null)
+                        foreach (var a in v.Attrs) flags |= DefineFlags.Of(a);
+                    Emit(BcOp.Define, v.Line, v.Column, Intern(v.Name), flags);
                     break;
                 }
 
@@ -146,7 +198,7 @@ internal static class BcCompiler
                     if (d.Name == "AutoImport" && d.Value != null)
                     {
                         CompileExpr(d.Value);
-                        Emit(BcOp.SetAutoImport, d.Line, d.Column);
+                        Emit(BcOp.SetAut, d.Line, d.Column);
                     }
                     else
                     {
@@ -203,7 +255,7 @@ internal static class BcCompiler
 
                 case MemberAccess ma:
                     CompileExpr(ma.Object);
-                    Emit(BcOp.GetMember, ma.Line, ma.Column, Intern(ma.Member));
+                    Emit(BcOp.GetMbr, ma.Line, ma.Column, Intern(ma.Member));
                     break;
 
                 case CallExpr c:
@@ -224,12 +276,12 @@ internal static class BcCompiler
 
                 case ListLiteral l:
                     foreach (var element in l.Elements) CompileExpr(element);
-                    Emit(BcOp.MakeList, l.Line, l.Column, l.Elements.Count);
+                    Emit(BcOp.MkList, l.Line, l.Column, l.Elements.Count);
                     break;
 
                 case SetLiteral s:
                     foreach (var element in s.Elements) CompileExpr(element);
-                    Emit(BcOp.MakeSet, s.Line, s.Column, s.Elements.Count);
+                    Emit(BcOp.MkSet, s.Line, s.Column, s.Elements.Count);
                     break;
 
                 case DictLiteral d:
@@ -238,55 +290,54 @@ internal static class BcCompiler
                         CompileExpr(entry.Key);
                         CompileExpr(entry.Value);
                     }
-                    Emit(BcOp.MakeDict, d.Line, d.Column, d.Entries.Count);
+                    Emit(BcOp.MkDict, d.Line, d.Column, d.Entries.Count);
                     break;
 
                 case RangeExpr r:
                 {
                     if (r.Lo != null) CompileExpr(r.Lo);
                     if (r.Hi != null) CompileExpr(r.Hi);
-                    int rangeIndex = _ranges.Count;
-                    _ranges.Add(new BcRangeInfo(r.Lo != null, r.Hi != null, r.StartClosed, r.EndClosed));
-                    Emit(BcOp.MakeRange, r.Line, r.Column, rangeIndex);
+                    int flags = (r.Lo != null ? BcRangeFlags.HasLo : 0)
+                        | (r.Hi != null ? BcRangeFlags.HasHi : 0)
+                        | (r.StartClosed ? BcRangeFlags.StartClosed : 0)
+                        | (r.EndClosed ? BcRangeFlags.EndClosed : 0);
+                    Emit(BcOp.MkRng, r.Line, r.Column, flags);
                     break;
                 }
 
                 case BlockExpr b:
                 {
-                    var child = CompileChunk(b);
-                    int blockIndex = _blocks.Count;
-                    _blocks.Add(new BcBlockInfo(b, child));
-                    Emit(BcOp.MakeBlock, b.Line, b.Column, blockIndex);
+                    int codeIndex = _cur.Code.Count;
+                    Emit(BcOp.MkBlk, b.Line, b.Column);
+                    CompileNestedBlock(b, _cur, codeIndex);
                     break;
                 }
 
                 case LambdaExpr l:
                 {
                     CompileExpr(l.Param.Type);
-                    var child = CompileChunk(l.Body);
-                    int lambdaIndex = _lambdas.Count;
-                    _lambdas.Add(new BcLambdaInfo(l, child) { Signature = AstPrinter.Signature(l) });
-                    Emit(BcOp.MakeLambda, l.Line, l.Column, lambdaIndex);
+                    int flags = 0;
+                    if (l.Param.Attrs != null)
+                        foreach (var a in l.Param.Attrs) flags |= DefineFlags.Of(a);
+                    Emit(BcOp.DefLam, l.Line, l.Column, Intern(l.Param.Name), flags);
+                    int codeIndex = _cur.Code.Count;
+                    Emit(BcOp.MkBlk, l.Line, l.Column);
+                    CompileNestedLambda(l, _cur, codeIndex);
                     break;
                 }
-
-                case UnaryExpr u:
-                    CompileExpr(u.Operand);
-                    Emit(BcOp.UnaryThrow, u.Line, u.Column, Intern(u.Op));
-                    break;
 
                 case SlotExpr slot:
                 {
                     if (slot.Path is IdentifierExpr id)
                     {
-                        Emit(BcOp.SlotVar, slot.Line, slot.Column, Intern(id.Name));
+                        Emit(BcOp.GetSlV, slot.Line, slot.Column, Intern(id.Name));
                         break;
                     }
 
                     if (slot.Path is MemberAccess ma)
                     {
                         CompileExpr(ma.Object);
-                        Emit(BcOp.SlotMember, slot.Line, slot.Column, Intern(ma.Member));
+                        Emit(BcOp.GetSlM, slot.Line, slot.Column, Intern(ma.Member));
                         break;
                     }
 
@@ -326,7 +377,7 @@ internal static class BcCompiler
             {
                 CompileExpr(b.Left);
                 CompileExpr(b.Right);
-                Emit(BcOp.CompoundAssign, b.Line, b.Column, Intern(target2.Name), Intern(b.Op[..^1]));
+                Emit(BcOp.AsgnOp, b.Line, b.Column, Intern(target2.Name), Intern(b.Op[..^1]));
                 return;
             }
 
@@ -336,9 +387,9 @@ internal static class BcCompiler
                 {
                     int define = b.Op == ":=" ? 1 : 0;
                     CompileExpr(ma.Object);
-                    Emit(BcOp.MemberCheck, b.Line, b.Column, Intern(ma.Member), define);
+                    Emit(BcOp.ChkMbr, b.Line, b.Column, Intern(ma.Member), define);
                     CompileExpr(b.Right);
-                    Emit(BcOp.SetMember, b.Line, b.Column, Intern(ma.Member), define);
+                    Emit(BcOp.SetMbr, b.Line, b.Column, Intern(ma.Member), define);
                     return;
                 }
 
@@ -346,9 +397,9 @@ internal static class BcCompiler
                 {
                     CompileExpr(ma.Object);
                     CompileExpr(b.Right);
-                    Emit(BcOp.CompoundMemberBegin, b.Line, b.Column, Intern(ma.Member), Intern(b.Op[..^1]));
-                    for (int i = 0; i < 4; i++)
-                        Emit(BcOp.CompoundMemberResume, b.Line, b.Column);
+                    Emit(BcOp.BegMbr, b.Line, b.Column, Intern(ma.Member), Intern(b.Op[..^1]));
+                    for (int i = 0; i < 3; i++)
+                        Emit(BcOp.ResMbr, b.Line, b.Column);
                     return;
                 }
             }
@@ -356,7 +407,7 @@ internal static class BcCompiler
             if (Lowering.IsMemberOperator(b.Op))
             {
                 CompileExpr(b.Left);
-                Emit(BcOp.GetMember, b.Line, b.Column, Intern(b.Op));
+                Emit(BcOp.GetMbr, b.Line, b.Column, Intern(b.Op));
                 CompileExpr(b.Right);
                 Emit(BcOp.Call, b.Line, b.Column);
                 return;
@@ -370,7 +421,7 @@ internal static class BcCompiler
             if (sa.Path is IdentifierExpr id)
             {
                 CompileExpr(sa.Value);
-                Emit(BcOp.SlotAssignVar, sa.Line, sa.Column, Intern(id.Name), sa.Define ? 1 : 0);
+                Emit(BcOp.SetSlV, sa.Line, sa.Column, Intern(id.Name), sa.Define ? 1 : 0);
                 return;
             }
 
@@ -378,7 +429,7 @@ internal static class BcCompiler
             {
                 CompileExpr(ma.Object);
                 CompileExpr(sa.Value);
-                Emit(BcOp.SlotAssignMember, sa.Line, sa.Column, Intern(ma.Member), sa.Define ? 1 : 0);
+                Emit(BcOp.SetSlM, sa.Line, sa.Column, Intern(ma.Member), sa.Define ? 1 : 0);
                 return;
             }
 
@@ -386,20 +437,24 @@ internal static class BcCompiler
         }
 
         private void EmitFail(AstNode node, string message)
-            => Emit(BcOp.Fail, node.Line, node.Column, Intern(message));
+            => Emit(BcOp.Reject, node.Line, node.Column, Intern(message));
 
         private void EmitMakeByteCodes(AstNode node, int line, int column)
         {
             int index = _nodes.Count;
             _nodes.Add(node);
-            Emit(BcOp.MakeByteCodes, line, column, index);
+            Emit(BcOp.MkCode, line, column, index);
         }
 
         private void EmitConst(RuntimeValue value, int line, int column)
         {
-            int index = _consts.Count;
-            _consts.Add(value);
-            Emit(BcOp.Const, line, column, index);
+            if (!_constIndex.TryGetValue(value, out var index))
+            {
+                index = _consts.Count;
+                _consts.Add(value);
+                _constIndex[value] = index;
+            }
+            Emit(BcOp.LdCst, line, column, index);
         }
 
         private int Intern(string name)
@@ -415,24 +470,55 @@ internal static class BcCompiler
 
         private void Emit(BcOp op, int line, int column, int a = 0, int b = 0)
         {
-            _code.Add(new BcIns(op, a, b));
-            _lines.Add(line);
-            _cols.Add(column);
+            _cur.Code.Add(new BcIns(op, a, b));
+            _cur.Lines.Add(line);
+            _cur.Cols.Add(column);
         }
 
-        public BcChunk Build() => new()
+        public BcChunk BuildRoot()
         {
-            Source = _source,
-            Code = _code.ToArray(),
-            Lines = _lines.ToArray(),
-            Cols = _cols.ToArray(),
-            Consts = _consts.ToArray(),
-            Names = _names.ToArray(),
-            Defs = _defs.ToArray(),
-            Ranges = _ranges.ToArray(),
-            Blocks = _blocks.ToArray(),
-            Lambdas = _lambdas.ToArray(),
-            Nodes = _nodes.ToArray(),
-        };
+            var code = new List<BcIns>();
+            var lines = new List<int>();
+            var cols = new List<int>();
+            void Append(Segment seg)
+            {
+                code.AddRange(seg.Code);
+                lines.AddRange(seg.Lines);
+                cols.AddRange(seg.Cols);
+            }
+
+            Append(_cur);
+            int rootEnd = code.Count;
+            var offsets = new Dictionary<Segment, int> { [_cur] = 0 };
+            var spans = new List<(int Entry, int End)>();
+            foreach (var pending in _pending)
+            {
+                int entry = code.Count;
+                offsets[pending.Segment] = entry;
+                Append(pending.Segment);
+                int end = code.Count;
+                spans.Add((entry, end));
+            }
+
+            for (var i = 0; i < _pending.Count; i++)
+            {
+                var pending = _pending[i];
+                var (entry, end) = spans[i];
+                int at = offsets[pending.Owner] + pending.CodeIndex;
+                code[at] = new BcIns(BcOp.MkBlk, entry, end);
+            }
+
+            return new BcChunk
+            {
+                Source = _source,
+                RootEnd = rootEnd,
+                Code = code.ToArray(),
+                Lines = lines.ToArray(),
+                Cols = cols.ToArray(),
+                Consts = _consts.ToArray(),
+                Names = _names.ToArray(),
+                Nodes = _nodes.ToArray(),
+            };
+        }
     }
 }

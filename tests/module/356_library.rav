@@ -44,10 +44,14 @@ try { eval "print (Late.z)"; } (e: Exception) => { print ("H: " + e.Message); }
 System.ReferencesPath = [".lib-test" ".lib-test2"]
 print (Late.z)
 
-((root.Files ()).Keys ()).Foreach (f: string) => { (root.Child f).Delete (); }
-root.Delete ()
-((late.Files ()).Keys ()).Foreach (f: string) => { (late.Child f).Delete (); }
-late.Delete ()
+clean := (dir) => {
+    cache := dir.Child "__ravelcache__"
+    (cache.Exists ()) == true { ((cache.Files ()).Keys ()).Foreach (f: string) => { (cache.Child f).Delete (); }; cache.Delete (); } { (); }
+    ((dir.Files ()).Keys ()).Foreach (f: string) => { (dir.Child f).Delete (); }
+    dir.Delete ()
+}
+clean root
+clean late
 print (root.Exists ())
 
 # --- expected ---

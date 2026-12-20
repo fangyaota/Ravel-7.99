@@ -10,21 +10,6 @@ internal static class AstPrinter
 
     private const int InlineMax = 60;
 
-    public static string Signature(LambdaExpr lam)
-    {
-        var parts = new List<string> { Param(lam.Param, -1) };
-        var body = lam.Body;
-        while (Next(body) is { } inner)
-        {
-            parts.Add(Param(inner.Param, -1));
-            body = inner.Body;
-        }
-
-        if (parts is ["()"]) return "() => " + Block(body);
-
-        return "(" + string.Join(" ", parts) + ") => " + Block(body);
-    }
-
     public static string Program(Program p, bool verbatim = false)
     {
         var prev = Verbatim;
@@ -34,9 +19,6 @@ internal static class AstPrinter
     }
 
     private static bool Verbatim;
-
-    private static LambdaExpr? Next(BlockExpr body)
-        => Visible(body) is [.., ExpressionStatement { Expr: LambdaExpr inner }] ? inner : null;
 
     private static List<Statement> Visible(BlockExpr b)
         => Verbatim

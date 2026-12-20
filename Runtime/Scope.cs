@@ -1,5 +1,7 @@
 namespace Ravel.Runtime;
 
+public readonly record struct DefineSite(object? Owner, int Index);
+
 public class Scope(Scope? parent = null)
 {
     private Dictionary<string, Variable>? _vars;
@@ -39,11 +41,11 @@ public class Scope(Scope? parent = null)
 
     internal virtual Scope? InstanceScope => null;
 
-    public virtual Variable Define(string name, RuntimeValue initialValue, Statement? site = null)
+    public virtual Variable Define(string name, RuntimeValue initialValue, DefineSite site = default)
     {
 
         if (_vars is { } had && had.TryGetValue(name, out var existing)
-            && !(site != null && ReferenceEquals(existing.Site, site)))
+            && !(site.Owner != null && existing.Site == site))
             throw new RuntimeException(
                 Messages.T("runtime.scope.already_defined", name));
 

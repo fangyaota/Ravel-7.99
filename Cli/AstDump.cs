@@ -93,7 +93,7 @@ internal static class AstDump
             var stem = Path.Combine(outDir, Path.ChangeExtension(rel, null)!);
             WriteFile(stem + ".ast.txt", error is not null ? title + "\n" + error + "\n" : dump!);
 
-            if (text is not null) WriteFile(stem + ".src.rav", text);
+            if (text is not null) WriteFile(stem + ".rava", text);
         }
 
         var tail = failed > 0 ? Messages.T("cli.ast.tail_failed", failed) : "";

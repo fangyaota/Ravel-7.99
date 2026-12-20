@@ -3,7 +3,7 @@ namespace Ravel.Runtime;
 public class Variable(string name, RuntimeValue initialValue)
 {
     public string Name { get; } = name;
-    public Statement? Site { get; internal set; }
+    internal DefineSite Site { get; set; }
     internal ClassVal? DeclaredClass { get; set; }
     public RuntimeValue Value { get; private set; } = initialValue;
     private readonly HashSet<string> _attrs = [];

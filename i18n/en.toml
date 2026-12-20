@@ -1,5 +1,5 @@
 # English language pack.
-# Mirrors i18n/zh.toml key-for-key (680 keys); {N} placeholders are indexed and must match per key.
+# Mirrors i18n/zh.toml key-for-key (679 keys); {N} placeholders are indexed and must match per key.
 # Register: plain engineering prose; argument errors follow "requires X, got Y";
 # parentheses only ever show a correct form; the single retained hint is the ';' one
 # in parse.parser.expected_block.
@@ -446,7 +446,6 @@ out_of_range = "the time {0} is outside the representable range (milliseconds mu
 float_suffix_needs_int = "suffix '{0}' only applies to integers: {1} is fractional"
 int_suffix_out_of_range = "'{0}i' exceeds the int range"
 unknown_operator = "'{0}' is not an operator"
-unknown_unary_operator = "unknown unary operator: {0}"
 
 continuation_default = "<default continuation>"
 waitable = "<wait handle>"
@@ -503,9 +502,9 @@ bare_unit_arg_swallowed = "the `()` here is swallowed into the arguments: `f () 
 type_test_without_bind = "this statement is only a type test; it binds no name"
 
 [cli]
-ast_description = "dump the AST as text for diffing"
-bc_description = "dump bytecode as text"
-compile_description = "compile .rav into a .ravc cache beside it"
+ast_description = "dump the syntax tree or desugared source (.rava) as text for diffing"
+bc_description = "dump bytecode as .ravb text"
+compile_description = "compile .rav into a .ravc cache in __ravelcache__ beside it"
 file_not_found = "file not found: {0}"
 internal_error = "interpreter internal error {0}: {1}{2}"
 read_failed = "cannot read file '{0}': {1}"

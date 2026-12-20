@@ -180,10 +180,10 @@ async function openRepl() {
  *     `-o` 落盘的是 UTF-8;
  *   * `-o` 那一趟还会把印出来的东西**再解析一遍**自验 —— 印错了它会喊,而不是默默给你一份坏的。
  *
- * 出来的文件是临时目录里的 `…src.rav`,跟平时读的 .rav 长得一样(签名还是 `(a: int b: int)`)。
+ * 出来的文件是临时目录里的 `…rava`,跟平时读的 .rav 长得一样(签名还是 `(a: int b: int)`)。
  */
-async function showDesugared() {
-    const file = await currentRavelFile();
+async function showDesugared(uri) {
+    const file = await ravelTarget(uri);
     if (!file) return;
 
     const dll = await findRavelDll();
@@ -205,7 +205,7 @@ async function showDesugared() {
 
     // 落点按"相对当前目录"还原(见 AstDump),所以别猜路径,直接找那一份
     const produced = fs.readdirSync(dir, { recursive: true, withFileTypes: true })
-        .filter((e) => e.isFile() && e.name.endsWith('.src.rav'))
+        .filter((e) => e.isFile() && e.name.endsWith('.rava'))
         .map((e) => path.join(e.parentPath || e.path, e.name))[0];
 
     if (!produced) {
@@ -228,7 +228,7 @@ async function ravelTarget(uri) {
 
 /**
  * 查看字节码：跑 `ravel bc -o <临时目录>`，把每条指令按操作数表展开成文本，
- * 和去糖一样在旁边打开那份 `.bc.txt`。临时目录每次换一个（同去糖，避开 VS Code 的文档缓存）。
+ * 和去糖一样在旁边打开那份 `.ravb`。临时目录每次换一个（同去糖，避开 VS Code 的文档缓存）。
  */
 async function showBytecode(uri) {
     const file = await ravelTarget(uri);
@@ -250,7 +250,7 @@ async function showBytecode(uri) {
     });
 
     const produced = fs.readdirSync(dir, { recursive: true, withFileTypes: true })
-        .filter((e) => e.isFile() && e.name.endsWith('.bc.txt'))
+        .filter((e) => e.isFile() && e.name.endsWith('.ravb'))
         .map((e) => path.join(e.parentPath || e.path, e.name))[0];
 
     if (!produced) {
@@ -265,7 +265,7 @@ async function showBytecode(uri) {
     });
 }
 
-/** 生成同目录下的 `.ravc` 缓存：下次运行直接读字节码，跳过解析和编译 */
+/** 生成 `__ravelcache__` 下的 `.ravc` 缓存：下次运行直接读字节码，跳过解析和编译 */
 async function generateRavc(uri) {
     const file = await ravelTarget(uri);
     if (!file) return;
@@ -291,7 +291,7 @@ async function generateRavc(uri) {
         proc.on('close', (c) => resolve(c));
     });
 
-    const produced = file + 'c';
+    const produced = path.join(path.dirname(file), '__ravelcache__', path.basename(file) + 'c');
     if (code !== 0 || !fs.existsSync(produced)) {
         getChannel().show(true);
         getChannel().appendLine(out.trim());

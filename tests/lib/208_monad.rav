@@ -280,7 +280,7 @@ print (Log)
 # true
 # 12
 # 6
-# <function show (x: int) => { (Some x).Bind ((y: object) => { Some (y + 1); }); }>
+# <function show __p605ee1_26>
 # 1: 报错了
 # 2: 报错了
 # 3: 报错了

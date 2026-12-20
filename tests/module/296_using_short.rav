@@ -49,12 +49,18 @@ s := Structures.Stack ()
 s.Push 7
 print (s.Peek ())              # 7
 
-# 收摊:目录非空删不掉(`Dir.Delete` 不递归),得先删文件、再删子目录、最后删根
+# 收摊:目录非空删不掉(`Dir.Delete` 不递归),得先删文件(含 `__ravelcache__` 里的缓存)、再删子目录、最后删根
+clean := (dir) => {
+    cache := dir.Child "__ravelcache__"
+    (cache.Exists ()) == true { ((cache.Files ()).Keys ()).Foreach (f: string) => { (cache.Child f).Delete (); }; cache.Delete (); } { (); }
+    ((dir.Files ()).Keys ()).Foreach (f: string) => { (dir.Child f).Delete (); }
+}
 ((root.Dirs ()).Keys ()).Foreach (d: string) => {
     sub := root.Child d
-    ((sub.Files ()).Keys ()).Foreach (f: string) => { (sub.Child f).Delete (); }
+    clean sub
     sub.Delete ()
 }
+clean root
 root.Delete ()
 print (root.Exists ())         # false
 

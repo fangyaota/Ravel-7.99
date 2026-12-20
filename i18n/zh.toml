@@ -444,7 +444,6 @@ out_of_range = "时间 {0} 超出可表示范围（毫秒值需在 -621355968000
 float_suffix_needs_int = "后缀 '{0}' 仅适用于整数：{1} 为小数"
 int_suffix_out_of_range = "'{0}i' 超出 int 范围"
 unknown_operator = "'{0}' 并非运算符"
-unknown_unary_operator = "未知的一元运算符：{0}"
 
 continuation_default = "<默认续延>"
 waitable = "<等待句柄>"
@@ -501,9 +500,9 @@ bare_unit_arg_swallowed = "此处 `()` 被并入实参：`f () > 1` 会被解析
 type_test_without_bind = "该语句仅为类型判断，未绑定任何名称"
 
 [cli]
-ast_description = "将 AST 转储为文本，供 diff 使用"
-bc_description = "将字节码转储为文本"
-compile_description = "把 .rav 编译为同目录下的 .ravc 缓存"
+ast_description = "将语法树或去糖源码（.rava）转储为文本，供 diff 使用"
+bc_description = "将字节码转储为 .ravb 文本"
+compile_description = "把 .rav 编译为同目录 __ravelcache__ 下的 .ravc 缓存"
 file_not_found = "未找到文件：{0}"
 internal_error = "解释器内部错误 {0}：{1}{2}"
 read_failed = "无法读取文件 '{0}'：{1}"

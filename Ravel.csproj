@@ -112,8 +112,8 @@
        但少了哪一样,`out/` 那一份就不自洽(解释器读源码跑,例子既指 `lib/` 又指 `docs/`)。
        这些文件都在仓库里,项目级 ItemGroup 就够 —— 通配符不会展开成空。 -->
   <ItemGroup>
-    <LibFile Include="lib/**/*" />
-    <ExampleFile Include="examples/**/*" />
+    <LibFile Include="lib/**/*" Exclude="lib/__ravelcache__/**" />
+    <ExampleFile Include="examples/**/*" Exclude="examples/__ravelcache__/**" />
     <DocFile Include="docs/**/*" />
     <I18nFile Include="i18n/**/*" />
   </ItemGroup>
