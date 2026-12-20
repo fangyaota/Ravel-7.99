@@ -77,6 +77,102 @@ internal static class BcCompiler
         public readonly List<int> Cols = [];
     }
 
+    private static int ConstKind(RuntimeValue v) => v switch
+    {
+        VoidVal => 0,
+        BoolVal => 1,
+        IntVal => 2,
+        RealVal => 3,
+        BigIntVal => 4,
+        StringVal => 5,
+        CharVal => 6,
+        _ => 7,
+    };
+
+    private static int CompareConst(RuntimeValue a, RuntimeValue b)
+    {
+        int ka = ConstKind(a), kb = ConstKind(b);
+        if (ka != kb) return ka.CompareTo(kb);
+        switch (a)
+        {
+            case BoolVal x when b is BoolVal y: return x.Value.CompareTo(y.Value);
+            case IntVal x when b is IntVal y: return x.Value.CompareTo(y.Value);
+            case RealVal x when b is RealVal y:
+                int r = x.Value.CompareTo(y.Value);
+                return r != 0 ? r : BitConverter.DoubleToInt64Bits(x.Value).CompareTo(BitConverter.DoubleToInt64Bits(y.Value));
+            case BigIntVal x when b is BigIntVal y: return x.Value.CompareTo(y.Value);
+            case StringVal x when b is StringVal y: return string.CompareOrdinal(x.Value, y.Value);
+            case CharVal x when b is CharVal y: return x.Value.CompareTo(y.Value);
+            default: return 0;
+        }
+    }
+
+    internal static void SortTables(BcChunk chunk)
+    {
+        if (chunk.Names.Length > 1)
+        {
+            var names = chunk.Names;
+            var order = new int[names.Length];
+            for (var i = 0; i < order.Length; i++) order[i] = i;
+            Array.Sort(order, (a, b) => string.CompareOrdinal(names[a], names[b]));
+            var map = new int[names.Length];
+            var sorted = new string[names.Length];
+            for (var i = 0; i < order.Length; i++)
+            {
+                map[order[i]] = i;
+                sorted[i] = names[order[i]];
+            }
+            var code = chunk.Code;
+            for (var i = 0; i < code.Length; i++)
+            {
+                var ins = code[i];
+                switch (ins.Op)
+                {
+                    case BcOp.Define:
+                    case BcOp.Assign:
+                    case BcOp.Load:
+                    case BcOp.GetMbr:
+                    case BcOp.DefLam:
+                    case BcOp.GetSlV:
+                    case BcOp.GetSlM:
+                    case BcOp.ChkMbr:
+                    case BcOp.SetMbr:
+                    case BcOp.SetSlV:
+                    case BcOp.SetSlM:
+                    case BcOp.Reject:
+                        code[i] = new BcIns(ins.Op, map[ins.A], ins.B);
+                        break;
+                    case BcOp.AsgnOp:
+                    case BcOp.BegMbr:
+                        code[i] = new BcIns(ins.Op, map[ins.A], map[ins.B]);
+                        break;
+                }
+            }
+            chunk.Names = sorted;
+        }
+        if (chunk.Consts.Length > 1)
+        {
+            var consts = chunk.Consts;
+            var order = new int[consts.Length];
+            for (var i = 0; i < order.Length; i++) order[i] = i;
+            Array.Sort(order, (a, b) => CompareConst(consts[a], consts[b]));
+            var map = new int[consts.Length];
+            var sorted = new RuntimeValue[consts.Length];
+            for (var i = 0; i < order.Length; i++)
+            {
+                map[order[i]] = i;
+                sorted[i] = consts[order[i]];
+            }
+            var code = chunk.Code;
+            for (var i = 0; i < code.Length; i++)
+            {
+                if (code[i].Op == BcOp.LdCst)
+                    code[i] = new BcIns(BcOp.LdCst, map[code[i].A], code[i].B);
+            }
+            chunk.Consts = sorted;
+        }
+    }
+
     private sealed class Builder
     {
         private readonly string? _source;
@@ -480,7 +576,7 @@ internal static class BcCompiler
                 code[at] = new BcIns(existing.Op, entry, end);
             }
 
-            return new BcChunk
+            var chunk = new BcChunk
             {
                 Source = _source,
                 RootEnd = rootEnd,
@@ -490,6 +586,8 @@ internal static class BcCompiler
                 Consts = _consts.ToArray(),
                 Names = _names.ToArray(),
             };
+            SortTables(chunk);
+            return chunk;
         }
     }
 }

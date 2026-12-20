@@ -33,14 +33,14 @@ public record FunctionVal : ObjectVal
 
     public FunctionVal Prepend(FunctionVal prefix) => this switch
     {
-        ControlFunction { Kind: ControlKind.Then } c when c.Args.Count > 0
+        ControlFunction { Template: { Name: "Then" } } c when c.Args.Count > 0
             => c with { Args = Replace(c.Args, 0, f => f.Prepend(prefix)) },
         _ => new ComposeVal(this, prefix, true),
     };
 
     public FunctionVal Append(FunctionVal suffix) => this switch
     {
-        ControlFunction { Kind: ControlKind.Then } c when c.Args.Count > 0
+        ControlFunction { Template: { Name: "Then" } } c when c.Args.Count > 0
             => c with { Args = Replace(c.Args, c.Args.Count - 1, f => f.Append(suffix)) },
         _ => new ComposeVal(this, suffix, false),
     };

@@ -73,12 +73,8 @@ public partial class Interpreter
         CurrentScope = _top.Scope;
         try
         {
-            switch (_top)
-            {
-                case ControlFrame cf: StepControl(cf); break;
-                case WhileFrame wf: StepWhileFrame(wf); break;
-                case CodeFrame cf: StepCode(cf); break;
-            }
+            if (_top is CodeFrame cf)
+                StepCode(cf);
         }
         catch (RuntimeException ex)
         {
@@ -154,9 +150,9 @@ public partial class Interpreter
     {
         var live = 0;
         for (var f = (Frame?)_top; f != null; f = f.Parent)
-            if (f is ControlFrame { Kind: ControlKind.Using or ControlKind.AutoImport, State: ListVal { Elements: [_, IntVal d] } })
+            if (f is CodeFrame { ControlData: LoadingState state })
             {
-                live = d.Value + 1;
+                live = state.Depth + 1;
                 break;
             }
 
@@ -224,9 +220,6 @@ public partial class Interpreter
         for (var f = top; f != null; f = f.Parent)
         {
 
-            if (f is ControlFrame { CallSite: AstNode { Line: > 0 } site })
-                return (site.Line, site.Column);
-
             var (line, col) = FrameSpot(f);
             if (line > 0) return (line, col);
         }
@@ -290,13 +283,12 @@ public partial class Interpreter
         {
             parent = chain[i] switch
             {
-                ControlFrame cf => cf with { Parent = parent },
-                WhileFrame wf => wf with { Parent = parent },
                 CodeFrame cf => new CodeFrame(cf.Chunk)
                 {
                     Parent = parent, Scope = cf.Scope, Ip = cf.Ip, End = cf.End, ImportIp = cf.ImportIp,
                     Line = cf.Line, Column = cf.Column, Stack = new List<RuntimeValue>(cf.Stack),
                     MemberState = cf.MemberState, Pending = cf.Pending,
+                    ControlArgs = cf.ControlArgs, ControlData = cf.ControlData,
                 },
                 var other => throw new InvalidOperationException("未知的帧类型：" + other.GetType().Name),
             };

@@ -18,24 +18,6 @@ public abstract record Frame
     }
 }
 
-internal sealed record WhileFrame : Frame
-{
-    public RuntimeValue Cond = null!;
-    public RuntimeValue Action = null!;
-    public RuntimeValue LastVal = VoidVal.Instance;
-    public int Phase = 2;
-}
-
-public record ControlFrame(ControlKind Kind, RList<RuntimeValue> Args, RuntimeValue State) : Frame
-{
-    public T Arg<T>(int i, string owner) where T : RuntimeValue
-    {
-        var v = Args.At(i);
-        return v as T ?? throw new RuntimeException(
-            Messages.T("runtime.what.param_needs", owner, i + 1, BuiltinClasses.TypeName(typeof(T)), v.Type), ErrorKind.Type);
-    }
-}
-
 internal static class ArgNames
 {
     public static string Of(Type t) => t switch

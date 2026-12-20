@@ -1,5 +1,5 @@
 # English language pack.
-# Mirrors i18n/zh.toml key-for-key (690 keys); {N} placeholders are indexed and must match per key.
+# Mirrors i18n/zh.toml key-for-key (691 keys); {N} placeholders are indexed and must match per key.
 # Register: plain engineering prose; argument errors follow "requires X, got Y";
 # parentheses only ever show a correct form; the single retained hint is the ';' one
 # in parse.parser.expected_block.
@@ -325,6 +325,7 @@ circular_import = "circular import detected: {0}"
 file_not_found = "file not found: {0}"
 prelude_not_found = "cannot find lib/prelude.rav. Searched: {0}"
 bad_plugin = "plugin failed to load: {0} ({1})"
+bad_ravc = "invalid bytecode file: {0}"
 
 [runtime.operator]
 colon_needs_type = "the right side of ':' must be a type, got {0}"

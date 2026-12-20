@@ -33,7 +33,7 @@ internal static partial class BuiltinClasses
 
         BuiltinCtor(BaseInterface, new NativeClosure("_", Object, (scope, param) => param switch
         {
-            ObjectVal { IsClass: true } of => new ControlFunction(ControlKind.ImplMake, 3,
+            ObjectVal { IsClass: true } of => new ControlFunction(ControlTemplates.ImplMake, 3,
                     RList<RuntimeValue>.Empty.Add(scope.Lookup(ObjectVal.ThisMember).Value).Add(of))
                 { Declared = [null, null, (Messages.T("runtime.interface.impl_body"), Block)] },
 

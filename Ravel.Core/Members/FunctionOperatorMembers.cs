@@ -8,9 +8,9 @@ internal static class FunctionOperatorMembers
 
     [ClassOp(">>")]
     private static RuntimeValue Then(RuntimeValue a, RuntimeValue b)
-        => new ControlFunction(ControlKind.Then, 1, RList<RuntimeValue>.Empty.Add(a).Add(b));
+        => new ControlFunction(ControlTemplates.Then, 1, RList<RuntimeValue>.Empty.Add(a).Add(b));
 
     [ClassOp("<<")]
     private static RuntimeValue Compose(RuntimeValue a, RuntimeValue b)
-        => new ControlFunction(ControlKind.Then, 1, RList<RuntimeValue>.Empty.Add(b).Add(a));
+        => new ControlFunction(ControlTemplates.Then, 1, RList<RuntimeValue>.Empty.Add(b).Add(a));
 }

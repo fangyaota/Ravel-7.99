@@ -12,9 +12,9 @@ public partial class Interpreter
         }
 
         for (Frame? f = _top; f != null; f = f.Parent)
-            if (f is ControlFrame { Kind: ControlKind.Ravel, State: ModuleVal rm })
+            if (f is CodeFrame { ControlData: RavelControlState state })
             {
-                rm.ReferencePaths.Add(path);
+                state.Module.ReferencePaths.Add(path);
                 return;
             }
 
@@ -44,11 +44,17 @@ public partial class Interpreter
         refs.AddRange(ModuleSearchPath.Defaults);
 
         var hits = new List<(string Written, string Full)>();
-        foreach (var candidate in new[] { path, path + ".rav", path + ".dll" })
+        foreach (var candidate in new[] { path, path + ".rav", path + ".rava", path + ".ravc", path + ".dll" })
             foreach (var d in refs)
             {
                 var p = Path.Combine(d, candidate);
-                if (!File.Exists(p)) continue;
+                if (!File.Exists(p))
+                {
+                    if (!path.EndsWith(".ravc", StringComparison.OrdinalIgnoreCase)) continue;
+                    var dir = Path.GetDirectoryName(candidate) ?? "";
+                    p = Path.Combine(d, dir, "__ravelcache__", Path.GetFileName(candidate));
+                    if (!File.Exists(p)) continue;
+                }
                 hits.Add((candidate, Path.GetFullPath(p)));
                 break;
             }

@@ -105,6 +105,7 @@ internal static class Ravc
     {
         var chunk = ReadChunk(r);
         chunk.Source = sourcePath;
+        BcCompiler.SortTables(chunk);
         return new RavcFile(chunk);
     }
 

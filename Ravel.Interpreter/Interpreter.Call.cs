@@ -29,7 +29,7 @@ public partial class Interpreter
                 }
 
                 if (cf.IsFinalAfter(1))
-                    PushControl(sink, cf.Kind, cf.Args.Add(arg));
+                    PushTemplate(sink, cf.Template, cf.Args.Add(arg));
                 else
                     _top = sink.WithResult(cf.Accumulate(arg));
                 break;
@@ -72,12 +72,12 @@ public partial class Interpreter
                 CallClassInto(sink, cv, arg);
                 break;
             case ComposeVal comp:
-                PushControl(sink, ControlKind.Compose,
+                PushTemplate(sink, ControlTemplates.Compose,
                     RList<RuntimeValue>.Empty.Add(comp.Original).Add(comp.Block).Add(arg).Add(new BoolVal(comp.IsPrepend)));
                 break;
             case BoundTraitOp bto:
 
-                PushControl(sink, ControlKind.TraitOp,
+                PushTemplate(sink, ControlTemplates.TraitOp,
                     RList<RuntimeValue>.Empty.Add(bto.Self).Add(arg).Add(new StringVal(bto.OpName)));
                 break;
 
@@ -87,7 +87,7 @@ public partial class Interpreter
                     : BuiltinClasses.Implementors(this, q.Self));
                 break;
             case PartialCtor pc:
-                PushControl(sink, ControlKind.CtorApply, RList<RuntimeValue>.Empty.Add(pc.Partial).Add(arg).Add(pc.Target));
+                PushTemplate(sink, ControlTemplates.CtorApply, RList<RuntimeValue>.Empty.Add(pc.Partial).Add(arg).Add(pc.Target));
                 break;
             case ContinuationVal k:
 
@@ -129,29 +129,28 @@ public partial class Interpreter
     {
         if (ReferenceEquals(t, BuiltinClasses.Ravel))
         {
-            _top = sink.WithResult(new ControlFunction(ControlKind.Ravel, 2, RList<RuntimeValue>.Empty.Add(arg)));
+            _top = sink.WithResult(new ControlFunction(ControlTemplates.Ravel, 2, RList<RuntimeValue>.Empty.Add(arg)));
             return;
         }
 
         if (t.ClassBody == null)
             throw new RuntimeException(Messages.T("runtime.call.not_a_constructor", t.DisplayName), ErrorKind.Type);
-        PushControl(sink, ControlKind.ClassInit, RList<RuntimeValue>.Empty.Add(t).Add(arg));
+        PushTemplate(sink, ControlTemplates.ClassInit, RList<RuntimeValue>.Empty.Add(t).Add(arg));
     }
 
-    private void PushControl(Frame sink, ControlKind kind, RList<RuntimeValue> args,
-                             RuntimeValue? state = null)
+    private void PushTemplate(Frame sink, ControlTemplate template, RList<RuntimeValue> args)
     {
-        _top = new ControlFrame(kind, args, state ?? VoidVal.Instance)
+        _top = new CodeFrame(template.Chunk)
         {
             Parent = sink,
             Scope = sink.Scope,
-            CallSite = null,
+            ControlArgs = args,
         };
     }
 
     private void PushCallReturn(Frame parent, FunctionVal fn, RuntimeValue arg, RuntimeValue result)
     {
         var args = RList<RuntimeValue>.Empty.Add(fn).Add(arg).Add(result);
-        _top = new ControlFrame(ControlKind.CallReturn, args, VoidVal.Instance) { Parent = parent, Scope = parent.Scope };
+        PushTemplate(parent, ControlTemplates.CallReturn, args);
     }
 }

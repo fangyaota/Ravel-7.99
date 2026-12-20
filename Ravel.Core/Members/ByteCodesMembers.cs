@@ -8,5 +8,5 @@ internal static class ByteCodesMembers
 
     [ClassProperty("Evaluate")]
     private static RuntimeValue Evaluate(RuntimeValue self)
-        => new ControlFunction(ControlKind.ByteCodesEval, 1, RList<RuntimeValue>.Empty.Add(self));
+        => new ControlFunction(ControlTemplates.ByteCodesEval, 1, RList<RuntimeValue>.Empty.Add(self));
 }

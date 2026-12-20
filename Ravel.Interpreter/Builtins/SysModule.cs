@@ -15,8 +15,8 @@ internal static class SysModule
 
     private static void DefType(Scope scope, string name, ObjectVal type) => Def(scope, name, BuiltinClasses.Type, type);
 
-    private static void DefControl(Scope scope, string name, ControlKind kind, int arity)
-        => Def(scope, name, BuiltinClasses.Function, new ControlFunction(kind, arity, RList<RuntimeValue>.Empty));
+    private static void DefControl(Scope scope, string name, ControlTemplate template, int arity)
+        => Def(scope, name, BuiltinClasses.Function, new ControlFunction(template, arity, RList<RuntimeValue>.Empty));
 
     private static void Properties(Interpreter self, Scope scope)
     {
@@ -96,11 +96,11 @@ internal static class SysModule
     private static void Controls(Scope scope)
     {
 
-        DefControl(scope, "With", ControlKind.With, 2);
-        DefControl(scope, "CallCC", ControlKind.CallCC, 1);
-        DefControl(scope, "Using", ControlKind.Using, 1);
-        DefControl(scope, "Eval", ControlKind.Eval, 1);
-        DefControl(scope, "Export", ControlKind.Export, 1);
+        DefControl(scope, "With", ControlTemplates.With, 2);
+        DefControl(scope, "CallCC", ControlTemplates.CallCC, 1);
+        DefControl(scope, "Using", ControlTemplates.Using, 1);
+        DefControl(scope, "Eval", ControlTemplates.Eval, 1);
+        DefControl(scope, "Export", ControlTemplates.Export, 1);
 
     }
 }

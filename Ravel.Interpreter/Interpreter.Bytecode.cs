@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Runtime.CompilerServices;
 
@@ -161,10 +161,11 @@ public partial class Interpreter
                             .Add(BindSelf(fn, left))
                             .Add(right)
                             .Add(new StringVal(target));
-                        _top = new ControlFrame(ControlKind.CallAssign, args, VoidVal.Instance)
+                        _top = new CodeFrame(ControlTemplates.CallAssign.Chunk)
                         {
                             Parent = cf,
                             Scope = cf.Scope,
+                            ControlArgs = args,
                         };
                         return;
                     }
@@ -174,6 +175,61 @@ public partial class Interpreter
                     cf.Stack.Add(r);
                     break;
                 }
+
+                case BcOp.Jmp:
+                    cf.Ip = ins.A;
+                    break;
+
+                case BcOp.Arg:
+                    cf.Stack.Add(cf.ControlArgs!.At(ins.A));
+                    break;
+
+                case BcOp.JmpF:
+                {
+                    var v = Pop(cf);
+                    if (v is not BoolVal b)
+                        throw new RuntimeException(Messages.T("runtime.call.while_needs_bool", v.Type), ErrorKind.Type);
+                    if (!b.Value) cf.Ip = ins.A;
+                    break;
+                }
+
+                case BcOp.Swap:
+                {
+                    var top = cf.Stack[^1];
+                    cf.Stack[^1] = cf.Stack[^2];
+                    cf.Stack[^2] = top;
+                    break;
+                }
+
+                case BcOp.SetArg:
+                {
+                    var v = Pop(cf);
+                    cf.Scope.Assign(((StringVal)cf.ControlArgs!.At(ins.A)).Value, v);
+                    cf.Stack.Add(v);
+                    break;
+                }
+
+                case BcOp.HalfCt:
+                {
+                    var ret = Pop(cf);
+                    var target = (ObjectVal)cf.ControlArgs!.At(ins.A);
+                    cf.Stack.Add(HalfCtor(target, ret));
+                    break;
+                }
+
+                case BcOp.With: OpWith(cf, ip); break;
+                case BcOp.Ravel: OpRavel(cf, ip); break;
+                case BcOp.Using: OpUsing(cf, ip); break;
+                case BcOp.Import: OpImport(cf, ip); break;
+                case BcOp.Eval: OpEval(cf, ip); break;
+                case BcOp.New: OpNew(cf, ip); break;
+                case BcOp.Impl: OpImpl(cf, ip); break;
+                case BcOp.Seq: OpSeq(cf, ip); break;
+                case BcOp.Comps: OpCompose(cf, ip); break;
+                case BcOp.Trait: OpTrait(cf, ip); break;
+                case BcOp.CallCC: OpCallCC(cf, ip); break;
+                case BcOp.Export: OpExport(cf, ip); break;
+                case BcOp.RunBc: OpRunBc(cf, ip); break;
 
                 case BcOp.Pop:
                     cf.Stack.RemoveAt(cf.Stack.Count - 1);
@@ -504,14 +560,11 @@ public partial class Interpreter
         _codeImportResume.Add(cf, new StrongBox<int>(ip));
 
         var moduleList = new ListVal(lib.Modules.Select(m => (RuntimeValue)new StringVal(m)).ToList());
-        _top = new ControlFrame(
-            ControlKind.AutoImport,
-            RList<RuntimeValue>.Empty.Add(new StringVal(lib.Path)).Add(moduleList).Add(new BoolVal(exported)),
-            VoidVal.Instance)
+        _top = new CodeFrame(ControlTemplates.AutoImport.Chunk)
         {
             Parent = cf,
             Scope = cf.Scope,
-            CallSite = null,
+            ControlArgs = RList<RuntimeValue>.Empty.Add(new StringVal(lib.Path)).Add(moduleList).Add(new BoolVal(exported)),
         };
         return true;
     }

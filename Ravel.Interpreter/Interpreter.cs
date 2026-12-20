@@ -84,12 +84,28 @@ public partial class Interpreter : IInterpreter
 
     private static BcChunk ParseLibBlock(string path, bool commandLineFlow)
     {
+        var ext = Path.GetExtension(path);
+        if (ext.Equals(".ravc", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_libBlocks.TryGetValue((path, commandLineFlow), out var loaded)) return loaded;
+            var file = Ravc.TryReadRaw(path)
+                ?? throw new RuntimeException(Messages.T("runtime.module.bad_ravc", path), ErrorKind.Io);
+            file.Chunk.Source = path;
+            return _libBlocks[(path, commandLineFlow)] = file.Chunk;
+        }
+
         var text = File.ReadAllText(path);
         var flow = commandLineFlow || Parser.DeclaresMoreControlFlow(text);
         if (_libBlocks.TryGetValue((path, flow), out var hit)) return hit;
 
         BcChunk chunk;
-        if (Ravc.TryLoad(path, text, flow) is { } cached)
+        if (ext.Equals(".rava", StringComparison.OrdinalIgnoreCase))
+        {
+            var program = Parser.ParseSourceUnlowered(text, path, flow);
+            var block = new BlockExpr(program.Statements) { Line = 1, Column = 1, Source = path };
+            chunk = BcCompiler.Compile(block);
+        }
+        else if (Ravc.TryLoad(path, text, flow) is { } cached)
         {
             chunk = cached.Chunk;
         }

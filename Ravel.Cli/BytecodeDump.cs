@@ -201,6 +201,12 @@ internal static class BytecodeDump
             case BcOp.Define:
             case BcOp.DefLam:
                 return ins.A.ToString(CultureInfo.InvariantCulture) + " " + ins.B.ToString(CultureInfo.InvariantCulture);
+            case BcOp.Jmp:
+            case BcOp.Arg:
+            case BcOp.JmpF:
+            case BcOp.SetArg:
+            case BcOp.HalfCt:
+                return ins.A.ToString(CultureInfo.InvariantCulture);
             default:
                 return "";
         }
@@ -264,6 +270,44 @@ internal static class BytecodeDump
                 return "设置自动导入";
             case BcOp.WarnFn:
                 return "检查是否忘了调用";
+            case BcOp.Jmp:
+                return "无条件跳转到 " + ins.A.ToString(CultureInfo.InvariantCulture);
+            case BcOp.Arg:
+                return "读取控制参数 " + ins.A.ToString(CultureInfo.InvariantCulture);
+            case BcOp.JmpF:
+                return "条件跳转到 " + ins.A.ToString(CultureInfo.InvariantCulture);
+            case BcOp.Swap:
+                return "交换栈顶两项";
+            case BcOp.SetArg:
+                return "设置控制参数 " + ins.A.ToString(CultureInfo.InvariantCulture);
+            case BcOp.HalfCt:
+                return "构造半成品 " + ins.A.ToString(CultureInfo.InvariantCulture);
+            case BcOp.With:
+                return "with 调用";
+            case BcOp.Ravel:
+                return "Ravel 调用";
+            case BcOp.Using:
+                return "using 调用";
+            case BcOp.Import:
+                return "自动导入";
+            case BcOp.Eval:
+                return "eval 调用";
+            case BcOp.New:
+                return "构造实例";
+            case BcOp.Impl:
+                return "impl 调用";
+            case BcOp.Seq:
+                return "序列调用";
+            case BcOp.Comps:
+                return "组合函数调用";
+            case BcOp.Trait:
+                return "trait 调用";
+            case BcOp.CallCC:
+                return "callcc 调用";
+            case BcOp.Export:
+                return "export 调用";
+            case BcOp.RunBc:
+                return "执行字节码";
             default:
                 return ins.ToString() ?? "";
         }
