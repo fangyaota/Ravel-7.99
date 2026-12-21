@@ -1,4 +1,4 @@
-# 9、模块
+﻿# 9、模块
 
 `Ravel "名字" { … }` 造一个带命名空间的模块，`using` 从文件加载模块，`#[…]` 属性调整解释器行为。
 
@@ -75,14 +75,15 @@ abc
 3
 ```
 
-四个开关：
+五个开关：
 
 | 属性 | 作用 |
 | --- | --- |
-| `#[MoreControlFlow = …]` | `return` / `break` / `continue` / 标签，默认开，写在开头管整段 |
-| `#[IgnoreTypes = …]` | 跳过类型检查 |
-| `#[Warn = …]` | 编译警告（「函数没被调用」一类） |
-| `#[NoLower = …]` | 关掉语法糖变换，糖原样进运行期 |
+| `#[MoreControlFlow = …]` | `return` / `break` / `continue` / 标签，默认开，块内生效，出块恢复 |
+| `#[IgnoreTypes = …]` | 跳过类型检查，块内生效，出块恢复 |
+| `#[AggressiveInline = …]` | 尝试把内建控制调用（`while`、`with`、`using`、`Ravel`、`eval`、`export`、序列方法、`Evaluate`）直接编译进当前块，默认关，块内生效，出块恢复；`callcc` 不内联 |
+| `#[Warn = …]` | 编译警告（「函数没被调用」一类），整份文件 |
+| `#[NoLower = …]` | 关掉语法糖变换，糖原样进运行期，整份文件 |
 
 `#[Include = "路径"]` 把那个文件的内容原样插到这一行：先按当前文件所在目录找，再按工作目录、`lib/` 找。
 
@@ -103,6 +104,41 @@ ff
 
 - `#[IgnoreTypes = true]` 只关类型检查，值本身的类型保持原样。
 - 不认识的属性名会被忽略：`#[任意名字] 1 + 2` 里的 `1 + 2` 是正常代码。
+- `#[MoreControlFlow = …]`、`#[IgnoreTypes = …]`、`#[AggressiveInline = …]` 在块里写只影响该块里后面的代码，出块恢复外层设置。
+
+**编译器扩展**
+
+上面这些属性都是按名字注册的编译器特性，内置的 `Include`、`Library`、`Expand`、`NoLower`、`Warn`、`MoreControlFlow`、`IgnoreTypes`、`AutoImport`、`AggressiveInline` 各自是 `CompilerFeature` 的一个子类。外部 DLL 也可以实现 `CompilerFeature`（公开的无参构造），放到 `compiler-extensions/` 目录（当前工作目录或 `ravel.dll` 所在目录）就会在编译开始时自动加载；环境变量 `RAVEL_COMPILER_EXTENSIONS` 可以指定一个或多个额外目录（用平台路径分隔符隔开）。
+
+`CompilerFeature` 提供的扩展点：
+
+| 成员 | 作用 |
+| --- | --- |
+| `Name`、`ValueKind` | 属性名；属性值要求 `Any`、`Bool` 或 `String`（类型不符按 `directive_needs_bool` / `directive_needs_string` 报错） |
+| `OnParse (ctx, value)` | 解析到 `#[名字 = 值]` 时调用；`ctx.GetFlag/SetFlag` 读写块级解析标志 |
+| `WrapsStatement` / `WrapStatement` | 写成语句（如 `#[Expand = 宏]`）时把属性值和后续语句包成新语句 |
+| `WrapsExpression` / `WrapExpression` | 写在表达式前时把它包成新表达式 |
+| `ExpandsSource` / `ExpandSource (ctx, value)` | 在解析前替换源码文本（如 `#[Include]`）；`ctx` 提供 `FilePath`、`Spot`、`ResolveInclude`、`IsLoading`、`ExpandFile` |
+| `OnCompileDirective (ctx, directive)` | 编译到独立一行的指令语句时生成字节码，返回 `true` 表示已处理，默认只压一个 `()` |
+| `TryCompileCall (ctx, call)` | 编译函数调用时改写调用；返回 `true` 表示已生成字节码 |
+
+`CompilerCodegenContext` 暴露 `CompileExpr`、`CompileBlockBody`、`CompileInlineBlock`、`Emit`、`EmitConst`、`EmitVoid`、`EmitJump`、`JumpTo`、`CodeOffset`、`GetFlag`、`SetFlag`；解析标志和编译标志都在进入块时复制、出块恢复。
+
+```csharp
+public sealed class BannerFeature : CompilerFeature
+{
+    public override string Name => "Banner";
+    public override CompilerValueKind ValueKind => CompilerValueKind.String;
+
+    public override bool OnCompileDirective(CompilerCodegenContext ctx, DirectiveStatement d)
+    {
+        if (d.Value is not StringLiteral s) return false;
+        var print = new CallExpr(new IdentifierExpr("print"), new StringLiteral(s.Value));
+        ctx.CompileExpr(print);
+        return true;
+    }
+}
+```
 
 ## 9.4 `System` 平铺作用域与别名
 

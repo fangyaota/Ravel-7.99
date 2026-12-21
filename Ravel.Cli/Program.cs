@@ -18,6 +18,8 @@ public static class Program
     public static int Main(string[] args)
     {
         Messages.FromEnvironment();
+        foreach (var error in CompilerExtensions.Registry.LoadErrors)
+            Console.Error.WriteLine(Messages.T("compiler.extension.load_failed", error));
         args = TakeLang(args);
 
         if (CheckHead(args) != 0) return 1;

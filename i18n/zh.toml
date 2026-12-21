@@ -844,3 +844,5 @@ list_empty_expected = "要求空序列，当前序列仍有元素"
 nth_missing = "要求第 {0} 项，序列已结束"
 list_extra = "要求 {0} 项，当前序列仍有元素"
 
+[compiler.extension]
+load_failed = "编译器扩展加载失败：{0}"

@@ -123,7 +123,7 @@ print sum
 
 **说明**
 
-- 这三个名字默认可用，由 `#[MoreControlFlow = …]` 开关管理（默认开）。写成 `#[MoreControlFlow = false]` 后它们退回普通名字，`return` 会报「未定义的变量 'return'」。
+- 这三个名字默认可用，由 `#[MoreControlFlow = …]` 开关管理（默认开，块内生效，出块恢复）。写成 `#[MoreControlFlow = false]` 后它们退回普通名字，`return` 会报「未定义的变量 'return'」。
 
 ## 4.6 三元：`a if c else b`
 

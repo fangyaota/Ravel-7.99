@@ -157,9 +157,9 @@ public static class Attributes
     }
 
     public static string Expand(string source, string? file)
-        => Expand(source, file, [], 0);
+        => ExpandText(source, file, [], 0);
 
-    private static string Expand(string source, string? file, List<string> loading, int depth)
+    internal static string ExpandText(string source, string? file, List<string> loading, int depth)
     {
         var spans = Scan(source);
         if (spans.Count == 0) return source;
@@ -168,21 +168,16 @@ public static class Attributes
         var at = 0;
         foreach (var span in spans)
         {
-            if (!TrySplit(span.Inner, out var name, out var value) || name != "Include") continue;
-
+            if (!TrySplit(span.Inner, out var name, out var value)) continue;
+            var feature = CompilerExtensions.Find(name);
+            if (feature is not { ExpandsSource: true }) continue;
             var spot = Spot(source, span.Start, file);
-            var path = Resolve(value, file, spot);
-            if (loading.Contains(path))
-                throw new SyntaxException(Messages.T("parse.include.cycle", value), spot);
-            if (depth >= Limits.MaxIncludeDepth)
-                throw new SyntaxException(Messages.T("parse.include.too_deep", value), spot);
+            var replacement = feature.ExpandSource(new CompilerSourceContext(file, loading, depth, spot), value);
+            if (replacement is null) continue;
 
-            var body = File.ReadAllText(path);
             text.Append(source, at, span.Start - at);
             text.Append('\n');
-            loading.Add(path);
-            text.Append(Expand(body, path, loading, depth + 1));
-            loading.RemoveAt(loading.Count - 1);
+            text.Append(replacement);
             text.Append('\n');
             at = span.Start + span.Length;
         }
@@ -191,7 +186,7 @@ public static class Attributes
         return text.ToString();
     }
 
-    private static SourceSpot Spot(string source, int at, string? file)
+    internal static SourceSpot Spot(string source, int at, string? file)
     {
         var line = 1;
         var col = 1;
@@ -204,7 +199,7 @@ public static class Attributes
         return new SourceSpot(file, line, col);
     }
 
-    private static string Resolve(string value, string? file, SourceSpot spot)
+    internal static string ResolveIncludePath(string value, string? file, SourceSpot spot)
     {
         var candidates = new List<string>();
         if (Path.IsPathRooted(value))

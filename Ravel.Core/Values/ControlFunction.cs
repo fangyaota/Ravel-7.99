@@ -36,8 +36,8 @@ public static class ControlTemplates
         RootEnd = 11,
         Code =
         [
-            new(BcOp.LdCst, 0), new(BcOp.Arg, 0), new(BcOp.LdCst, 0), new(BcOp.Call), new(BcOp.JmpF, 11),
-            new(BcOp.Arg, 1), new(BcOp.LdCst, 0), new(BcOp.Call), new(BcOp.Swap), new(BcOp.Pop), new(BcOp.Jmp, 1),
+            new(BcOp.LdCst, 0), new(BcOp.Arg, 0), new(BcOp.LdCst, 0), new(BcOp.Call), new(BcOp.JmpF, 6),
+            new(BcOp.Arg, 1), new(BcOp.LdCst, 0), new(BcOp.Call), new(BcOp.Swap), new(BcOp.Pop), new(BcOp.Jmp, -10),
         ],
         Lines = new int[11],
         Cols = new int[11],

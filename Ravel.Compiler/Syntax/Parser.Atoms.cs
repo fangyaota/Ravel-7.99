@@ -120,6 +120,8 @@ public partial class Parser
         SkipNewlines();
 
         var stmts = new List<Statement>();
+        var outerFlags = _flags;
+        _flags = new Dictionary<string, bool>(_flags);
         _doDepth++;
         try
         {
@@ -132,6 +134,7 @@ public partial class Parser
         finally
         {
             _doDepth--;
+            _flags = outerFlags;
         }
 
         Consume(TokenType.RightBrace, Messages.T("parse.parser.do_end_needs_brace"));
@@ -215,7 +218,7 @@ public partial class Parser
         var whole = new WholePattern(unit) { Line = line, Column = col };
         var param = new Parameter(FreshParam(),
             new IdentifierExpr("object") { Line = line, Column = col }, whole)
-        { IgnoreType = _ignoreTypes };
+        { IgnoreType = GetFlag("IgnoreTypes") };
         return new LambdaExpr(param, body) { Line = line, Column = col };
     }
 
@@ -226,7 +229,7 @@ public partial class Parser
 
         Consume(TokenType.RightParen, Messages.T("parse.parser.lambda_param_needs", ")"));
 
-        if (_ignoreTypes) @params = @params.Select(q => q with { IgnoreType = true }).ToList();
+        if (GetFlag("IgnoreTypes")) @params = @params.Select(q => q with { IgnoreType = true }).ToList();
         Consume(TokenType.Arrow, Messages.T("parse.parser.lambda_param_needs", "=>"));
         var arrow = Previous();
         var body = ParseUserLambdaBody(Messages.T("parse.parser.lambda_body"), arrow);
@@ -587,6 +590,8 @@ public partial class Parser
         var list = new List<Statement>();
 
         var outerDo = _doDepth;
+        var outerFlags = _flags;
+        _flags = new Dictionary<string, bool>(_flags);
         _doDepth = 0;
         try
         {
@@ -599,6 +604,7 @@ public partial class Parser
         finally
         {
             _doDepth = outerDo;
+            _flags = outerFlags;
         }
 
         Consume(TokenType.RightBrace, Messages.T("parse.parser.block_needs_close_brace"));

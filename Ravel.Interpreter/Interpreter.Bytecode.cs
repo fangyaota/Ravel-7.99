@@ -177,7 +177,7 @@ public partial class Interpreter
                 }
 
                 case BcOp.Jmp:
-                    cf.Ip = ins.A;
+                    cf.Ip += ins.A;
                     break;
 
                 case BcOp.Arg:
@@ -189,7 +189,7 @@ public partial class Interpreter
                     var v = Pop(cf);
                     if (v is not BoolVal b)
                         throw new RuntimeException(Messages.T("runtime.call.while_needs_bool", v.Type), ErrorKind.Type);
-                    if (!b.Value) cf.Ip = ins.A;
+                    if (!b.Value) cf.Ip += ins.A;
                     break;
                 }
 

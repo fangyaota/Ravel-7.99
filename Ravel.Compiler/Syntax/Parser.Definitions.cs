@@ -53,7 +53,7 @@ public partial class Parser
 
         return new VarDefinition(name, typeAnnotation, value, attrs, autoName)
         {
-            IgnoreType = _ignoreTypes,
+            IgnoreType = GetFlag("IgnoreTypes"),
             Line = line,
             Column = col,
         };

@@ -90,7 +90,7 @@ public partial class Parser
         var e = ParseClimb(policy, 0);
         if (!policy.Args) return e;
 
-        if (_moreControlFlow && e is IdentifierExpr { Name: "while" } or MemberAccess { Member: "While" })
+        if (GetFlag("MoreControlFlow") && e is IdentifierExpr { Name: "while" } or MemberAccess { Member: "While" })
             return ParsePostfixRest(e, policy.WithBlocks);
 
         while (Check(TokenType.LeftBrace))
@@ -232,10 +232,11 @@ public partial class Parser
             var at = Peek();
             var (aName, aValue) = ParseAttribute();
             ApplyAttributeFlags(aName, aValue, at);
-            if (aName != "Expand" || aValue is null)
+            var feature = CompilerExtensions.Find(aName);
+            if (feature is not { WrapsExpression: true } || aValue is null)
                 throw FailAt("parse.parser.expected_expression", at, Describe(at));
             var body = ParseExpression(policy);
-            return new ExpandExpr(aValue, body) { Line = at.Line, Column = at.Column };
+            return feature.WrapExpression(aValue, body);
         }
 
         if (policy.Args && Check(TokenType.Minus) && BarePatternLambdaAhead(1))

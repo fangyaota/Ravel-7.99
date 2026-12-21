@@ -145,8 +145,8 @@ public partial class Parser
         if (Match(TokenType.DictArrow))
             p = new ListPattern([p, ParseArrowChain()]) { Line = p.Line, Column = p.Column };
         if (Match(TokenType.Colon))
-            p = p with { Type = ParseTypeAnnotation(), IgnoreType = _ignoreTypes };
-        else if (_ignoreTypes)
+            p = p with { Type = ParseTypeAnnotation(), IgnoreType = GetFlag("IgnoreTypes") };
+        else if (GetFlag("IgnoreTypes"))
             p = p with { IgnoreType = true };
 
         if (Match(TokenType.PipeInto))

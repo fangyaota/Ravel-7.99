@@ -271,11 +271,11 @@ internal static class BytecodeDump
             case BcOp.WarnFn:
                 return "检查是否忘了调用";
             case BcOp.Jmp:
-                return "无条件跳转到 " + ins.A.ToString(CultureInfo.InvariantCulture);
+                return "无条件跳转到 " + (ip + 1 + ins.A).ToString(CultureInfo.InvariantCulture);
             case BcOp.Arg:
                 return "读取控制参数 " + ins.A.ToString(CultureInfo.InvariantCulture);
             case BcOp.JmpF:
-                return "条件跳转到 " + ins.A.ToString(CultureInfo.InvariantCulture);
+                return "条件跳转到 " + (ip + 1 + ins.A).ToString(CultureInfo.InvariantCulture);
             case BcOp.Swap:
                 return "交换栈顶两项";
             case BcOp.SetArg:

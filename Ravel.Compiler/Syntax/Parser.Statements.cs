@@ -152,12 +152,13 @@ public partial class Parser
         ApplyAttributeFlags(name, value, at);
         SkipNewlines();
 
-        if (name == "Expand")
+        var feature = CompilerExtensions.Find(name);
+        if (feature is { WrapsStatement: true })
         {
             if (value is null || IsAtEnd() || Check(TokenType.RightBrace))
                 throw FailAt("parse.parser.expand_needs_body", at);
             var body = ParseStatement();
-            return new ExpandStatement(value, body) { Line = at.Line, Column = at.Column };
+            return feature.WrapStatement(value, body);
         }
 
         return new DirectiveStatement(name, value) { Line = at.Line, Column = at.Column };
@@ -219,7 +220,7 @@ public partial class Parser
 
     private Statement? TryParseControlFlowStatement()
     {
-        if (!_moreControlFlow) return null;
+        if (!GetFlag("MoreControlFlow")) return null;
         if (TryParseReturnStatement() is { } ret) return ret;
         if (TryParseBreakContinueStatement() is { } loop) return loop;
         if (Check(TokenType.At)) return ParseLabeledStatement();

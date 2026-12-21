@@ -1,5 +1,5 @@
 # English language pack.
-# Mirrors i18n/zh.toml key-for-key (691 keys); {N} placeholders are indexed and must match per key.
+# Mirrors i18n/zh.toml key-for-key (692 keys); {N} placeholders are indexed and must match per key.
 # Register: plain engineering prose; argument errors follow "requires X, got Y";
 # parentheses only ever show a correct form; the single retained hint is the ';' one
 # in parse.parser.expected_block.
@@ -846,3 +846,5 @@ list_empty_expected = "an empty sequence is required, but it still has elements"
 nth_missing = "item {0} is required, but the sequence has ended"
 list_extra = "exactly {0} item(s) are required, but the sequence still has elements"
 
+[compiler.extension]
+load_failed = "failed to load compiler extension: {0}"

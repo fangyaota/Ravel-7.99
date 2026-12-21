@@ -173,7 +173,7 @@ internal static class BcCompiler
         }
     }
 
-    private sealed class Builder
+    internal sealed class Builder
     {
         private readonly string? _source;
         private readonly List<(Segment Segment, Segment Owner, int CodeIndex)> _pending = [];
@@ -182,6 +182,12 @@ internal static class BcCompiler
         private readonly Dictionary<RuntimeValue, int> _constIndex = new(ConstComparer.Instance);
         private readonly List<string> _names = [];
         private readonly Dictionary<string, int> _nameIndex = new(StringComparer.Ordinal);
+        private readonly List<(Segment Segment, int CodeIndex, int Target)> _jumps = [];
+        private Dictionary<string, bool> _flags = new(StringComparer.Ordinal);
+
+        public bool GetFlag(string name) => _flags.TryGetValue(name, out var value) && value;
+
+        public void SetFlag(string name, bool value) => _flags[name] = value;
 
         public Builder(string? source)
         {
@@ -191,6 +197,8 @@ internal static class BcCompiler
         private void CompileNestedNode(AstNode node, Segment owner, int codeIndex)
         {
             var saved = _cur;
+            var savedFlags = _flags;
+            _flags = new Dictionary<string, bool>(_flags);
             var seg = new Segment();
             _cur = seg;
             switch (node)
@@ -206,6 +214,7 @@ internal static class BcCompiler
                     break;
             }
             _cur = saved;
+            _flags = savedFlags;
             _pending.Add((seg, owner, codeIndex));
         }
 
@@ -231,14 +240,23 @@ internal static class BcCompiler
 
         public void CompileBody(BlockExpr block)
         {
-            var statements = block.Statements;
-            for (int i = 0; i < statements.Count; i++)
+            var savedFlags = _flags;
+            _flags = new Dictionary<string, bool>(_flags);
+            try
             {
-                var stmt = statements[i];
-                bool hasNext = i < statements.Count - 1;
-                CompileStatement(stmt, hasNext);
-                if (hasNext)
-                    Emit(BcOp.Pop, stmt.Line, stmt.Column);
+                var statements = block.Statements;
+                for (int i = 0; i < statements.Count; i++)
+                {
+                    var stmt = statements[i];
+                    bool hasNext = i < statements.Count - 1;
+                    CompileStatement(stmt, hasNext);
+                    if (hasNext)
+                        Emit(BcOp.Pop, stmt.Line, stmt.Column);
+                }
+            }
+            finally
+            {
+                _flags = savedFlags;
             }
         }
 
@@ -268,16 +286,12 @@ internal static class BcCompiler
                     break;
 
                 case DirectiveStatement d:
-                    if (d.Name == "AutoImport" && d.Value != null)
-                    {
-                        CompileExpr(d.Value);
-                        Emit(BcOp.SetAut, d.Line, d.Column);
-                    }
-                    else
-                    {
+                {
+                    var feature = CompilerExtensions.Find(d.Name);
+                    if (feature is null || !feature.OnCompileDirective(new CompilerCodegenContext(this), d))
                         EmitConst(VoidVal.Instance, d.Line, d.Column);
-                    }
                     break;
+                }
 
                 case SlotAssign sa:
                     CompileSlotAssign(sa);
@@ -332,6 +346,8 @@ internal static class BcCompiler
                     break;
 
                 case CallExpr c:
+                    if (CompilerExtensions.TryCompileCall(this, c))
+                        break;
                     CompileExpr(c.Function);
                     CompileExpr(c.Argument);
                     Emit(BcOp.Call, c.Line, c.Column);
@@ -503,6 +519,29 @@ internal static class BcCompiler
             EmitFail(sa, Messages.T("runtime.eval.unhandled_node_kind", "SlotAssign"));
         }
 
+        public void CompileInlineBlock(BlockExpr block)
+        {
+            if (block.Statements.Count == 0)
+            {
+                EmitConst(VoidVal.Instance, block.Line, block.Column);
+                return;
+            }
+
+            CompileBody(block);
+        }
+
+        public int EmitJump(BcOp op, int line, int column)
+        {
+            int index = _cur.Code.Count;
+            Emit(op, line, column);
+            return index;
+        }
+
+        public void JumpTo(int jumpIndex, int target)
+            => _jumps.Add((_cur, jumpIndex, target));
+
+        public int Mark() => _cur.Code.Count;
+
         private void EmitFail(AstNode node, string message)
             => Emit(BcOp.Reject, node.Line, node.Column, Intern(message));
 
@@ -513,7 +552,7 @@ internal static class BcCompiler
             CompileNestedNode(node, _cur, codeIndex);
         }
 
-        private void EmitConst(RuntimeValue value, int line, int column)
+        public void EmitConst(RuntimeValue value, int line, int column)
         {
             if (!_constIndex.TryGetValue(value, out var index))
             {
@@ -524,7 +563,7 @@ internal static class BcCompiler
             Emit(BcOp.LdCst, line, column, index);
         }
 
-        private int Intern(string name)
+        public int Intern(string name)
         {
             if (!_nameIndex.TryGetValue(name, out var index))
             {
@@ -535,7 +574,7 @@ internal static class BcCompiler
             return index;
         }
 
-        private void Emit(BcOp op, int line, int column, int a = 0, int b = 0)
+        public void Emit(BcOp op, int line, int column, int a = 0, int b = 0)
         {
             _cur.Code.Add(new BcIns(op, a, b));
             _cur.Lines.Add(line);
@@ -574,6 +613,13 @@ internal static class BcCompiler
                 int at = offsets[pending.Owner] + pending.CodeIndex;
                 var existing = code[at];
                 code[at] = new BcIns(existing.Op, entry, end);
+            }
+
+            foreach (var (segment, codeIndex, target) in _jumps)
+            {
+                int at = offsets[segment] + codeIndex;
+                var existing = code[at];
+                code[at] = new BcIns(existing.Op, target - (codeIndex + 1), existing.B);
             }
 
             var chunk = new BcChunk

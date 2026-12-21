@@ -16,8 +16,11 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
 
     private int _exprDepth;
 
-    private bool _ignoreTypes;
-    private bool _moreControlFlow = moreControlFlow;
+    private Dictionary<string, bool> _flags = new(StringComparer.Ordinal) { ["MoreControlFlow"] = moreControlFlow };
+
+    public bool GetFlag(string name) => _flags.TryGetValue(name, out var value) && value;
+
+    public void SetFlag(string name, bool value) => _flags[name] = value;
 
 
     private readonly struct ExprDepth : IDisposable
@@ -55,11 +58,11 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
     }
 
     public static bool DeclaresMoreControlFlow(string source, bool fallback = true)
-        => Attributes.DeclaresLeading(source, "MoreControlFlow", fallback);
+        => CompilerExtensions.DeclaresLeadingBool(source, "MoreControlFlow", fallback);
 
-    public static bool DeclaresWarn(string source) => Attributes.Declares(source, "Warn", false);
+    public static bool DeclaresWarn(string source) => CompilerExtensions.DeclaresBool(source, "Warn", false);
 
-    public static bool DeclaresNoLower(string source) => Attributes.Declares(source, "NoLower", false);
+    public static bool DeclaresNoLower(string source) => CompilerExtensions.DeclaresBool(source, "NoLower", false);
 
     // 读一个 #[名字 = 表达式]：开头的 #[ 已确认，读到配对的 ']' 为止。
     private (string Name, Expression? Value) ParseAttribute()
@@ -81,15 +84,13 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         if (!Check(TokenType.RightBracket))
             throw FailAt("parse.lexer.unterminated_attribute", open);
         _pos++;
-        if (nameTok.Lexeme is "Library" or "Include" && value is not StringLiteral)
-            throw FailAt("parse.parser.directive_needs_string", nameTok, nameTok.Lexeme, value is null ? "" : AstPrinter.Source(value));
         return (nameTok.Lexeme, value);
     }
 
     private void ApplyAttributeFlags(string name, Expression? value, Token at)
     {
-        if (name is "Include") return;
-        if (name is "Library" or "Expand") return;
+        var feature = CompilerExtensions.Find(name);
+        if (feature is null) return;
 
         bool? flag = value switch
         {
@@ -97,13 +98,11 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
             IdentifierExpr { Name: "false" } => false,
             _ => null,
         };
-        if (name is "MoreControlFlow" or "IgnoreTypes" or "Warn" or "NoLower" or "AutoImport")
-        {
-            if (flag is null)
-                throw FailAt("parse.parser.directive_needs_bool", at, name, value is null ? "" : AstPrinter.Source(value));
-            if (name == "MoreControlFlow") _moreControlFlow = flag.Value;
-            else if (name == "IgnoreTypes") _ignoreTypes = flag.Value;
-        }
+        if (feature.ValueKind == CompilerValueKind.Bool && flag is null)
+            throw FailAt("parse.parser.directive_needs_bool", at, name, value is null ? "" : AstPrinter.Source(value));
+        if (feature.ValueKind == CompilerValueKind.String && value is not StringLiteral)
+            throw FailAt("parse.parser.directive_needs_string", at, name, value is null ? "" : AstPrinter.Source(value));
+        feature.OnParse(new CompilerParseContext(this), value);
     }
 
     public static BlockExpr ParseBlock(string source, string? fileName = null, bool moreControlFlow = true)

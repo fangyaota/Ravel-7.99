@@ -1,65 +1,116 @@
-﻿namespace Ravel.Runtime;
+namespace Ravel.Runtime;
 
 public partial class Interpreter
 {
-    internal sealed record LoadingState(string Full, int Depth);
+    internal sealed record LoadingState(string Full, int Depth, ListVal? Modules, bool Exported);
 
     internal sealed record RavelControlState(ModuleVal Module);
 
-    private sealed record ClassState(ObjectVal Inst, ClassVal Type, RuntimeValue Arg, List<BodyStep> Bodies);
+    private sealed record WithState(RuntimeValue Obj);
 
-    private sealed record SeqState(SeqMode Mode, string Label, List<RuntimeValue> Elems, RuntimeValue Acc, FunctionVal Fn);
+    private sealed record ClassState(ObjectVal Inst, ClassVal Type, RuntimeValue Arg, List<BodyStep> Bodies, int Next, bool InitStarted);
 
-    private sealed record ComposeState(Scope? Scope);
+    private sealed record ImplState(ObjectVal Impl, ObjectVal Target);
+
+    private sealed record SeqState(SeqMode Mode, string Label, List<RuntimeValue> Elems, RuntimeValue Acc, FunctionVal Fn, int Done, int Stage);
+
+    private sealed record ComposeState(Scope? Scope, RuntimeValue Original, FunctionVal Block, RuntimeValue Arg, bool IsPrepend, int Stage, RuntimeValue? First);
+
+    private sealed record TraitState(RuntimeValue Arg, int Stage);
 
     private static readonly object ControlMarker = new();
 
-    private static T ControlArg<T>(CodeFrame cf, int i, string owner) where T : RuntimeValue
+    private static readonly BcChunk EmptyChunk = new()
     {
-        var v = cf.ControlArgs!.At(i);
-        return v as T ?? throw new RuntimeException(
+        Code = [],
+        Lines = [],
+        Cols = [],
+        Consts = [],
+        Names = [],
+        RootEnd = 0,
+    };
+
+    private static T Typed<T>(RuntimeValue v, string owner, int i) where T : RuntimeValue
+        => v as T ?? throw new RuntimeException(
             Messages.T("runtime.what.param_needs", owner, i + 1, BuiltinClasses.TypeName(typeof(T)), v.Type), ErrorKind.Type);
+
+    private static RuntimeValue[] OpArgs(CodeFrame cf, int argc)
+    {
+        var args = new RuntimeValue[argc];
+        if (cf.ControlArgs != null)
+        {
+            for (var i = 0; i < argc; i++) args[i] = cf.ControlArgs.At(i);
+            return args;
+        }
+
+        for (var i = argc - 1; i >= 0; i--)
+        {
+            args[i] = cf.Stack[^1];
+            cf.Stack.RemoveAt(cf.Stack.Count - 1);
+        }
+
+        return args;
     }
+
+    private static RuntimeValue PopResult(CodeFrame cf)
+    {
+        var v = cf.Stack[^1];
+        cf.Stack.RemoveAt(cf.Stack.Count - 1);
+        return v;
+    }
+
+    private static CodeFrame CallSink(Frame parent, Scope scope)
+        => new(EmptyChunk) { Parent = parent, Scope = scope };
 
     private void OpWith(CodeFrame cf, int ip)
     {
-        var obj = ControlArg<RuntimeValue>(cf, 0, "with");
-        var body = ControlArg<BlockVal>(cf, 1, "with");
-        if (cf.ControlData is null)
+        if (cf.ControlData is WithState state)
         {
-            cf.ControlData = ControlMarker;
-            var bodyScope = BuiltinClasses.HasOwnTable(obj)
-                ? new BodyScope(body.CaptureScope, ((ObjectVal)obj).Scope)
-                : body.CaptureScope.Push();
-            cf.Ip = ip;
-            _top = BlockFrame(body.Chunk, body.Entry, body.End, cf, bodyScope);
+            PopResult(cf);
+            cf.Stack.Add(state.Obj);
+            cf.ControlData = null;
             return;
         }
 
-        cf.Stack.Add(obj);
+        var args = OpArgs(cf, 2);
+        var obj = args[0];
+        var body = Typed<BlockVal>(args[1], "with", 1);
+        var bodyScope = BuiltinClasses.HasOwnTable(obj)
+            ? new BodyScope(body.CaptureScope, ((ObjectVal)obj).Scope)
+            : body.CaptureScope.Push();
+        cf.ControlData = new WithState(obj);
+        cf.Ip = ip;
+        _top = BlockFrame(body.Chunk, body.Entry, body.End, cf, bodyScope);
     }
 
     private void OpRavel(CodeFrame cf, int ip)
     {
-        var name = ControlArg<StringVal>(cf, 0, "Ravel");
-        var body = ControlArg<BlockVal>(cf, 1, "Ravel");
-        if (cf.ControlData is not RavelControlState state)
+        if (cf.ControlData is RavelControlState state)
         {
-            state = new RavelControlState(EnterModuleBlock(name.Value, cf.Scope));
-            cf.ControlData = state;
-            cf.Ip = ip;
-            _top = BlockFrame(body.Chunk, body.Entry, body.End, cf, state.Module.Scope);
+            PopResult(cf);
+            cf.Stack.Add(state.Module);
+            cf.ControlData = null;
             return;
         }
 
-        cf.Stack.Add(state.Module);
+        var args = OpArgs(cf, 2);
+        var name = Typed<StringVal>(args[0], "Ravel", 0);
+        var body = Typed<BlockVal>(args[1], "Ravel", 1);
+        var made = new RavelControlState(EnterModuleBlock(name.Value, cf.Scope));
+        cf.ControlData = made;
+        cf.Ip = ip;
+        _top = BlockFrame(body.Chunk, body.Entry, body.End, cf, made.Module.Scope);
     }
 
     private void OpRunBc(CodeFrame cf, int ip)
     {
-        if (cf.ControlData is not null) return;
+        if (cf.ControlData is not null)
+        {
+            cf.ControlData = null;
+            return;
+        }
 
-        var bc = ControlArg<ByteCodesVal>(cf, 0, "Evaluate");
+        var bc = Typed<ByteCodesVal>(OpArgs(cf, 1)[0], "Evaluate", 0);
         cf.ControlData = ControlMarker;
         cf.Ip = ip;
         _top = new CodeFrame(bc.Chunk) { Parent = cf, Scope = cf.Scope, Ip = bc.Entry, End = bc.End };
@@ -67,13 +118,13 @@ public partial class Interpreter
 
     private void OpCallCC(CodeFrame cf, int ip)
     {
-        var fn = ControlArg<RuntimeValue>(cf, 0, "callcc");
+        var fn = OpArgs(cf, 1)[0];
         CallInto(cf, fn, new ContinuationVal(Clone(cf)) { Loading = SnapshotLoading() });
     }
 
     private void OpExport(CodeFrame cf, int ip)
     {
-        var target = ControlArg<RuntimeValue>(cf, 0, "export");
+        var target = OpArgs(cf, 1)[0];
         if (target is ModuleVal module)
         {
             ExportInto(cf.Scope, module);
@@ -85,11 +136,10 @@ public partial class Interpreter
             Messages.T("runtime.builtin.export_needs_module", target.Type), ErrorKind.Argument);
     }
 
-    private void FinishAutoImport(CodeFrame cf)
+    private void FinishImport(CodeFrame cf, ListVal modules, bool exported)
     {
-        if (ControlArg<BoolVal>(cf, 2, "auto-import").Value)
+        if (exported)
         {
-            var modules = ControlArg<ListVal>(cf, 1, "auto-import");
             foreach (var m in modules.Elements)
                 if (m is StringVal s && _modules.TryGetValue(s.Value, out var mv))
                     ExportInto(cf.Scope, mv);
@@ -98,40 +148,52 @@ public partial class Interpreter
         cf.Stack.Add(VoidVal.Instance);
     }
 
-    private void OpImport(CodeFrame cf, int ip)
+    private void ResumeLoading(CodeFrame cf)
     {
-        if (cf.ControlData is null)
+        var state = (LoadingState)cf.ControlData!;
+        PopResult(cf);
+        cf.ControlData = null;
+        _loading.Pop();
+        var s = state.Full;
+        if (!_moduleByPath.ContainsKey(s)
+            && _refsByPath.TryGetValue(s, out var refs) && refs.Count > 0)
+            GlobalModule().ReferencePaths.AddRange(refs);
+        if (state.Modules != null)
         {
-            var path = ControlArg<StringVal>(cf, 0, "auto-import").Value;
-            RecordReference(path);
-            var chunk = LoadModuleAst(path);
-            if (chunk == null)
-            {
-                FinishAutoImport(cf);
-                return;
-            }
-
-            var full = ResolveModulePath(path)!;
-            _refsByPath.TryAdd(full, []);
-            var depth = _loading.Count;
-            _loading.Push(full);
-            cf.ControlData = new LoadingState(full, depth);
-            cf.Ip = ip;
-            _top = BlockFrame(chunk, 0, chunk.RootEnd, cf, GlobalScope);
+            FinishImport(cf, state.Modules, state.Exported);
             return;
         }
 
-        if (cf.ControlData is LoadingState state)
+        cf.Stack.Add(VoidVal.Instance);
+    }
+
+    private void OpImport(CodeFrame cf, int ip)
+    {
+        if (cf.ControlData is LoadingState)
         {
-            cf.ControlData = ControlMarker;
-            _loading.Pop();
-            var s = state.Full;
-            if (!_moduleByPath.ContainsKey(s)
-                && _refsByPath.TryGetValue(s, out var refs) && refs.Count > 0)
-                GlobalModule().ReferencePaths.AddRange(refs);
+            ResumeLoading(cf);
+            return;
         }
 
-        FinishAutoImport(cf);
+        var args = OpArgs(cf, 3);
+        var path = Typed<StringVal>(args[0], "auto-import", 0).Value;
+        var modules = Typed<ListVal>(args[1], "auto-import", 1);
+        var exported = Typed<BoolVal>(args[2], "auto-import", 2).Value;
+        RecordReference(path);
+        var chunk = LoadModuleAst(path);
+        if (chunk == null)
+        {
+            FinishImport(cf, modules, exported);
+            return;
+        }
+
+        var full = ResolveModulePath(path)!;
+        _refsByPath.TryAdd(full, []);
+        var depth = _loading.Count;
+        _loading.Push(full);
+        cf.ControlData = new LoadingState(full, depth, modules, exported);
+        cf.Ip = ip;
+        _top = BlockFrame(chunk, 0, chunk.RootEnd, cf, GlobalScope);
     }
 
     // 把对象自有成员里公开的名字放进目标作用域；已有的名字不动。
@@ -149,45 +211,39 @@ public partial class Interpreter
 
     private void OpUsing(CodeFrame cf, int ip)
     {
-        if (cf.ControlData is null)
+        if (cf.ControlData is LoadingState)
         {
-            var path = ControlArg<StringVal>(cf, 0, "using").Value;
-            RecordReference(path);
-            var chunk = LoadModuleAst(path);
-            if (chunk == null)
-            {
-                cf.Stack.Add(VoidVal.Instance);
-                return;
-            }
-
-            var full = ResolveModulePath(path)!;
-            _refsByPath.TryAdd(full, []);
-            var depth = _loading.Count;
-            _loading.Push(full);
-            cf.ControlData = new LoadingState(full, depth);
-            cf.Ip = ip;
-            _top = BlockFrame(chunk, 0, chunk.RootEnd, cf, GlobalScope);
+            ResumeLoading(cf);
             return;
         }
 
-        if (cf.ControlData is LoadingState state)
+        var path = Typed<StringVal>(OpArgs(cf, 1)[0], "using", 0).Value;
+        RecordReference(path);
+        var chunk = LoadModuleAst(path);
+        if (chunk == null)
         {
-            cf.ControlData = ControlMarker;
-            _loading.Pop();
-            var s = state.Full;
-            if (!_moduleByPath.ContainsKey(s)
-                && _refsByPath.TryGetValue(s, out var refs) && refs.Count > 0)
-                GlobalModule().ReferencePaths.AddRange(refs);
+            cf.Stack.Add(VoidVal.Instance);
+            return;
         }
 
-        cf.Stack.Add(VoidVal.Instance);
+        var full = ResolveModulePath(path)!;
+        _refsByPath.TryAdd(full, []);
+        var depth = _loading.Count;
+        _loading.Push(full);
+        cf.ControlData = new LoadingState(full, depth, null, false);
+        cf.Ip = ip;
+        _top = BlockFrame(chunk, 0, chunk.RootEnd, cf, GlobalScope);
     }
 
     private void OpEval(CodeFrame cf, int ip)
     {
-        if (cf.ControlData is not null) return;
+        if (cf.ControlData is not null)
+        {
+            cf.ControlData = null;
+            return;
+        }
 
-        var code = ControlArg<StringVal>(cf, 0, "eval").Value;
+        var code = Typed<StringVal>(OpArgs(cf, 1)[0], "eval", 0).Value;
         var block = Parser.ParseBlock(code, "<eval>", Parser.DeclaresMoreControlFlow(code, MoreControlFlow));
         if (WarnForgotCall) ReportCompileWarnings(block.Statements, block.Source);
         cf.ControlData = ControlMarker;
@@ -202,58 +258,60 @@ public partial class Interpreter
 
     private void OpNew(CodeFrame cf, int ip)
     {
-        if (cf.ControlData is not ClassState state)
+        ClassState state;
+        if (cf.ControlData is ClassState existing)
         {
-            var type = ControlArg<ClassVal>(cf, 0, "class");
-            var arg = ControlArg<RuntimeValue>(cf, 1, "class");
-            var bodies = BuiltinClasses.CollectBodies(type);
-
-            ObjectVal obj = type.IsAssignableTo(BuiltinClasses.Type)
-                ? new ClassVal(type, null)
-                : new ObjectVal(type, null);
-
-            var instanceScope = obj.Scope;
-            instanceScope.Reparent(type.ClassBody!.CaptureScope);
-            instanceScope.Define(ObjectVal.ThisMember, obj);
-            state = new ClassState(obj, type, arg, bodies);
-            cf.ControlData = state;
-        }
-
-        var inst = state.Inst;
-        var blocks = state.Bodies;
-        var count = cf.Stack.Count;
-        if (count < blocks.Count)
-        {
-            var step = blocks[count];
-            cf.Ip = ip;
-            if (step.Body is BlockVal block)
+            state = existing;
+            if (state.InitStarted)
             {
-                _top = BlockFrame(block.Chunk, block.Entry, block.End, cf, LayerScope(state.Type, step.Lexical, inst.Scope, step.Owner));
+                cf.Stack[^1] = HalfCtor(state.Inst, cf.Stack[^1]);
+                cf.ControlData = null;
                 return;
             }
 
-            CallInto(cf, step.Body, new ScopeVal(LayerScope(state.Type, step.Lexical, inst.Scope, step.Owner)));
-            return;
+            PopResult(cf);
         }
-
-        if (count == blocks.Count)
+        else
         {
+            var args = OpArgs(cf, 2);
+            var type = Typed<ClassVal>(args[0], "class", 0);
+            var arg = args[1];
+            var bodies = BuiltinClasses.CollectBodies(type);
+            ObjectVal obj = type.IsAssignableTo(BuiltinClasses.Type)
+                ? new ClassVal(type, null)
+                : new ObjectVal(type, null);
+            var instanceScope = obj.Scope;
+            instanceScope.Reparent(type.ClassBody!.CaptureScope);
+            instanceScope.Define(ObjectVal.ThisMember, obj);
+            state = new ClassState(obj, type, arg, bodies, 0, false);
+            cf.ControlData = state;
+        }
+
+        if (state.Next < state.Bodies.Count)
+        {
+            var step = state.Bodies[state.Next];
+            state = state with { Next = state.Next + 1 };
+            cf.ControlData = state;
             cf.Ip = ip;
-            CallClassInit(cf, state.Type, inst, state.Arg);
+            var scope = LayerScope(state.Type, step.Lexical, state.Inst.Scope, step.Owner);
+            if (step.Body is BlockVal block)
+            {
+                _top = BlockFrame(block.Chunk, block.Entry, block.End, cf, scope);
+                return;
+            }
+
+            CallInto(cf, step.Body, new ScopeVal(scope));
             return;
         }
 
-        cf.Stack.Add(HalfCtor(inst, cf.Stack[^1]));
-        cf.ControlData = null;
-    }
-
-    private void CallClassInit(CodeFrame cf, ClassVal type, ObjectVal inst, RuntimeValue arg)
-    {
-        var init = inst.Scope.LookupField(ObjectVal.InitMember)?.Value as FunctionVal
-                   ?? throw new RuntimeException(Messages.T("runtime.call.type_has_no_constructor", type.DisplayName), ErrorKind.Type);
-
-        cf.Scope = inst.Scope;
-        CallInto(cf, init, arg);
+        var init = state.Inst.Scope.LookupField(ObjectVal.InitMember)?.Value as FunctionVal
+                   ?? throw new RuntimeException(Messages.T("runtime.call.type_has_no_constructor", state.Type.DisplayName), ErrorKind.Type);
+        state = state with { InitStarted = true };
+        cf.ControlData = state;
+        cf.Ip = ip;
+        var sink = CallSink(cf, state.Inst.Scope);
+        _top = sink;
+        CallInto(sink, init, state.Arg);
     }
 
     private static RuntimeValue HalfCtor(ObjectVal target, RuntimeValue returned)
@@ -263,112 +321,66 @@ public partial class Interpreter
 
     private void OpImpl(CodeFrame cf, int ip)
     {
-        var impl = ControlArg<ObjectVal>(cf, 0, "ImplMake");
-        var target = ControlArg<ObjectVal>(cf, 1, "ImplMake");
-        var body = ControlArg<RuntimeValue>(cf, 2, "ImplMake");
-        if (cf.ControlData is null)
+        if (cf.ControlData is ImplState state)
         {
-            var trait = impl.Type;
-
-            if (BuiltinClasses.SealedUp(trait))
-                throw new RuntimeException(
-                    Messages.T("runtime.class.sealed", trait.DisplayName), ErrorKind.Access);
-
-            if (trait.Requires is { Count: > 0 } reqs)
-                foreach (var rt in reqs)
-                    if (!BuiltinClasses.HasTrait(this, target, rt))
-                        throw new RuntimeException(Messages.T("runtime.class.impl_required", trait.DisplayName, target.DisplayName, rt.DisplayName), ErrorKind.Type);
-
-            if (body is not BlockVal blk)
-            {
-                BuiltinClasses.FinishImplementation(this, impl, target);
-                cf.Stack.Add(impl);
-                return;
-            }
-
-            impl.Scope.Reparent(blk.CaptureScope);
-            cf.ControlData = ControlMarker;
-            cf.Ip = ip;
-            _top = BlockFrame(blk.Chunk, blk.Entry, blk.End, cf, impl.Scope);
+            PopResult(cf);
+            BuiltinClasses.FinishImplementation(this, state.Impl, state.Target);
+            cf.Stack.Add(state.Impl);
+            cf.ControlData = null;
             return;
         }
 
-        BuiltinClasses.FinishImplementation(this, impl, target);
-        cf.Stack.Add(impl);
+        var args = OpArgs(cf, 3);
+        var impl = Typed<ObjectVal>(args[0], "ImplMake", 0);
+        var target = Typed<ObjectVal>(args[1], "ImplMake", 1);
+        var body = args[2];
+        var trait = impl.Type;
+
+        if (BuiltinClasses.SealedUp(trait))
+            throw new RuntimeException(
+                Messages.T("runtime.class.sealed", trait.DisplayName), ErrorKind.Access);
+
+        if (trait.Requires is { Count: > 0 } reqs)
+            foreach (var rt in reqs)
+                if (!BuiltinClasses.HasTrait(this, target, rt))
+                    throw new RuntimeException(Messages.T("runtime.class.impl_required", trait.DisplayName, target.DisplayName, rt.DisplayName), ErrorKind.Type);
+
+        if (body is not BlockVal blk)
+        {
+            BuiltinClasses.FinishImplementation(this, impl, target);
+            cf.Stack.Add(impl);
+            return;
+        }
+
+        impl.Scope.Reparent(blk.CaptureScope);
+        cf.ControlData = new ImplState(impl, target);
+        cf.Ip = ip;
+        _top = BlockFrame(blk.Chunk, blk.Entry, blk.End, cf, impl.Scope);
     }
 
     private void OpSeq(CodeFrame cf, int ip)
     {
-        var self = ControlArg<RuntimeValue>(cf, 0, "SeqOp");
-        var mode = (SeqMode)ControlArg<IntVal>(cf, 1, "SeqOp").Value;
-        var label = SeqMethod.Label(mode);
-
-        if (cf.ControlData is not SeqState state)
+        if (cf.ControlData is SeqState existing)
         {
-            var elems = BuiltinClasses.ElementsOf(self, label);
-            var fnAt = mode == SeqMode.Fold ? 3 : 2;
-
-            var arg = ControlArg<RuntimeValue>(cf, fnAt, label);
-            if (arg is not FunctionVal fn)
+            var state = existing;
+            var got = PopResult(cf);
+            if (state.Mode == SeqMode.Fold)
             {
-                if (mode == SeqMode.Any && arg is VoidVal)
+                if (state.Stage == 1)
                 {
-                    cf.Stack.Add(new BoolVal(elems.Count > 0));
+                    cf.ControlData = state with { Stage = 2 };
+                    cf.Ip = ip;
+                    CallInto(cf, got, state.Elems[state.Done]);
                     return;
                 }
 
-                throw new RuntimeException(Messages.T("runtime.call.needs_argument", label, Messages.T("runtime.what.function_argument")), ErrorKind.Argument);
+                state = state with { Acc = got, Done = state.Done + 1, Stage = 0 };
+                cf.ControlData = state;
+                RunSeqLoop(cf, ip, state);
+                return;
             }
 
-            RuntimeValue acc = mode switch
-            {
-                SeqMode.Map or SeqMode.Where or SeqMode.SortBy => new ListVal([]),
-                SeqMode.All => new BoolVal(true),
-                SeqMode.Any => new BoolVal(false),
-                SeqMode.Fold => ControlArg<RuntimeValue>(cf, 2, "Fold"),
-                _ => VoidVal.Instance,
-            };
-            state = new SeqState(mode, label, elems, acc, fn);
-            cf.ControlData = state;
-        }
-
-        if (state.Mode == SeqMode.Fold) RunSeqFold(cf, ip, state);
-        else RunSeqPredicate(cf, ip, state);
-    }
-
-    private void RunSeqFold(CodeFrame cf, int ip, SeqState state)
-    {
-        var done = cf.Stack.Count;
-        if (done > 0 && done % 2 == 0)
-        {
-            state = state with { Acc = cf.Stack[^1] };
-            cf.ControlData = state;
-        }
-
-        if (done % 2 == 1)
-        {
-            cf.Ip = ip;
-            CallInto(cf, cf.Stack[^1], state.Elems[done / 2]);
-            return;
-        }
-
-        if (done / 2 >= state.Elems.Count)
-        {
-            cf.Stack.Add(state.Acc);
-            return;
-        }
-
-        cf.Ip = ip;
-        CallInto(cf, state.Fn, state.Acc);
-    }
-
-    private void RunSeqPredicate(CodeFrame cf, int ip, SeqState state)
-    {
-        var done = cf.Stack.Count;
-        if (done > 0)
-        {
-            var got = cf.Stack[^1];
-            var elem = state.Elems[done - 1];
+            var elem = state.Elems[state.Done];
             switch (state.Mode)
             {
                 case SeqMode.Each:
@@ -385,7 +397,7 @@ public partial class Interpreter
                 case SeqMode.All:
                     if (!Yes(got, state.Label))
                     {
-                        cf.Stack.Add(new BoolVal(false));
+                        FinishSeq(cf, new BoolVal(false));
                         return;
                     }
 
@@ -393,7 +405,7 @@ public partial class Interpreter
                 case SeqMode.Any:
                     if (Yes(got, state.Label))
                     {
-                        cf.Stack.Add(new BoolVal(true));
+                        FinishSeq(cf, new BoolVal(true));
                         return;
                     }
 
@@ -401,22 +413,100 @@ public partial class Interpreter
                 case SeqMode.Find:
                     if (Yes(got, state.Label))
                     {
-                        cf.Stack.Add(elem);
+                        FinishSeq(cf, elem);
                         return;
                     }
 
                     break;
             }
-        }
 
-        if (done < state.Elems.Count)
-        {
-            cf.Ip = ip;
-            CallInto(cf, state.Fn, state.Elems[done]);
+            state = state with { Done = state.Done + 1 };
+            cf.ControlData = state;
+            RunSeqLoop(cf, ip, state);
             return;
         }
 
-        cf.Stack.Add(SeqResult(state.Mode, state.Acc));
+        RuntimeValue self;
+        SeqMode mode;
+        RuntimeValue fnArg;
+        RuntimeValue foldAcc = VoidVal.Instance;
+        if (cf.ControlArgs != null)
+        {
+            self = OpArgAt(cf, 0);
+            mode = (SeqMode)Typed<IntVal>(OpArgAt(cf, 1), "SeqOp", 1).Value;
+            var fnAt = mode == SeqMode.Fold ? 3 : 2;
+            fnArg = OpArgAt(cf, fnAt);
+            if (mode == SeqMode.Fold) foldAcc = OpArgAt(cf, 2);
+        }
+        else
+        {
+            var argc = cf.Chunk.Code[ip].A;
+            var args = OpArgs(cf, argc);
+            self = args[0];
+            mode = (SeqMode)Typed<IntVal>(args[1], "SeqOp", 1).Value;
+            if (mode == SeqMode.Fold)
+            {
+                foldAcc = args[2];
+                fnArg = args[3];
+            }
+            else
+            {
+                fnArg = args[2];
+            }
+        }
+
+        var label = SeqMethod.Label(mode);
+        var elems = BuiltinClasses.ElementsOf(self, label);
+        if (fnArg is not FunctionVal fn)
+        {
+            if (mode == SeqMode.Any && fnArg is VoidVal)
+            {
+                cf.Stack.Add(new BoolVal(elems.Count > 0));
+                return;
+            }
+
+            throw new RuntimeException(Messages.T("runtime.call.needs_argument", label, Messages.T("runtime.what.function_argument")), ErrorKind.Argument);
+        }
+
+        RuntimeValue acc = mode switch
+        {
+            SeqMode.Map or SeqMode.Where or SeqMode.SortBy => new ListVal([]),
+            SeqMode.All => new BoolVal(true),
+            SeqMode.Any => new BoolVal(false),
+            SeqMode.Fold => foldAcc,
+            _ => VoidVal.Instance,
+        };
+        var created = new SeqState(mode, label, elems, acc, fn, 0, 0);
+        cf.ControlData = created;
+        RunSeqLoop(cf, ip, created);
+    }
+
+    private static RuntimeValue OpArgAt(CodeFrame cf, int i)
+    {
+        if (cf.ControlArgs != null) return cf.ControlArgs.At(i);
+        return cf.Stack[^1];
+    }
+
+    private void RunSeqLoop(CodeFrame cf, int ip, SeqState state)
+    {
+        if (state.Done >= state.Elems.Count)
+        {
+            FinishSeq(cf, SeqResult(state.Mode, state.Acc));
+            return;
+        }
+
+        cf.ControlData = state with { Stage = 1 };
+        cf.Ip = ip;
+        if (state.Mode == SeqMode.Fold)
+            CallInto(cf, state.Fn, state.Acc);
+        else
+            CallInto(cf, state.Fn, state.Elems[state.Done]);
+    }
+
+    private static void FinishSeq(CodeFrame cf, RuntimeValue result)
+    {
+        cf.ControlData = null;
+        cf.Stack.Add(result);
     }
 
     private static bool Yes(RuntimeValue got, string label)
@@ -439,49 +529,40 @@ public partial class Interpreter
 
     private void OpCompose(CodeFrame cf, int ip)
     {
-        var original = ControlArg<RuntimeValue>(cf, 0, "Compose");
-        var block = ControlArg<FunctionVal>(cf, 1, "Compose");
-        var arg = ControlArg<RuntimeValue>(cf, 2, "Compose");
-        var isPrepend = ControlArg<BoolVal>(cf, 3, "Compose").Value;
-        if (cf.ControlData is not ComposeState state)
+        if (cf.ControlData is ComposeState state)
         {
-            var scope = CallScopeOf(original);
-            state = new ComposeState(scope);
-            cf.ControlData = state;
-            cf.Ip = ip;
-            if (isPrepend)
+            var got = PopResult(cf);
+            if (state.Stage == 1)
             {
-                CallInto(cf, block, scope is null ? VoidVal.Instance : new ScopeVal(scope));
-            }
-            else
-            {
-                CallInto(cf, original, arg, scope);
-            }
-            return;
-        }
-
-        var done = cf.Stack.Count;
-        if (isPrepend)
-        {
-            if (done == 1)
-            {
+                var next = state with { Stage = 2, First = got };
+                cf.ControlData = next;
                 cf.Ip = ip;
-                CallInto(cf, original, arg, state.Scope);
+                if (next.IsPrepend)
+                    CallInto(cf, next.Original, next.Arg, next.Scope);
+                else
+                    CallInto(cf, next.Block, next.Scope is null ? VoidVal.Instance : new ScopeVal(next.Scope));
+                return;
             }
+
+            var result = state.IsPrepend ? got : state.First!;
+            cf.ControlData = null;
+            cf.Stack.Add(result);
             return;
         }
 
-        if (done == 1)
-        {
-            cf.Ip = ip;
-            CallInto(cf, block, state.Scope is null ? VoidVal.Instance : new ScopeVal(state.Scope));
-            return;
-        }
-
-        if (done == 2)
-        {
-            cf.Stack.Add(cf.Stack[0]);
-        }
+        var args = OpArgs(cf, 4);
+        var original = args[0];
+        var block = Typed<FunctionVal>(args[1], "Compose", 1);
+        var arg = args[2];
+        var isPrepend = Typed<BoolVal>(args[3], "Compose", 3).Value;
+        var scope = CallScopeOf(original);
+        var created = new ComposeState(scope, original, block, arg, isPrepend, 1, null);
+        cf.ControlData = created;
+        cf.Ip = ip;
+        if (isPrepend)
+            CallInto(cf, block, scope is null ? VoidVal.Instance : new ScopeVal(scope));
+        else
+            CallInto(cf, original, arg, scope);
     }
 
     private static Scope? CallScopeOf(RuntimeValue fn) => fn switch
@@ -493,30 +574,35 @@ public partial class Interpreter
 
     private void OpTrait(CodeFrame cf, int ip)
     {
-        var self = ControlArg<ObjectVal>(cf, 0, "TraitOp");
-        var arg = ControlArg<RuntimeValue>(cf, 1, "TraitOp");
-        var op = ControlArg<StringVal>(cf, 2, "TraitOp").Value;
-
-        if (cf.ControlData is null)
+        if (cf.ControlData is TraitState state)
         {
-            RuntimeValue prop;
-            if (self.Scope.LookupField(op) is { } own && own.HasAttr(Attr.By))
-                prop = own.Value;
-            else if (BuiltinClasses.TraitSlot(this, self, op) is { } hit)
-                prop = BuiltinClasses.Activate(this, hit);
-            else
-                throw new RuntimeException(Messages.T("runtime.value.unknown_operator", op), ErrorKind.Attribute);
+            var got = PopResult(cf);
+            if (state.Stage == 1)
+            {
+                cf.ControlData = state with { Stage = 2 };
+                cf.Ip = ip;
+                CallInto(cf, got, state.Arg);
+                return;
+            }
 
-            cf.ControlData = ControlMarker;
-            cf.Ip = ip;
-            CallInto(cf, PropertyGetter(prop, op), VoidVal.Instance);
+            cf.ControlData = null;
+            cf.Stack.Add(got);
             return;
         }
 
-        if (cf.Stack.Count == 1)
-        {
-            cf.Ip = ip;
-            CallInto(cf, cf.Stack[^1], arg);
-        }
+        var args = OpArgs(cf, 3);
+        var self = Typed<ObjectVal>(args[0], "TraitOp", 0);
+        var arg = args[1];
+        var op = Typed<StringVal>(args[2], "TraitOp", 2).Value;
+        RuntimeValue prop;
+        if (self.Scope.LookupField(op) is { } own && own.HasAttr(Attr.By))
+            prop = own.Value;
+        else if (BuiltinClasses.TraitSlot(this, self, op) is { } hit)
+            prop = BuiltinClasses.Activate(this, hit);
+        else
+            throw new RuntimeException(Messages.T("runtime.value.unknown_operator", op), ErrorKind.Attribute);
+        cf.ControlData = new TraitState(arg, 1);
+        cf.Ip = ip;
+        CallInto(cf, PropertyGetter(prop, op), VoidVal.Instance);
     }
 }

@@ -79,7 +79,7 @@ try { … } (e: Exception) => { … }
 @loop while { true; } { break loop; }
 ```
 
-`return` / `break` / `continue` 由 `#[MoreControlFlow = …]` 控制，默认开；写 `#[MoreControlFlow = false]` 关掉后它们退回普通名字。
+`return` / `break` / `continue` 由 `#[MoreControlFlow = …]` 控制，默认开（块内生效，出块恢复）；写 `#[MoreControlFlow = false]` 关掉后它们退回普通名字。
 
 ## 14.6 函数与洞
 
@@ -157,6 +157,7 @@ ravel obfuscate <文件>   # 混淆用户名字，输出 .obf.rav（-o 指定目
 ```ravel
 #[MoreControlFlow = false]
 #[IgnoreTypes = true]
+#[AggressiveInline = true]
 #[NoLower = true]
 #[Include = "lib/radix.rav"]
 ```
