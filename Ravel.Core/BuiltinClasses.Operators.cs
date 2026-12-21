@@ -153,20 +153,14 @@ internal static partial class BuiltinClasses
     internal static bool SameValue(RuntimeValue a, RuntimeValue b, string op)
     {
 
-        if (a is ObjectVal fa && b is ObjectVal fb && fa.IsFrozen && fb.IsFrozen && a.GetType() == b.GetType())
-            return fa.FrozenEquals(fb, 0);
+        if (a.GetType() == b.GetType() && a.IsFrozen && b.IsFrozen)
+            return a.FrozenEquals(b, 0);
 
-        return (a, b) switch
-        {
-
-        (ObjectVal oa, ObjectVal ob) => oa.Type is ClassVal { IsValueLike: true } ota
-                                         && ReferenceEquals(ota, ob.Type)
-            ? oa.Equals(ob)
-            : ReferenceEquals(oa, ob),
-        (not ObjectVal, not ObjectVal) => a.Equals(b),
-
-            _ => false,
-        };
+        if (ReferenceEquals(a, b)) return true;
+        if (a.GetType() != b.GetType()) return false;
+        if (a.Type is ClassVal { IsValueLike: true } ta && ReferenceEquals(ta, b.Type))
+            return a.Equals(b);
+        return false;
     }
 
     internal static PairVal MakePair(RuntimeValue key, RuntimeValue value) => new(key, value);
@@ -175,9 +169,9 @@ internal static partial class BuiltinClasses
     {
         if (a.GetType() != b.GetType()) return false;
 
-        if (a is ObjectVal oa && oa.Type is not ClassVal { IsValueLike: true })
-            return oa.IsFrozen && b is ObjectVal ob && ob.IsFrozen
-                ? oa.FrozenEquals(ob, 0)
+        if (a.Type is not ClassVal { IsValueLike: true })
+            return a.IsFrozen && b.IsFrozen
+                ? a.FrozenEquals(b, 0)
                 : ReferenceEquals(a, b);
         return a.Equals(b);
     }

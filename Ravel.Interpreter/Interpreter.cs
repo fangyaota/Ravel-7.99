@@ -187,27 +187,29 @@ public partial class Interpreter : IInterpreter
         catch (UnauthorizedAccessException) { return false; }
     }
 
-    public bool CheckFieldAccess(Variable field, ObjectVal obj)
+    public bool CheckFieldAccess(Variable field, RuntimeValue obj)
     {
         if (!field.HasAttr(Attr.Private) && !field.HasAttr(Attr.Protected)) return true;
         var remote = field.HasAttr(Attr.Private) && field.DeclaredClass is not null
             ? field.DeclaredClass
             : null;
+        var objScope = obj.MemberScope;
+        var objClass = obj.Type as ClassVal;
 
         for (var cur = CurrentScope; cur != null; cur = cur.Parent)
         {
             if (remote is not null)
             {
                 if (cur is BodyScope { Owner: var owner } && owner == remote) return true;
-                if ((cur == obj.Scope || cur.InstanceScope == obj.Scope) && obj.ClassType == remote) return true;
+                if ((cur == objScope || cur.InstanceScope == objScope) && objClass == remote) return true;
                 continue;
             }
 
-            if (cur == obj.Scope || cur.InstanceScope == obj.Scope) return true;
+            if (cur == objScope || cur.InstanceScope == objScope) return true;
             if (field.HasAttr(Attr.Protected))
             {
                 var t = cur.TryLookup(ObjectVal.ThisMember);
-                if (t?.Value is ObjectVal o && o.ClassType.IsAssignableTo(obj.ClassType)) return true;
+                if (t?.Value is ObjectVal o && objClass is { } oct && o.ClassType.IsAssignableTo(oct)) return true;
             }
         }
 

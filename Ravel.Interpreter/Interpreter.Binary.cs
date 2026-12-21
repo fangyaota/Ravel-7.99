@@ -59,7 +59,7 @@ public partial class Interpreter
         => hit is { } h && field.HasAttr(Attr.By) ? BuiltinClasses.Activate(this, h)
                                                   : BuiltinClasses.BindProperty(field.Value, self);
 
-    private void CheckMemberAccess(Variable field, ObjectVal obj, string member)
+    private void CheckMemberAccess(Variable field, RuntimeValue obj, string member)
     {
         if (field.HasAttr(Attr.Core) && !IsUnsafe)
             throw new RuntimeException(Messages.T("runtime.member.core_field_requires_unsafe", member), ErrorKind.Access);

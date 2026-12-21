@@ -1,9 +1,13 @@
 namespace Ravel.Runtime;
 
-public record ModuleVal : ObjectVal
+public record ModuleVal : RuntimeValue
 {
     public ModuleVal(string label, Scope moduleScope)
-        : base(BuiltinClasses.Ravel, moduleScope) => Label = label;
+    {
+        Label = label;
+        Scope = moduleScope;
+        moduleScope.MemberOf = this;
+    }
 
     public static ModuleVal WithOwnTable(string label, Scope parent, IInterpreter owner)
     {
@@ -14,6 +18,14 @@ public record ModuleVal : ObjectVal
     }
 
     public string Label { get; init; }
+
+    public Scope Scope { get; }
+
+    public override ObjectVal Type => BuiltinClasses.Ravel;
+
+    public override Scope MemberScope => Scope;
+
+    public override bool HasOwnMembers => true;
 
     public List<string> ReferencePaths { get; set; } = [];
 

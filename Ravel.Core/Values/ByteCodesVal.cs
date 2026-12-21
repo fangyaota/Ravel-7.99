@@ -1,14 +1,15 @@
 namespace Ravel.Runtime;
 
-public sealed record ByteCodesVal : ObjectVal
+public sealed record ByteCodesVal : RuntimeValue
 {
     public ByteCodesVal(BcChunk chunk, int entry, int end)
-        : base(BuiltinClasses.ByteCodes, null)
     {
         Chunk = chunk;
         Entry = entry;
         End = end;
     }
+
+    public override ObjectVal Type => BuiltinClasses.ByteCodes;
 
     public BcChunk Chunk { get; }
 

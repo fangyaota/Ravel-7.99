@@ -1,11 +1,12 @@
 namespace Ravel.Runtime;
 
-public record ScopeVal : ObjectVal
+public record ScopeVal : RuntimeValue
 {
     public Scope Inner { get; init; }
 
+    public override ObjectVal Type => BuiltinClasses.ScopeType;
+
     public ScopeVal(Scope inner, Scope? members = null)
-        : base(BuiltinClasses.ScopeType, members)
         => Inner = inner;
 
     public override string ToString() => "<scope>";

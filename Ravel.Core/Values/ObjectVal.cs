@@ -33,12 +33,6 @@ public record ObjectVal : RuntimeValue
 
     public override bool HasOwnMembers => true;
 
-    internal virtual bool IsFrozen => false;
-
-    internal virtual bool FrozenEquals(ObjectVal other, int depth) => ReferenceEquals(this, other);
-
-    internal virtual int FrozenHash(int depth) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
-
     public bool IsClass => Type.IsAssignableTo(BuiltinClasses.Type);
     public ObjectVal? Parent => Scope.LookupField(ParentMember)?.Value as ObjectVal;
 
@@ -60,7 +54,7 @@ public record ObjectVal : RuntimeValue
 
     public string? Name { get; set; }
 
-    internal virtual string DisplayName => Name is { Length: > 0 } n ? n : "class";
+    internal override string DisplayName => Name is { Length: > 0 } n ? n : "class";
 
     internal static bool IsMethodName(string n)
         => n is not (BlockMember or ParentMember or RequiresMember or NameMember or InitMember or ThisMember);

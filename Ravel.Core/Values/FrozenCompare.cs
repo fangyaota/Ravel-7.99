@@ -5,20 +5,18 @@ internal static class FrozenCompare
     internal static bool Same(RuntimeValue a, RuntimeValue b, int depth = 0)
     {
         if (ReferenceEquals(a, b)) return true;
-        if (a is not ObjectVal x || b is not ObjectVal y) return a.Equals(b);
-        if (x.GetType() != y.GetType()) return false;
-        if (!x.IsFrozen || !y.IsFrozen || depth >= Limits.MaxFrozenDepth) return ReferenceEquals(a, b);
-        return x.FrozenEquals(y, depth + 1);
+        if (a.GetType() != b.GetType()) return false;
+        if (a.Type is ClassVal { IsValueLike: true }) return a.Equals(b);
+        if (!a.IsFrozen || !b.IsFrozen || depth >= Limits.MaxFrozenDepth) return ReferenceEquals(a, b);
+        return a.FrozenEquals(b, depth + 1);
     }
 
     internal static int Hash(RuntimeValue v, int depth = 0)
     {
         if (depth >= Limits.MaxFrozenDepth) return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(v);
-        return v is ObjectVal o && o.IsFrozen
-            ? o.FrozenHash(depth + 1)
-            : v is ObjectVal
-                ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(v)
-                : v.GetHashCode();
+        if (v.Type is not ClassVal { IsValueLike: true })
+            return v.IsFrozen ? v.FrozenHash(depth + 1) : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(v);
+        return v.GetHashCode();
     }
 
     internal static int Combine(int seed, int value) => (seed * 397) ^ value;

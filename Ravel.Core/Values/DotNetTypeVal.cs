@@ -1,11 +1,12 @@
 namespace Ravel.Runtime;
 
-public record DotNetTypeVal : ObjectVal
+public record DotNetTypeVal : RuntimeValue
 {
     public Type DotNetType { get; init; }
 
+    public override ObjectVal Type => BuiltinClasses.DotNetType;
+
     public DotNetTypeVal(Type t, Scope? members = null)
-        : base(BuiltinClasses.DotNetType, members ?? new Scope())
         => DotNetType = t;
 
     public override string ToString() => ShowDepth.Guard(() => "DotNetType " + DotNetType.FullName);

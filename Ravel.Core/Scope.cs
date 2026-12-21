@@ -37,7 +37,7 @@ public class Scope(Scope? parent = null)
     protected virtual Variable? LookupHere(string name)
         => _vars is { } d && d.TryGetValue(name, out var v) ? v : null;
 
-    internal ObjectVal? TableOf { get; set; }
+    internal RuntimeValue? TableOf { get; set; }
 
     internal FunctionVal? Caller { get; set; }
 

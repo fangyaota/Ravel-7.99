@@ -89,7 +89,7 @@ public class VirtualScope(RuntimeValue owner, bool writable = false) : Scope
     }
 }
 
-internal sealed class MemberTable(ObjectVal self) : VirtualScope(self, writable: true);
+internal sealed class MemberTable(RuntimeValue self) : VirtualScope(self, writable: true);
 
 internal class ValueTable(RuntimeValue value) : VirtualScope(value);
 

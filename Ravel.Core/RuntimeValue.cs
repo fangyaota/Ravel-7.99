@@ -24,6 +24,14 @@ public abstract record RuntimeValue
             : TypeTables.GetValue(type, static t => new TypeTable(t));
 
     public virtual bool HasOwnMembers => false;
+
+    internal virtual bool IsFrozen => false;
+
+    internal virtual bool FrozenEquals(RuntimeValue other, int depth) => ReferenceEquals(this, other);
+
+    internal virtual int FrozenHash(int depth) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
+
+    internal virtual string DisplayName => Type.DisplayName;
 }
 
 public enum ErrorKind

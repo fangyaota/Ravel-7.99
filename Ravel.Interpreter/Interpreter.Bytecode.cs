@@ -1,4 +1,4 @@
-﻿namespace Ravel.Runtime;
+namespace Ravel.Runtime;
 
 public partial class Interpreter
 {
@@ -349,13 +349,13 @@ public partial class Interpreter
                 {
                     var name = chunk.Names[ins.A];
                     var target = Pop(cf);
-                    if (target is not ObjectVal obj)
+                    if (!target.HasOwnMembers)
                         throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", Messages.T("runtime.eval.by_read"), target.Type), ErrorKind.Type);
-                    var field = obj.Scope.LookupField(name)
-                                ?? BuiltinClasses.TraitSlot(this, obj, name)?.Slot
+                    var field = target.MemberScope.LookupField(name)
+                                ?? BuiltinClasses.TraitSlot(this, target, name)?.Slot
                                 ?? throw new RuntimeException(Messages.T("runtime.member.no_field", name), ErrorKind.Attribute);
                     BoxedValue.GateRead(field, name, this);
-                    if (!CheckFieldAccess(field, obj)) throw BoxedValue.AccessDenied(field, name);
+                    if (!CheckFieldAccess(field, target)) throw BoxedValue.AccessDenied(field, name);
                     CheckSlot(field, name);
                     cf.Stack.Add(field.Value);
                     break;
@@ -391,29 +391,29 @@ public partial class Interpreter
                     var define = ins.B != 0;
                     var val = Pop(cf);
                     var target = Pop(cf);
-                    if (target is not ObjectVal obj)
+                    if (!target.HasOwnMembers)
                         throw new RuntimeException(Messages.T("runtime.eval.by_needs_property", Messages.T("runtime.eval.by_write"), target.Type), ErrorKind.Type);
                     if (define)
                     {
-                        DefineSlot(obj.Scope, name, val);
+                        DefineSlot(target.MemberScope, name, val);
                         cf.Stack.Add(val);
                         break;
                     }
 
-                    var field = obj.Scope.OwnField(name)
-                                ?? BuiltinClasses.TraitSlot(this, obj, name)?.Slot;
-                    if (field == null && BuiltinClasses.ClassBySlot(obj, name) is { } clsSlot)
+                    var field = target.MemberScope.OwnField(name)
+                                ?? BuiltinClasses.TraitSlot(this, target, name)?.Slot;
+                    if (field == null && BuiltinClasses.ClassBySlot(target, name) is { } clsSlot)
                     {
-                        CheckMemberAccess(clsSlot, obj, name);
+                        CheckMemberAccess(clsSlot, target, name);
                         clsSlot.CheckWritable();
-                        DefineSlot(obj.Scope, name, val);
+                        DefineSlot(target.MemberScope, name, val);
                         cf.Stack.Add(val);
                         break;
                     }
 
                     if (field == null)
                         throw new RuntimeException(Messages.T("runtime.member.no_field", name), ErrorKind.Attribute);
-                    CheckMemberAccess(field, obj, name);
+                    CheckMemberAccess(field, target, name);
                     CheckSlot(field, name);
                     field.ReplaceSlot(val);
                     cf.Stack.Add(val);
@@ -427,9 +427,8 @@ public partial class Interpreter
                     var obj = cf.Stack[^1];
                     if (!obj.HasOwnMembers)
                         throw new RuntimeException(Messages.T("runtime.member.value_type_has_no_members", obj.Type, member), ErrorKind.Type);
-                    var ov = (ObjectVal)obj;
-                    var ownF = ov.Scope.LookupField(member) ?? BuiltinClasses.ClassBySlot(ov, member);
-                    var field = ownF ?? (ownF == null ? BuiltinClasses.TraitSlot(this, ov, member, allowPlain: true)?.Slot : null);
+                    var ownF = obj.MemberScope.LookupField(member) ?? BuiltinClasses.ClassBySlot(obj, member);
+                    var field = ownF ?? (ownF == null ? BuiltinClasses.TraitSlot(this, obj, member, allowPlain: true)?.Slot : null);
                     if (field == null)
                     {
                         if (!isDefine)
@@ -437,7 +436,7 @@ public partial class Interpreter
                     }
                     else
                     {
-                        CheckMemberAccess(field, ov, member);
+                        CheckMemberAccess(field, obj, member);
                     }
 
                     break;
@@ -449,19 +448,18 @@ public partial class Interpreter
                     var isDefine = ins.B != 0;
                     var rv = Pop(cf);
                     var obj2 = Pop(cf);
-                    var ov2 = (ObjectVal)obj2;
                     if (isDefine)
                     {
-                        ov2.Scope.DefineOrReplace(member, rv);
+                        obj2.MemberScope.DefineOrReplace(member, rv);
                         cf.Stack.Add(rv);
                         break;
                     }
 
-                    var own2 = ov2.Scope.LookupField(member) ?? BuiltinClasses.ClassBySlot(ov2, member);
-                    var hit2 = own2 == null ? BuiltinClasses.TraitSlot(this, ov2, member, allowPlain: true) : null;
+                    var own2 = obj2.MemberScope.LookupField(member) ?? BuiltinClasses.ClassBySlot(obj2, member);
+                    var hit2 = own2 == null ? BuiltinClasses.TraitSlot(this, obj2, member, allowPlain: true) : null;
                     var field2 = own2 ?? hit2?.Slot
                                  ?? throw new RuntimeException(Messages.T("runtime.member.no_field", member), ErrorKind.Attribute);
-                    var prop = PropOf(field2, hit2, ov2);
+                    var prop = PropOf(field2, hit2, obj2);
                     if (field2.HasAttr(Attr.By))
                     {
                         field2.CheckWritable();
@@ -482,19 +480,18 @@ public partial class Interpreter
                     var obj = Pop(cf);
                     if (!obj.HasOwnMembers)
                         throw new RuntimeException(Messages.T("runtime.eval.compound_assignment_no_own_members", obj.Type), ErrorKind.Type);
-                    var ov = (ObjectVal)obj;
-                    var own = ov.Scope.LookupField(member) ?? BuiltinClasses.ClassBySlot(ov, member);
-                    var hit = own == null ? BuiltinClasses.TraitSlot(this, ov, member, allowPlain: true) : null;
+                    var own = obj.MemberScope.LookupField(member) ?? BuiltinClasses.ClassBySlot(obj, member);
+                    var hit = own == null ? BuiltinClasses.TraitSlot(this, obj, member, allowPlain: true) : null;
                     var field = own ?? hit?.Slot
                                 ?? throw new RuntimeException(Messages.T("runtime.member.no_field", member), ErrorKind.Attribute);
-                    CheckMemberAccess(field, ov, member);
+                    CheckMemberAccess(field, obj, member);
 
                     if (field.HasAttr(Attr.By))
                     {
-                        var prop = PropOf(field, hit, ov);
+                        var prop = PropOf(field, hit, obj);
                         cf.MemberState = new MemberCompoundState
                         {
-                            Obj = ov, Right = right, Member = member, Op = op, By = true, Field = field, Prop = prop,
+                            Obj = obj, Right = right, Member = member, Op = op, By = true, Field = field, Prop = prop,
                         };
                         CallInto(cf, PropertyGetter(prop, member), VoidVal.Instance);
                         return;
@@ -512,7 +509,7 @@ public partial class Interpreter
 
                     cf.MemberState = new MemberCompoundState
                     {
-                        Obj = ov, Right = right, Member = member, Op = op, Field = field,
+                        Obj = obj, Right = right, Member = member, Op = op, Field = field,
                     };
                     CallInto(cf, BindSelf(fn, field.Value), right);
                     return;

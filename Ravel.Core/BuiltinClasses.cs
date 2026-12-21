@@ -280,7 +280,7 @@ internal static partial class BuiltinClasses
     private static FunctionVal BoundFn(FunctionVal f, RuntimeValue self)
         => f is ISelfBinding ? ObjectVal.BindMethod(f, self) : f;
 
-    internal static Variable? ClassBySlot(ObjectVal obj, string name)
+    internal static Variable? ClassBySlot(RuntimeValue obj, string name)
         => obj.MemberScope.LookupField(name) is { } v && v.HasAttr(Attr.By) ? v : null;
 
     internal static void ClassSideMember(ObjectVal type, string name, BuiltinMethodVal impl)

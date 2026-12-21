@@ -197,9 +197,9 @@ public partial class Interpreter
     }
 
     // 把对象自有成员里公开的名字放进目标作用域；已有的名字不动。
-    private static void ExportInto(Scope target, ObjectVal obj)
+    private static void ExportInto(Scope target, RuntimeValue obj)
     {
-        foreach (var kv in obj.Scope.Variables)
+        foreach (var kv in obj.MemberScope.Variables)
         {
             var v = kv.Value;
             if (v.HasAttr(Attr.Private)) continue;

@@ -18,48 +18,17 @@ internal static partial class BuiltinClasses
 
     internal static FunctionVal EmptyFunction() => FunctionVal.Direct(_ => VoidVal.Instance);
 
-    private static RuntimeValue Rebind(RuntimeValue value, Scope dst) => value switch
-    {
-        LambdaVal lam => lam with { CaptureScope = dst },
-        PropertyVal pv => pv with { Getter = RebindFn(pv.Getter, dst), Setter = RebindFn(pv.Setter, dst) },
-        _ => value,
-    };
-
-    private static FunctionVal RebindFn(FunctionVal f, Scope dst) => f switch
-    {
-        LambdaVal lam => lam with { CaptureScope = dst },
-        BlockVal blk => blk with { CaptureScope = dst },
-        _ => f,
-    };
-
     internal static RuntimeValue CopyValue(RuntimeValue v) => v switch
     {
 
-        ListVal l => CopyTableInto(new ListVal([.. l.Elements]), l),
-        SetVal s => CopyTableInto(new SetVal([.. s.Elements]), s),
-        DictVal d => CopyTableInto(new DictVal(new Dictionary<RuntimeValue, RuntimeValue>(d.Entries)), d),
+        ListVal l => new ListVal([.. l.Elements]),
+        SetVal s => new SetVal([.. s.Elements]),
+        DictVal d => new DictVal(new Dictionary<RuntimeValue, RuntimeValue>(d.Entries)),
 
-        JsonVal j => CopyTableInto(new JsonVal(j.Token), j),
+        JsonVal j => new JsonVal(j.Token),
         _ => v,
     };
 
     internal static bool HasOwnTable(RuntimeValue v)
-        => v is ObjectVal and not (FunctionVal or ModuleVal or PropertyVal or ScopeVal);
-
-    private static T CopyTableInto<T>(T copy, ObjectVal src) where T : ObjectVal
-    {
-        var dst = copy.Scope;
-
-        if (src.Scope.Parent is { } lexical) dst.Reparent(lexical);
-        foreach (var kv in src.Scope.Variables)
-        {
-            var value = Rebind(kv.Value.Value, dst);
-
-            var v = dst.DefineOrReplace(kv.Key, value);
-            foreach (var a in kv.Value.Attrs) v.SetAttr(a);
-        }
-
-        dst.DefineOrReplace(ObjectVal.ThisMember, copy);
-        return copy;
-    }
+        => v is ObjectVal and not FunctionVal;
 }
