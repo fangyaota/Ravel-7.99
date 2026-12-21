@@ -1,0 +1,142 @@
+{
+    "name": "Ravel Bytecode",
+    "scopeName": "source.ravb",
+    "patterns": [
+        {
+            "include": "#file-title"
+        },
+        {
+            "include": "#heading"
+        },
+        {
+            "include": "#instruction"
+        },
+        {
+            "include": "#comment"
+        },
+        {
+            "include": "#row"
+        }
+    ],
+    "repository": {
+        "file-title": {
+            "comment": "文件路径标题行，例如 ──── C:/x/y.rav ────",
+            "match": "^─{2,}[ \\t]+.*?[ \\t]+─{2,}$",
+            "name": "entity.name.filename.ravb"
+        },
+        "heading": {
+            "comment": "居中表头，例如 -------- 常量表 --------",
+            "match": "^(-{2,})([ \\t]+)(\\S.*?)([ \\t]+)(-{2,})$",
+            "captures": {
+                "1": {
+                    "name": "punctuation.definition.heading.ravb"
+                },
+                "3": {
+                    "name": "entity.name.section.ravb"
+                },
+                "5": {
+                    "name": "punctuation.definition.heading.ravb"
+                }
+            }
+        },
+        "instruction": {
+            "comment": "指令行：序号  行:列  操作码 操作数  # 解释",
+            "match": "^(\\s*\\d+)(\\s+)(\\d+:\\d+)(\\s+)([A-Z][A-Za-z]+)(.*?)(\\s*)(#.*)?$",
+            "captures": {
+                "1": {
+                    "name": "constant.numeric.index.ravb"
+                },
+                "3": {
+                    "name": "constant.numeric.location.ravb"
+                },
+                "5": {
+                    "name": "support.function.opcode.ravb"
+                },
+                "6": {
+                    "patterns": [
+                        {
+                            "match": "\\b(?:LdCst|Load|Define|Assign|GetMbr|SetMbr|Call|AsgnOp|Pop|MkList|MkSet|MkDict|MkRng|MkBlk|DefLam|SetAut|WarnFn|MkCode|GetSlV|GetSlM|SetSlV|SetSlM|ChkMbr|Reject|BegMbr|ResMbr|Jmp|Arg|JmpF|Swap|SetArg|HalfCt|With|Ravel|Using|Import|Eval|New|Impl|Seq|Comps|Trait|CallCC|Export|RunBc)\\b",
+                            "name": "support.function.opcode.ravb"
+                        },
+                        {
+                            "include": "#values"
+                        },
+                        {
+                            "match": "\\b[A-Z][A-Za-z0-9]*\\b",
+                            "name": "support.type.ravb"
+                        }
+                    ]
+                },
+                "8": {
+                    "name": "comment.line.number-sign.ravb"
+                }
+            }
+        },
+        "row": {
+            "comment": "常量表和名字表的行：序号  值",
+            "match": "^(\\s*\\d+)(\\s{2,})(.*)$",
+            "captures": {
+                "1": {
+                    "name": "constant.numeric.index.ravb"
+                },
+                "3": {
+                    "patterns": [
+                        {
+                            "include": "#values"
+                        }
+                    ]
+                }
+            }
+        },
+        "comment": {
+            "match": "#.*$",
+            "name": "comment.line.number-sign.ravb"
+        },
+        "values": {
+            "patterns": [
+                {
+                    "include": "#string"
+                },
+                {
+                    "include": "#char"
+                },
+                {
+                    "include": "#number"
+                },
+                {
+                    "include": "#language"
+                }
+            ]
+        },
+        "string": {
+            "begin": "\"",
+            "end": "\"",
+            "name": "string.quoted.double.ravb",
+            "patterns": [
+                {
+                    "match": "\\\\.",
+                    "name": "constant.character.escape.ravb"
+                }
+            ]
+        },
+        "char": {
+            "begin": "'",
+            "end": "'",
+            "name": "string.quoted.single.ravb",
+            "patterns": [
+                {
+                    "match": "\\\\.",
+                    "name": "constant.character.escape.ravb"
+                }
+            ]
+        },
+        "number": {
+            "match": "-?(?:\\d+\\.\\d+(?:[eE][+-]?\\d+)?|\\d+)(?:[eE][+-]?\\d+)?n?",
+            "name": "constant.numeric.ravb"
+        },
+        "language": {
+            "match": "\\b(?:true|false|NaN|Inf)\\b|\\(\\)",
+            "name": "constant.language.ravb"
+        }
+    }
+}

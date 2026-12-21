@@ -102,11 +102,11 @@ vscode-ravel/      VS Code 扩展
 
 打开仓库就有任务：`Ctrl+Shift+B` 跑当前文件，`F5` 调试；命令面板里还能挑词跑测试、开 REPL。
 
-扩展不是打开仓库就生效的，要接进扩展目录（目录联接，改源码、重载窗口就见效）：
+扩展不是打开仓库就生效的，要接进扩展目录（目录联接，改源码、重载窗口就见效）。`.rava` 按 Ravel 源码高亮，`.ravb` 按字节码转储格式高亮：
 
 ```bash
 cd "%USERPROFILE%\.vscode\extensions"
-cmd //c mklink /J "ravel.ravel-language-0.5.0" "D:\path\to\ravel\vscode-ravel"
+cmd //c mklink /J "ravel.ravel-language-0.7.0" "D:\path\to\ravel\vscode-ravel"
 ```
 
 版本号在文件夹名里，`package.json` 升了顺手改这个名。

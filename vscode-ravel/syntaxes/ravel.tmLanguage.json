@@ -2,15 +2,42 @@
     "name": "Ravel",
     "scopeName": "source.ravel",
     "patterns": [
-        { "include": "#strings" },
-        { "include": "#attributes" },
-        { "include": "#comments" },
-        { "include": "#numbers" },
-        { "include": "#modifiers" },
-        { "include": "#constants" },
-        { "include": "#control" },
-        { "include": "#operators" },
-        { "include": "#support" }
+        {
+            "include": "#strings"
+        },
+        {
+            "include": "#attributes"
+        },
+        {
+            "include": "#comments"
+        },
+        {
+            "include": "#numbers"
+        },
+        {
+            "include": "#definitions"
+        },
+        {
+            "include": "#properties"
+        },
+        {
+            "include": "#modifiers"
+        },
+        {
+            "include": "#constants"
+        },
+        {
+            "include": "#control"
+        },
+        {
+            "include": "#lambda-parameters"
+        },
+        {
+            "include": "#operators"
+        },
+        {
+            "include": "#support"
+        }
     ],
     "repository": {
         "attributes": {
@@ -22,16 +49,22 @@
                     "name": "meta.attribute.ravel",
                     "patterns": [
                         {
-                            "match": "\\b(Expand|Include|MoreControlFlow|IgnoreTypes|Warn|NoLower)\\b",
+                            "match": "\\b(Expand|Include|Library|MoreControlFlow|IgnoreTypes|Warn|NoLower|AutoImport|AggressiveInline)\\b",
                             "name": "entity.other.attribute-name.ravel"
                         },
                         {
                             "begin": "\\[",
                             "end": "\\]",
                             "name": "meta.bracket.ravel",
-                            "patterns": [ { "include": "$self" } ]
+                            "patterns": [
+                                {
+                                    "include": "$self"
+                                }
+                            ]
                         },
-                        { "include": "$self" }
+                        {
+                            "include": "$self"
+                        }
                     ]
                 }
             ]
@@ -53,7 +86,10 @@
                     "end": "'",
                     "name": "constant.character.ravel",
                     "patterns": [
-                        { "match": "\\\\.", "name": "constant.character.escape.ravel" }
+                        {
+                            "match": "\\\\.",
+                            "name": "constant.character.escape.ravel"
+                        }
                     ]
                 },
                 {
@@ -67,13 +103,20 @@
                     "end": "\"",
                     "name": "string.quoted.double.ravel",
                     "patterns": [
-                        { "match": "\\\\.", "name": "constant.character.escape.ravel" },
+                        {
+                            "match": "\\\\.",
+                            "name": "constant.character.escape.ravel"
+                        },
                         {
                             "comment": "`${表达式}` 里是**代码**(Ravel 只有这一种插值写法)—— 递归回整套语法,里面能再写字符串、再写插值。",
                             "begin": "\\$\\{",
                             "end": "\\}",
                             "name": "meta.embedded.expression.ravel",
-                            "patterns": [ { "include": "$self" } ]
+                            "patterns": [
+                                {
+                                    "include": "$self"
+                                }
+                            ]
                         }
                     ]
                 }
@@ -81,16 +124,22 @@
         },
         "comments": {
             "patterns": [
-                { "match": "#.*$", "name": "comment.line.number-sign.ravel" }
+                {
+                    "match": "#.*$",
+                    "name": "comment.line.number-sign.ravel"
+                }
             ]
         },
         "numbers": {
             "patterns": [
                 {
                     "comment": "数字 + 可选的类型后缀(`2n` 大整数 / `3i` 普通整数 / `2.5f` 浮点)。后缀后面不能再跟标识符字符 —— 和词法器那条规矩一致(`0if` 不是后缀)",
+                    "name": "constant.numeric.ravel",
                     "match": "\\b\\d+(\\.\\d+)?([nif](?![A-Za-z0-9_]))?\\b",
                     "captures": {
-                        "2": { "name": "storage.type.ravel" }
+                        "2": {
+                            "name": "storage.type.ravel"
+                        }
                     }
                 }
             ]
@@ -98,47 +147,68 @@
         "modifiers": {
             "patterns": [
                 {
-                    "match": "\\b(readonly|public|private|protected|internal|outdated|unreadable|by|core|local)\\b",
-                    "name": "storage.modifier.ravel"
+                    "match": "\\b(readonly|public|private|protected|internal|outdated|unreadable|by|core|local|class|interface)\\b",
+                    "name": "keyword.other.ravel"
                 }
             ]
         },
         "constants": {
             "patterns": [
-                { "match": "\\b(true|false|default|NaN|Inf)\\b", "name": "constant.language.ravel" }
+                {
+                    "match": "\\b(true|false|default|NaN|Inf)\\b",
+                    "name": "constant.language.ravel"
+                }
             ]
         },
         "operators": {
             "patterns": [
                 {
+                    "match": "\\b(and|or)\\b",
+                    "name": "keyword.operator.wordlike.ravel"
+                },
+                {
                     "comment": "多字符优先(`??=` 在 `??` 前、`..` 在 `.` 前 —— 和词法器里那张表的顺序一致)",
                     "match": "'[-+]|::=|::|:=|=>|->|:<|:>|<:|<<<|>>>|<<|>>|<\\||\\|>|===|!==|==|!=|<=|>=|&&|\\|\\||\\+=|-=|\\*=|/=|%=|\\?\\?=|\\?\\?|\\?\\.|\\.\\.",
                     "name": "keyword.operator.ravel"
                 },
-                { "match": "[-+*/%&|^!<>=~]", "name": "keyword.operator.ravel" },
-                { "match": "[:.,@]", "name": "punctuation.separator.ravel" }
+                {
+                    "match": "[-+*/%&|^!<>=~]",
+                    "name": "keyword.operator.ravel"
+                },
+                {
+                    "match": "[:.,@]",
+                    "name": "punctuation.separator.ravel"
+                }
             ]
         },
         "support": {
             "patterns": [
                 {
-                    "comment": "类型:小写别名(`prelude.rav` 那一批)+ `System.` 侧的权威名 + 引擎报错那一族",
-                    "match": "\\b(bool|bigfraction|bigint|char|class|dict|real|fraction|function|int|interface|list|object|pair|set|string|type|void|BaseInterface|BigFraction|BigInteger|Bool|Char|Continuation|Dict|Exception|Real|Fraction|Function|Integer|Interface|Json|List|Object|Pair|Property|Range|Ravel|Scope|Set|String|Tree|Type|Void|TypeError|NameError|AttributeError|IndexError|KeyError|ZeroDivisionError|AssertionError|AccessError|ArgumentError|ValueError|IoError|RegexError)\\b",
+                    "match": "(?<!\\.)\\b(bool|bigfraction|bigint|char|fraction|int|pair|Range|real|string|void)\\b",
+                    "name": "constant.language.ravel"
+                },
+                {
+                    "match": "(?<!\\.)\\b(list|set|dict|object|Ravel|function|type)\\b",
                     "name": "support.type.ravel"
                 },
                 {
-                    "comment": "接口:库里 `I` 开头那些(IMonad / IEnumerable / IList / IKey / IDict …)与 IValue —— 它们当类型用。",
+                    "comment": "`System.` 侧的权威类型名 + 引擎报错那一族",
+                    "match": "\\b(BaseInterface|BigFraction|BigInteger|Bool|Char|Continuation|Dict|Exception|Real|Fraction|Function|Integer|Interface|Json|List|Object|Pair|Property|Range|Ravel|Scope|Set|String|Tree|Type|Void|TypeError|NameError|AttributeError|IndexError|KeyError|ZeroDivisionError|AssertionError|AccessError|ArgumentError|ValueError|IoError|RegexError)\\b",
+                    "name": "support.type.ravel"
+                },
+                {
+                    "comment": "接口：库里 `I` 开头那些（IMonad / IEnumerable / IList / IKey / IDict …）与 IValue —— 它们当类型用。",
                     "match": "\\b(I[A-Z][A-Za-z0-9_]*)\\b",
                     "name": "support.type.ravel"
                 },
                 {
-                    "comment": "语言级函数/别名(都是 `prelude.rav` 里那些全局名)",
+                    "comment": "语言级函数/别名（都是 `prelude.rav` 里那些全局名）",
                     "match": "\\b(print|do|Cached|Some|None|typeof|assert|eval|with|using|use|impl|try|exit|input|unsafe|seal|currentScope|property|dataclass)\\b",
-                    "name": "support.function.ravel"
+                    "name": "entity.name.function.ravel"
                 },
                 {
-                    "comment": "标准库模块(`using \"xxx.rav\"` 之后是个全局名)",
-                    "match": "\\b(Math|Random|Regex|Time|Keys|Sorting|Test|Types|Io|IoMonad|Ex|Expected|Match|Generator|DataClass|Args|Cmd|Env)\\b",
+                    "comment": "标准库模块（`using \"xxx.rav\"` 之后是个全局名）",
+                    "match": "\\b(Math|Random|Regex|Time|Keys|Sorting|Test|Types|Io|IoMonad|Ex|Expected|Match|Generator|DataClass|Args|Cmd|Env|System|Iterator|Monad)\\b",
                     "name": "support.class.ravel"
                 },
                 {
@@ -146,9 +216,140 @@
                     "name": "variable.language.ravel"
                 },
                 {
-                    "comment": "点号后面的大驼峰 = 方法调用(`xs.Map f` / `d.Keys ()` / `Math.Sqrt x`)。字段与局部变量按约定是小写(`me.x` / `_n`),所以这条不误伤它们。",
+                    "comment": "点号后面的大驼峰 = 方法调用（`xs.Map f` / `d.Keys ()` / `Math.Sqrt x`）",
                     "match": "(?<=\\.)[A-Z][A-Za-z0-9_]*",
-                    "name": "support.function.ravel"
+                    "name": "entity.name.function.ravel"
+                },
+                {
+                    "comment": "点号后面的小写成员（字段/属性）：`me.x` / `p.foo`",
+                    "match": "(?<=\\.)[\\p{Ll}_][\\p{L}\\p{N}_]*",
+                    "name": "entity.name.variable.field.ravel"
+                },
+                {
+                    "comment": "未在内置表里登记的大驼峰标识符：类/类型名",
+                    "match": "\\b[A-Z][A-Za-z0-9_]*\\b",
+                    "name": "entity.name.type.ravel"
+                },
+                {
+                    "comment": "小写函数调用：`foo (x)`",
+                    "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*\\b(?=\\s*\\(|\\s+[\\p{L}_\\p{N}\"'\\[{])",
+                    "name": "entity.name.function.ravel"
+                },
+                {
+                    "comment": "其余标识符（局部变量、模式变量、参数使用处）",
+                    "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*\\b",
+                    "name": "variable.other.readwrite.ravel"
+                }
+            ]
+        },
+        "definitions": {
+            "patterns": [
+                {
+                    "comment": "类型定义：`名字 ::= class/interface …`",
+                    "match": "\\b([\\p{L}_][\\p{L}\\p{N}_]*)\\b(\\s*)(::=)(\\s*)(class|interface)\\b",
+                    "captures": {
+                        "1": {
+                            "name": "entity.name.type.ravel"
+                        },
+                        "3": {
+                            "name": "keyword.operator.ravel"
+                        },
+                        "5": {
+                            "name": "keyword.other.ravel"
+                        }
+                    }
+                },
+                {
+                    "comment": "函数定义：`名字 := (…) => …` 或 `名字 := x => …`",
+                    "match": "\\b([\\p{L}_][\\p{L}\\p{N}_]*)\\b(?=\\s*:=\\s*(?:\\([^()\\r\\n]*\\)|[^\\s(][\\p{L}\\p{N}_]*)\\s*=>)",
+                    "captures": {
+                        "1": {
+                            "name": "entity.name.function.ravel"
+                        }
+                    }
+                },
+                {
+                    "comment": "值定义：`名字 := …` 与 `名字 ::= …`",
+                    "match": "\\b([\\p{L}_][\\p{L}\\p{N}_]*)\\b(?=\\s*::?=)",
+                    "captures": {
+                        "1": {
+                            "name": "variable.other.readwrite.ravel"
+                        }
+                    }
+                }
+            ]
+        },
+        "properties": {
+            "patterns": [
+                {
+                    "comment": "行首的字段/变量声明：`x: int = 1`（可带修饰符）",
+                    "match": "^(\\s*)((?:(?:readonly|public|private|protected|internal|outdated|unreadable|by|core|local)\\b\\s+)*)([\\p{L}_][\\p{L}\\p{N}_]*)(?=\\s*:(?![:=]))",
+                    "captures": {
+                        "2": {
+                            "patterns": [
+                                {
+                                    "include": "#modifiers"
+                                }
+                            ]
+                        },
+                        "3": {
+                            "name": "entity.name.variable.field.ravel"
+                        }
+                    }
+                }
+            ]
+        },
+        "lambda-parameters": {
+            "patterns": [
+                {
+                    "comment": "括号里的参数表，后面跟 `=>`：`(a: int b: int) =>`",
+                    "begin": "\\((?=[^()\\r\\n]*\\)\\s*=>)",
+                    "end": "\\)",
+                    "name": "meta.function.parameters.ravel",
+                    "patterns": [
+                        {
+                            "begin": "\\[",
+                            "end": "\\]",
+                            "patterns": [
+                                {
+                                    "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*\\b",
+                                    "name": "variable.parameter.ravel"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "带类型注解的参数：`name: type`（类型交给整套语法决定颜色）",
+                            "match": "([\\p{L}_][\\p{L}\\p{N}_]*)\\b(\\s*)(:)(\\s*)([\\p{L}_][\\p{L}\\p{N}_]*)?",
+                            "captures": {
+                                "1": {
+                                    "name": "variable.parameter.ravel"
+                                },
+                                "3": {
+                                    "name": "punctuation.separator.ravel"
+                                },
+                                "5": {
+                                    "patterns": [
+                                        {
+                                            "include": "$self"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "comment": "无类型注解的参数：`(x) =>`",
+                            "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*\\b(?=\\s*(?:,|\\)))",
+                            "name": "variable.parameter.ravel"
+                        },
+                        {
+                            "include": "$self"
+                        }
+                    ]
+                },
+                {
+                    "comment": "单参数简写：`x => …`",
+                    "match": "\\b[\\p{L}_][\\p{L}\\p{N}_]*\\b(?=\\s*=>)",
+                    "name": "variable.parameter.ravel"
                 }
             ]
         }

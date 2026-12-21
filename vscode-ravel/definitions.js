@@ -510,6 +510,10 @@ function lineOf(source, line) {
 
 module.exports = {
     BUILTIN_KEY,
+    mask,
+    parenBack,
+    bindNames,
+    lineIndexer,
     indexDefinitions,
     definitionsNamed,
     moduleNameOf,

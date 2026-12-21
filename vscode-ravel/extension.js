@@ -6,6 +6,7 @@ const os = require('os');
 const { foldingRanges } = require('./folding');
 const { wordAt, findDefinition, findDefinitions, lineOf, indexDefinitions } = require('./definitions');
 const hints = require('./hints');
+const { parameterTokens } = require('./semantic');
 
 /** @type {vscode.OutputChannel | undefined} */
 let channel;
@@ -66,11 +67,11 @@ function runToChannel(dll, args, title, env) {
 async function currentRavelFile() {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
-        vscode.window.showWarningMessage('先打开一个 .rav 文件。');
+        vscode.window.showWarningMessage('先打开一个 .rav 或 .rava 文件。');
         return null;
     }
     if (editor.document.languageId !== 'ravel') {
-        vscode.window.showWarningMessage('当前文件不是 Ravel 文件（.rav）。');
+        vscode.window.showWarningMessage('当前文件不是 Ravel 文件（.rav 或 .rava）。');
         return null;
     }
     if (editor.document.isDirty && !(await editor.document.save())) {
@@ -604,6 +605,7 @@ const symbolProvider = {
 };
 
 function activate(context) {
+    const semanticLegend = new vscode.SemanticTokensLegend(['parameter'], []);
     context.subscriptions.push(
         vscode.commands.registerCommand('ravel.runFile', runFile),
         vscode.commands.registerCommand('ravel.runFileInTerminal', runFileInTerminal),
@@ -619,6 +621,15 @@ function activate(context) {
         vscode.languages.registerCompletionItemProvider({ language: 'ravel' }, completionProvider, '.', '"'),
         vscode.languages.registerSignatureHelpProvider({ language: 'ravel' }, signatureProvider, '('),
         vscode.languages.registerDocumentSymbolProvider({ language: 'ravel' }, symbolProvider),
+        vscode.languages.registerDocumentSemanticTokensProvider({ language: 'ravel' }, {
+            provideDocumentSemanticTokens(document) {
+                const builder = new vscode.SemanticTokensBuilder(semanticLegend);
+                for (const t of parameterTokens(document.getText())) {
+                    builder.push(t.line, t.character, t.length, 0, 0);
+                }
+                return builder.build();
+            },
+        }, semanticLegend),
         vscode.workspace.onDidSaveTextDocument(invalidateLibDocs)
     );
 }

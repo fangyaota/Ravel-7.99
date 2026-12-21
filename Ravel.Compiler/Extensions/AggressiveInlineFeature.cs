@@ -2,6 +2,17 @@ namespace Ravel;
 
 using Ravel.Runtime;
 
+// AggressiveInline 按名字和调用形态直接内联内建控制调用，不做作用域和成员查找。
+// 激进假设：
+// 1. 内建控制名不被遮蔽或重定义：using/eval/export/with/Ravel/while 的标识符调用，
+//    以及 .While/.Evaluate/.Map/.Foreach/.Where/.All/.Any/.Find/.SortBy/.Fold 成员调用。
+// 2. .While 的接收者每轮重新求值，假设 c 在循环内不变且 getter 无副作用。
+// 3. while 的条件和循环体为字面块时编进当前帧，假设块捕获当前作用域；
+//    非字面块按无参可调处理。
+// 4. t.Evaluate () 视为 RunBc，假设 t 是 ByteCodes 且非自定义 Evaluate。
+// 5. 序列方法视为内建 self-binding 方法，标准形态 xs.Method fn / xs.Fold init fn。
+// 6. 实参类型只由对应 opcode 检查（字符串/模块/块）。
+// 7. callcc、>>/<<、构造、impl、trait 不内联。
 public sealed class AggressiveInlineFeature : CompilerFeature
 {
     public override string Name => "AggressiveInline";

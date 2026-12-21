@@ -1,12 +1,13 @@
 {
     "name": "ravel-language",
     "displayName": "Ravel",
-    "description": "Ravel 语言支持：语法高亮（含原始字符串、字符字面量、#[…] 属性）、折叠（按 {} 分块 + 注释段）、补全 / 签名提示 / 大纲、跳转定义 / 悬停、运行 .rav 文件与挑词跑测试、打开 REPL、查看去糖后的代码（.rava）、查看可视化字节码（.ravb）、生成 .ravc",
-    "version": "0.6.0",
+    "description": "Ravel 语言支持：语法高亮（含原始字符串、字符字面量、#[…] 属性）、折叠（按 {} 分块 + 注释段）、补全 / 签名提示 / 大纲、跳转定义 / 悬停、运行 .rav/.rava 文件与挑词跑测试、打开 REPL、查看去糖后的代码（.rava）、查看可视化字节码（.ravb，带高亮）、生成 .ravc",
+    "version": "0.7.0",
     "publisher": "ravel",
     "license": "MIT",
     "activationEvents": [
-        "onLanguage:ravel"
+        "onLanguage:ravel",
+        "onLanguage:ravb"
     ],
     "engines": {
         "vscode": "^1.74.0"
@@ -24,9 +25,21 @@
                     "ravel"
                 ],
                 "extensions": [
-                    ".rav"
+                    ".rav",
+                    ".rava"
                 ],
                 "configuration": "./language-configuration.json"
+            },
+            {
+                "id": "ravb",
+                "aliases": [
+                    "Ravel Bytecode",
+                    "ravb"
+                ],
+                "extensions": [
+                    ".ravb"
+                ],
+                "configuration": "./ravb-language-configuration.json"
             }
         ],
         "grammars": [
@@ -34,12 +47,17 @@
                 "language": "ravel",
                 "scopeName": "source.ravel",
                 "path": "./syntaxes/ravel.tmLanguage.json"
+            },
+            {
+                "language": "ravb",
+                "scopeName": "source.ravb",
+                "path": "./syntaxes/ravb.tmLanguage.json"
             }
         ],
         "commands": [
             {
                 "command": "ravel.runFile",
-                "title": "运行当前 .rav 文件",
+                "title": "运行当前 Ravel 文件",
                 "category": "Ravel"
             },
             {
@@ -104,22 +122,22 @@
             "explorer/context": [
                 {
                     "command": "ravel.runFileInTerminal",
-                    "when": "resourceExtname == .rav",
+                    "when": "resourceExtname == .rav || resourceExtname == .rava",
                     "group": "navigation@1"
                 },
                 {
                     "command": "ravel.showDesugared",
-                    "when": "resourceExtname == .rav",
+                    "when": "resourceExtname == .rav || resourceExtname == .rava",
                     "group": "navigation@2"
                 },
                 {
                     "command": "ravel.showBytecode",
-                    "when": "resourceExtname == .rav",
+                    "when": "resourceExtname == .rav || resourceExtname == .rava",
                     "group": "navigation@3"
                 },
                 {
                     "command": "ravel.generateRavc",
-                    "when": "resourceExtname == .rav",
+                    "when": "resourceExtname == .rav || resourceExtname == .rava",
                     "group": "navigation@4"
                 }
             ]

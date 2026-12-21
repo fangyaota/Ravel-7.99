@@ -91,15 +91,17 @@ public partial class Parser
         if (!policy.Args) return e;
 
         if (GetFlag("MoreControlFlow") && e is IdentifierExpr { Name: "while" } or MemberAccess { Member: "While" })
-            return ParsePostfixRest(e, policy.WithBlocks);
+            return ParseClimbRest(ParsePostfixRest(e, policy.WithBlocks), policy, 0);
 
+        var hadBlocks = false;
         while (Check(TokenType.LeftBrace))
         {
             e = new CallExpr(e, ParsePrimary()) { Line = e.Line, Column = e.Column };
             e = ParsePostfixRest(e, policy);
+            hadBlocks = true;
         }
 
-        return e;
+        return hadBlocks ? ParseClimbRest(e, policy, 0) : e;
     }
 
     private LambdaExpr Thunk(Expression e, Token at)
@@ -122,7 +124,11 @@ public partial class Parser
     {
         using var _climb = ExprDepth.Begin(this);
         var left = ParsePower(policy);
+        return ParseClimbRest(left, policy, minBp);
+    }
 
+    private Expression ParseClimbRest(Expression left, Postfix policy, int minBp)
+    {
         while (true)
         {
             var t = Peek();
