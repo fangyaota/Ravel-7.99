@@ -1,17 +1,18 @@
 namespace Ravel.Runtime;
 
-public record PairVal : ObjectVal
+public record PairVal : RuntimeValue
 {
     public RuntimeValue Key { get; init; }
 
     public RuntimeValue Value { get; init; }
 
-    public PairVal(RuntimeValue key, RuntimeValue value, Scope? members = null)
-        : base(BuiltinClasses.Pair, members)
+    public PairVal(RuntimeValue key, RuntimeValue value)
     {
         Key = key;
         Value = value;
     }
+
+    public override ObjectVal Type => BuiltinClasses.Pair;
 
     public override string ToString() => ShowDepth.Guard(() => Cell(Key) + " -> " + Value);
 

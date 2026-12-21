@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace Ravel.Runtime;
@@ -41,7 +41,7 @@ internal static partial class BuiltinClasses
             JTokenType.Integer => AsInt(v.Value),
             JTokenType.Float => new RealVal(Convert.ToDouble(v.Value)),
             JTokenType.String => new StringVal(v.Value as string ?? ""),
-            JTokenType.Boolean => new BoolVal(v.Value is true),
+            JTokenType.Boolean => BoolVal.Of(v.Value is true),
             JTokenType.Null or JTokenType.Undefined => VoidVal.Instance,
             _ => throw new RuntimeException(Messages.T("runtime.json.extract_unsupported", v.Type), ErrorKind.Value),
         },

@@ -21,7 +21,7 @@ public sealed record LambdaVal(string ParamName, ObjectVal ParamType, BcChunk Ch
         var outer = new List<string>();
         for (var scope = CaptureScope; scope != null;)
         {
-            if (scope.LookupField("self")?.Value is not FunctionVal caller) break;
+            if (scope.Caller is not { } caller) break;
             var name = caller switch
             {
                 LambdaVal l => l.ParamName,

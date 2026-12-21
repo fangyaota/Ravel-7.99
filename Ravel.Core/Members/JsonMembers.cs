@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -23,7 +23,7 @@ internal static class JsonMembers
     });
 
     [ClassMethod("IsNull")]
-    private static RuntimeValue IsNull(RuntimeValue self) => new BoolVal(
+    private static RuntimeValue IsNull(RuntimeValue self) => BoolVal.Of(
         ((JsonVal)self).Token.Type is JTokenType.Null or JTokenType.Undefined);
 
     [ClassMethod("Get")]
@@ -129,7 +129,7 @@ internal static class JsonMembers
 
     [ClassMethod("Remove")]
     private static RuntimeValue Remove(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(BuiltinClasses.ObjOf(self, "Remove").Remove(BuiltinClasses.TextArg(arg, Messages.T("runtime.what.key_of", "Json.Remove"))));
+        => BoolVal.Of(BuiltinClasses.ObjOf(self, "Remove").Remove(BuiltinClasses.TextArg(arg, Messages.T("runtime.what.key_of", "Json.Remove"))));
 
     [ClassMethod("RemoveAt")]
     private static RuntimeValue RemoveAt(RuntimeValue self, RuntimeValue arg)

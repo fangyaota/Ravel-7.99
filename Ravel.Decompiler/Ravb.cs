@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Globalization;
 using System.Numerics;
@@ -113,8 +113,8 @@ internal static class Ravb
     private static RuntimeValue ParseConst(string text)
     {
         if (text == "()") return VoidVal.Instance;
-        if (text == "true") return new BoolVal(true);
-        if (text == "false") return new BoolVal(false);
+        if (text == "true") return BoolVal.True;
+        if (text == "false") return BoolVal.False;
         if (text == "NaN") return new RealVal(double.NaN);
         if (text is "Inf" or "Infinity") return new RealVal(double.PositiveInfinity);
         if (text is "-Inf" or "-Infinity") return new RealVal(double.NegativeInfinity);

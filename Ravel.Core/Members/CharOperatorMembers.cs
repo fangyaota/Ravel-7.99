@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
@@ -8,27 +8,27 @@ internal static class CharOperatorMembers
 
     [ClassOp("==")]
     private static RuntimeValue Equal(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(b is CharVal o && ((CharVal)a).Value == o.Value);
+        => BoolVal.Of(b is CharVal o && ((CharVal)a).Value == o.Value);
 
     [ClassOp("!=")]
     private static RuntimeValue NotEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(b is not CharVal o || ((CharVal)a).Value != o.Value);
+        => BoolVal.Of(b is not CharVal o || ((CharVal)a).Value != o.Value);
 
     [ClassOp("<")]
     private static RuntimeValue Less(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(((CharVal)a).Value < BuiltinClasses.Operand<CharVal>(b, "<").Value);
+        => BoolVal.Of(((CharVal)a).Value < BuiltinClasses.Operand<CharVal>(b, "<").Value);
 
     [ClassOp(">")]
     private static RuntimeValue Greater(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(((CharVal)a).Value > BuiltinClasses.Operand<CharVal>(b, ">").Value);
+        => BoolVal.Of(((CharVal)a).Value > BuiltinClasses.Operand<CharVal>(b, ">").Value);
 
     [ClassOp("<=")]
     private static RuntimeValue LessOrEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(((CharVal)a).Value <= BuiltinClasses.Operand<CharVal>(b, "<=").Value);
+        => BoolVal.Of(((CharVal)a).Value <= BuiltinClasses.Operand<CharVal>(b, "<=").Value);
 
     [ClassOp(">=")]
     private static RuntimeValue GreaterOrEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(((CharVal)a).Value >= BuiltinClasses.Operand<CharVal>(b, ">=").Value);
+        => BoolVal.Of(((CharVal)a).Value >= BuiltinClasses.Operand<CharVal>(b, ">=").Value);
 
     [ClassOp("+")]
     private static RuntimeValue Concat(RuntimeValue a, RuntimeValue b)

@@ -5,8 +5,8 @@ public partial class Interpreter
     private (FunctionVal Fn, bool Builtin) BindOperator(RuntimeValue left, string op)
     {
         var fn = left.MemberScope.LookupField(op)?.Value as FunctionVal;
-        if (fn == null && left is ObjectVal o && HasTraitOperator(o, op))
-            return (new BoundTraitOp(o, op), false);
+        if (fn == null && HasTraitOperator(left, op))
+            return (new BoundTraitOp(left, op), false);
 
         if (fn == null)
             throw new RuntimeException(Messages.T("runtime.operator.unsupported", left.Type, op), ErrorKind.Type);
@@ -17,8 +17,8 @@ public partial class Interpreter
     private static FunctionVal BindSelf(FunctionVal fn, RuntimeValue self)
         => fn is ISelfBinding ? ObjectVal.BindMethod(fn, self) : fn;
 
-    private bool HasTraitOperator(ObjectVal self, string op)
-        => (self.Scope.LookupField(op) is { } own && own.HasAttr(Attr.By))
+    private bool HasTraitOperator(RuntimeValue self, string op)
+        => (self.MemberScope.LookupField(op) is { } own && own.HasAttr(Attr.By))
            || BuiltinClasses.TraitSlot(this, self, op) != null;
 
     private static readonly RealVal PositiveInfinity = new(double.PositiveInfinity);

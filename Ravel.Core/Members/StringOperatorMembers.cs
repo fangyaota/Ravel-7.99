@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
@@ -8,11 +8,11 @@ internal static class StringOperatorMembers
 
     [ClassOp("==")]
     private static RuntimeValue Equal(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(b is StringVal o && ((StringVal)a).Value == o.Value);
+        => BoolVal.Of(b is StringVal o && ((StringVal)a).Value == o.Value);
 
     [ClassOp("!=")]
     private static RuntimeValue NotEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(b is not StringVal o || ((StringVal)a).Value != o.Value);
+        => BoolVal.Of(b is not StringVal o || ((StringVal)a).Value != o.Value);
 
     [ClassOp("+")]
     private static RuntimeValue Concat(RuntimeValue a, RuntimeValue b)
@@ -24,17 +24,17 @@ internal static class StringOperatorMembers
 
     [ClassOp("<")]
     private static RuntimeValue Less(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(string.CompareOrdinal(((StringVal)a).Value, BuiltinClasses.Operand<StringVal>(b, "<").Value) < 0);
+        => BoolVal.Of(string.CompareOrdinal(((StringVal)a).Value, BuiltinClasses.Operand<StringVal>(b, "<").Value) < 0);
 
     [ClassOp(">")]
     private static RuntimeValue Greater(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(string.CompareOrdinal(((StringVal)a).Value, BuiltinClasses.Operand<StringVal>(b, ">").Value) > 0);
+        => BoolVal.Of(string.CompareOrdinal(((StringVal)a).Value, BuiltinClasses.Operand<StringVal>(b, ">").Value) > 0);
 
     [ClassOp("<=")]
     private static RuntimeValue LessOrEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(string.CompareOrdinal(((StringVal)a).Value, BuiltinClasses.Operand<StringVal>(b, "<=").Value) <= 0);
+        => BoolVal.Of(string.CompareOrdinal(((StringVal)a).Value, BuiltinClasses.Operand<StringVal>(b, "<=").Value) <= 0);
 
     [ClassOp(">=")]
     private static RuntimeValue GreaterOrEqual(RuntimeValue a, RuntimeValue b)
-        => new BoolVal(string.CompareOrdinal(((StringVal)a).Value, BuiltinClasses.Operand<StringVal>(b, ">=").Value) >= 0);
+        => BoolVal.Of(string.CompareOrdinal(((StringVal)a).Value, BuiltinClasses.Operand<StringVal>(b, ">=").Value) >= 0);
 }

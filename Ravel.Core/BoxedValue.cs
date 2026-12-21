@@ -12,7 +12,7 @@ public readonly struct BoxedValue(RuntimeValue value, IInterpreter interp)
             ModuleVal mv => mv.Scope.Contains(name) ? mv.Scope.Lookup(name) : null,
 
             ObjectVal obj => obj.Scope.LookupField(name) ?? BuiltinClasses.ClassBySlot(obj, name),
-            _ => null,
+            _ => value.MemberScope.LookupField(name),
         };
 
         var prop = vr?.Value;
@@ -37,10 +37,9 @@ public readonly struct BoxedValue(RuntimeValue value, IInterpreter interp)
         if (Value.MemberScope.LookupField(op)?.Value is FunctionVal fn)
             return fn;
 
-        if (Value is ObjectVal o
-            && ((o.Scope.LookupField(op) is { } own && own.HasAttr(Attr.By))
-                || BuiltinClasses.TraitSlot(interp, o, op) != null))
-            return new BoundTraitOp(o, op);
+        if ((Value.MemberScope.LookupField(op) is { } own && own.HasAttr(Attr.By))
+            || BuiltinClasses.TraitSlot(interp, Value, op) != null)
+            return new BoundTraitOp(Value, op);
 
         throw new RuntimeException(Messages.T("runtime.operator.unsupported", Value.Type, op), ErrorKind.Type);
     }

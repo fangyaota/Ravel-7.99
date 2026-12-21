@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 internal static partial class BuiltinClasses
 {
@@ -216,7 +216,7 @@ internal static partial class BuiltinClasses
     {
         if (type == Int) return IntVal.Of(0);
         if (type == Real) return new RealVal(0);
-        if (type == Bool) return new BoolVal(false);
+        if (type == Bool) return BoolVal.False;
         if (type == String) return new StringVal("");
         if (type == Char) return new CharVal('\0');
         if (type == BigInt) return new BigIntVal(0);

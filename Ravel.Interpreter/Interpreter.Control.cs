@@ -397,7 +397,7 @@ public partial class Interpreter
                 case SeqMode.All:
                     if (!Yes(got, state.Label))
                     {
-                        FinishSeq(cf, new BoolVal(false));
+                        FinishSeq(cf, BoolVal.False);
                         return;
                     }
 
@@ -405,7 +405,7 @@ public partial class Interpreter
                 case SeqMode.Any:
                     if (Yes(got, state.Label))
                     {
-                        FinishSeq(cf, new BoolVal(true));
+                        FinishSeq(cf, BoolVal.True);
                         return;
                     }
 
@@ -461,7 +461,7 @@ public partial class Interpreter
         {
             if (mode == SeqMode.Any && fnArg is VoidVal)
             {
-                cf.Stack.Add(new BoolVal(elems.Count > 0));
+                cf.Stack.Add(BoolVal.Of(elems.Count > 0));
                 return;
             }
 
@@ -471,8 +471,8 @@ public partial class Interpreter
         RuntimeValue acc = mode switch
         {
             SeqMode.Map or SeqMode.Where or SeqMode.SortBy => new ListVal([]),
-            SeqMode.All => new BoolVal(true),
-            SeqMode.Any => new BoolVal(false),
+            SeqMode.All => BoolVal.True,
+            SeqMode.Any => BoolVal.False,
             SeqMode.Fold => foldAcc,
             _ => VoidVal.Instance,
         };
@@ -517,8 +517,8 @@ public partial class Interpreter
     private static RuntimeValue SeqResult(SeqMode mode, RuntimeValue acc) => mode switch
     {
         SeqMode.Each => VoidVal.Instance,
-        SeqMode.All => new BoolVal(true),
-        SeqMode.Any => new BoolVal(false),
+        SeqMode.All => BoolVal.True,
+        SeqMode.Any => BoolVal.False,
         SeqMode.Find => throw new RuntimeException(Messages.T("runtime.sequence.find_no_match"), ErrorKind.Value),
 
         SeqMode.SortBy => new ListVal([.. BuiltinClasses
@@ -591,11 +591,11 @@ public partial class Interpreter
         }
 
         var args = OpArgs(cf, 3);
-        var self = Typed<ObjectVal>(args[0], "TraitOp", 0);
+        var self = args[0];
         var arg = args[1];
         var op = Typed<StringVal>(args[2], "TraitOp", 2).Value;
         RuntimeValue prop;
-        if (self.Scope.LookupField(op) is { } own && own.HasAttr(Attr.By))
+        if (self.MemberScope.LookupField(op) is { } own && own.HasAttr(Attr.By))
             prop = own.Value;
         else if (BuiltinClasses.TraitSlot(this, self, op) is { } hit)
             prop = BuiltinClasses.Activate(this, hit);

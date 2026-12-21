@@ -132,6 +132,7 @@ internal static class BcCompiler
                     case BcOp.Assign:
                     case BcOp.Load:
                     case BcOp.GetMbr:
+                    case BcOp.CalMbr:
                     case BcOp.DefLam:
                     case BcOp.GetSlV:
                     case BcOp.GetSlM:
@@ -348,6 +349,14 @@ internal static class BcCompiler
                 case CallExpr c:
                     if (CompilerExtensions.TryCompileCall(this, c))
                         break;
+                    if (c.Function is MemberAccess callMember)
+                    {
+                        CompileExpr(callMember.Object);
+                        CompileExpr(c.Argument);
+                        Emit(BcOp.CalMbr, c.Line, c.Column, Intern(callMember.Member));
+                        break;
+                    }
+
                     CompileExpr(c.Function);
                     CompileExpr(c.Argument);
                     Emit(BcOp.Call, c.Line, c.Column);
@@ -490,9 +499,8 @@ internal static class BcCompiler
             if (Lowering.IsMemberOperator(b.Op))
             {
                 CompileExpr(b.Left);
-                Emit(BcOp.GetMbr, b.Line, b.Column, Intern(b.Op));
                 CompileExpr(b.Right);
-                Emit(BcOp.Call, b.Line, b.Column);
+                Emit(BcOp.CalMbr, b.Line, b.Column, Intern(b.Op));
                 return;
             }
 

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Numerics;
 
 namespace Ravel.Runtime;
@@ -30,7 +30,7 @@ internal static class NetBridge
     {
         null => VoidVal.Instance,
         RuntimeValue rv => rv,
-        bool b => new BoolVal(b),
+        bool b => BoolVal.Of(b),
         string s => new StringVal(s),
         char c => new CharVal(c),
         byte or sbyte or short or ushort or int => IntVal.Of(Convert.ToInt32(o)),

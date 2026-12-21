@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Linq;
 using Ravel.Runtime.Values;
@@ -39,10 +39,10 @@ internal static class DotNetTypeMembers
     private static RuntimeValue Text(RuntimeValue self) => new StringVal(NetBridge.Show(BuiltinClasses.T(self)));
 
     [ClassMethod("IsValue")]
-    private static RuntimeValue IsValue(RuntimeValue self) => new BoolVal(BuiltinClasses.T(self).IsValueType);
+    private static RuntimeValue IsValue(RuntimeValue self) => BoolVal.Of(BuiltinClasses.T(self).IsValueType);
 
     [ClassMethod("IsInterface")]
-    private static RuntimeValue IsInterface(RuntimeValue self) => new BoolVal(BuiltinClasses.T(self).IsInterface);
+    private static RuntimeValue IsInterface(RuntimeValue self) => BoolVal.Of(BuiltinClasses.T(self).IsInterface);
 
     [ClassMethod("AsObject")]
     private static RuntimeValue AsObject(RuntimeValue self) => new DotNetVal(BuiltinClasses.T(self));

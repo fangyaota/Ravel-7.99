@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 internal static class SysModule
 {
@@ -86,8 +86,8 @@ internal static class SysModule
 
     private static void Constants(Scope scope)
     {
-        Def(scope, "True", BuiltinClasses.Bool, new BoolVal(true));
-        Def(scope, "False", BuiltinClasses.Bool, new BoolVal(false));
+        Def(scope, "True", BuiltinClasses.Bool, BoolVal.True);
+        Def(scope, "False", BuiltinClasses.Bool, BoolVal.False);
 
         Def(scope, "NaN", BuiltinClasses.Real, new RealVal(double.NaN));
         Def(scope, "Inf", BuiltinClasses.Real, new RealVal(double.PositiveInfinity));

@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
@@ -7,7 +7,7 @@ internal sealed class PairMembers : SequenceMembers
     internal static readonly IMemberSet Set = MemberSet.Scan(typeof(PairMembers), ValueCopyMembers.Set);
 
     [ClassProperty("IsConst", ReadOnly = true)]
-    private static RuntimeValue IsConst(RuntimeValue self) => new BoolVal(true);
+    private static RuntimeValue IsConst(RuntimeValue self) => BoolVal.True;
 
     [ClassMethod("!")]
     private static RuntimeValue Freeze(RuntimeValue self) => self;

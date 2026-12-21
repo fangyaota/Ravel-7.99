@@ -127,6 +127,19 @@ internal static class Decompiler
                     else Push(new CallExpr(fn, ExpectExpression(arg)));
                     break;
                 }
+                case BcOp.CalMbr:
+                {
+                    var arg = Pop();
+                    var obj = PopExpr();
+                    var fn = new MemberAccess(obj, Name(ins.A));
+                    if (arg is ExpandBody body)
+                    {
+                        if (body.Expression is { } expression) Push(new ExpandExpr(fn, expression));
+                        else PushStmt(new ExpandStatement(fn, body.Statement!));
+                    }
+                    else Push(new CallExpr(fn, ExpectExpression(arg)));
+                    break;
+                }
                 case BcOp.AsgnOp:
                 {
                     var right = PopExpr();

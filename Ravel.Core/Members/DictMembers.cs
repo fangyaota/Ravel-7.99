@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
@@ -37,7 +37,7 @@ internal sealed class DictMembers : ContainerMembers
 
     [ClassMethod("ContainsKey")]
     private static RuntimeValue HasKey(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((DictVal)self).Entries.ContainsKey(arg));
+        => BoolVal.Of(((DictVal)self).Entries.ContainsKey(arg));
 
     [ClassMethod("Keys")]
     private static RuntimeValue Keys(RuntimeValue self) => new ListVal([.. ((DictVal)self).Entries.Keys]);
@@ -52,7 +52,7 @@ internal sealed class DictMembers : ContainerMembers
     private static RuntimeValue RemoveKey(RuntimeValue self, RuntimeValue arg)
     {
         ContainerFreeze.NeedMutable(self, "dict.Remove");
-        return new BoolVal(((DictVal)self).Entries.Remove(arg));
+        return BoolVal.Of(((DictVal)self).Entries.Remove(arg));
     }
 
     [ClassMethod("Contains")]
@@ -60,13 +60,13 @@ internal sealed class DictMembers : ContainerMembers
     {
         var pair = BuiltinClasses.Arg<PairVal>(arg, "dict.Contains ", Messages.T("runtime.what.pair_argument"));
         var d = (DictVal)self;
-        return new BoolVal(d.Entries.TryGetValue(pair.Key, out var v)
+        return BoolVal.Of(d.Entries.TryGetValue(pair.Key, out var v)
                            && BuiltinClasses.StrictSame(v, pair.Value));
     }
 
     [ClassMethod("ContainsValue")]
     private static RuntimeValue HasValue(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((DictVal)self).Entries.Values.Any(v => BuiltinClasses.StrictSame(v, arg)));
+        => BoolVal.Of(((DictVal)self).Entries.Values.Any(v => BuiltinClasses.StrictSame(v, arg)));
 
     [ClassMethod("GetOr")]
     private static RuntimeValue GetOrElse(RuntimeValue self, RuntimeValue arg)

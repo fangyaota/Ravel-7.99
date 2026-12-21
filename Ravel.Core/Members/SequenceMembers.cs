@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Linq;
 using Ravel.Runtime.Values;
@@ -52,7 +52,7 @@ internal abstract class SequenceMembers
 
     [ClassMethod("IsEmpty")]
     private static RuntimeValue IsEmpty(RuntimeValue self)
-        => new BoolVal(self is DictVal d ? d.Entries.Count == 0 : !Items(self).Any());
+        => BoolVal.Of(self is DictVal d ? d.Entries.Count == 0 : !Items(self).Any());
 
     [ClassMethod("First")]
     private static RuntimeValue First(RuntimeValue self)

@@ -1,13 +1,7 @@
 ﻿namespace Ravel.Runtime;
 
-using System.Runtime.CompilerServices;
-
 public partial class Interpreter
 {
-    // 记录刚触发过自动导入的字节码位置：导入回来后重新执行同一条 Load 时，
-    // 若名字仍未解析，应当像旧 StepIdent 的 imported 分支那样报未定义，而不是再次导入。
-    private readonly ConditionalWeakTable<CodeFrame, StrongBox<int>> _codeImportResume = new();
-
     private static RuntimeValue Pop(CodeFrame cf)
     {
         var v = cf.Stack[^1];
@@ -40,12 +34,8 @@ public partial class Interpreter
                 case BcOp.Load:
                 {
                     var name = chunk.Names[ins.A];
-                    var resumed = false;
-                    if (_codeImportResume.TryGetValue(cf, out var pending) && pending.Value == ip)
-                    {
-                        _codeImportResume.Remove(cf);
-                        resumed = true;
-                    }
+                    var resumed = cf.ImportResumed;
+                    cf.ImportResumed = false;
 
                     var v = cf.Scope.LookupVar(name, out var owner);
                     if (v == null)
@@ -144,6 +134,31 @@ public partial class Interpreter
                     var arg = Pop(cf);
                     var fn = Pop(cf);
                     CallInto(cf, fn, arg);
+                    return;
+                }
+
+                case BcOp.CalMbr:
+                {
+                    var name = chunk.Names[ins.A];
+                    var arg = Pop(cf);
+                    var obj = Pop(cf);
+                    if (obj is BoolVal or not ObjectVal)
+                    {
+                        var slot = obj.MemberScope.LookupField(name);
+                        if (slot?.Value is BuiltinMethodVal direct)
+                        {
+                            cf.Stack.Add(direct.Invoke(this, obj, arg));
+                            break;
+                        }
+                    }
+
+                    if (BoxedValue.TryGetByGetter(this, obj, name) is { } getter)
+                    {
+                        PushTemplate(cf, ControlTemplates.MemberCall, RList<RuntimeValue>.Empty.Add(getter).Add(arg));
+                        return;
+                    }
+
+                    CallInto(cf, new BoxedValue(obj, this).GetMember(name).Value, arg);
                     return;
                 }
 
@@ -556,15 +571,13 @@ public partial class Interpreter
         if (lib == null) return false;
 
         cf.ImportIp = ip;
-        _codeImportResume.Remove(cf);
-        _codeImportResume.Add(cf, new StrongBox<int>(ip));
 
         var moduleList = new ListVal(lib.Modules.Select(m => (RuntimeValue)new StringVal(m)).ToList());
         _top = new CodeFrame(ControlTemplates.AutoImport.Chunk)
         {
             Parent = cf,
             Scope = cf.Scope,
-            ControlArgs = RList<RuntimeValue>.Empty.Add(new StringVal(lib.Path)).Add(moduleList).Add(new BoolVal(exported)),
+            ControlArgs = RList<RuntimeValue>.Empty.Add(new StringVal(lib.Path)).Add(moduleList).Add(BoolVal.Of(exported)),
         };
         return true;
     }

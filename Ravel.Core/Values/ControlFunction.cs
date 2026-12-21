@@ -46,6 +46,17 @@ public static class ControlTemplates
     public static readonly ControlTemplate ByteCodesEval = Make("ByteCodesEval", new BcIns(BcOp.RunBc));
     public static readonly ControlTemplate Export = Make("Export", new BcIns(BcOp.Export));
     public static readonly ControlTemplate AutoImport = Make("AutoImport", new BcIns(BcOp.Import));
+    public static readonly ControlTemplate MemberCall = new("MemberCall", new BcChunk
+    {
+        RootEnd = 5,
+        Code =
+        [
+            new(BcOp.Arg, 0), new(BcOp.LdCst, 0), new(BcOp.Call), new(BcOp.Arg, 1), new(BcOp.Call),
+        ],
+        Lines = new int[5],
+        Cols = new int[5],
+        Consts = [VoidVal.Instance],
+    });
 }
 
 public sealed record ControlFunction(ControlTemplate Template, int Arity, RList<RuntimeValue> Args)

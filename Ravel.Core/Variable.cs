@@ -6,11 +6,18 @@ public class Variable(string name, RuntimeValue initialValue)
     internal DefineSite Site { get; set; }
     internal ClassVal? DeclaredClass { get; set; }
     public RuntimeValue Value { get; private set; } = initialValue;
-    private readonly HashSet<string> _attrs = [];
+    private int _attrs;
 
-    public bool HasAttr(string a) => _attrs.Contains(a);
-    public void SetAttr(string a) => _attrs.Add(a);
-    public IEnumerable<string> Attrs => _attrs;
+    public bool HasAttr(string a) => (_attrs & DefineFlags.Of(a)) != 0;
+    public void SetAttr(string a) => _attrs |= DefineFlags.Of(a);
+    public IEnumerable<string> Attrs
+    {
+        get
+        {
+            foreach (var (bit, name) in DefineFlags.Attrs)
+                if ((_attrs & bit) != 0) yield return name;
+        }
+    }
 
     public void Assign(RuntimeValue newValue)
     {

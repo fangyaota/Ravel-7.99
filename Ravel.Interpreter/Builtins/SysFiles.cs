@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using static Ravel.Runtime.Interpreter;
 using static Ravel.Runtime.SysKit;
@@ -7,11 +7,11 @@ internal static class SysFiles
 {
     [Sys("FileExists")]
     public static RuntimeValue FileExists(RuntimeValue a)
-        => Fs("FileExists", () => new BoolVal(File.Exists(PathOf(a, "FileExists"))));
+        => Fs("FileExists", () => BoolVal.Of(File.Exists(PathOf(a, "FileExists"))));
 
     [Sys("DirExists")]
     public static RuntimeValue DirExists(RuntimeValue a)
-        => Fs("DirExists", () => new BoolVal(Directory.Exists(PathOf(a, "DirExists"))));
+        => Fs("DirExists", () => BoolVal.Of(Directory.Exists(PathOf(a, "DirExists"))));
 
     [Sys("ReadText")]
     public static RuntimeValue ReadText(RuntimeValue a) => Fs(Messages.T("runtime.io.op_read_text"), () =>
@@ -142,8 +142,8 @@ internal static class SysFiles
         if (!Directory.Exists(p)) throw new RuntimeException(Messages.T("runtime.io.dir_op_failed", Messages.T("runtime.io.op_list_dir"), p), ErrorKind.Io);
 
         var entries = new Dictionary<RuntimeValue, RuntimeValue>();
-        foreach (var d in Directory.EnumerateDirectories(p)) entries[new StringVal(Path.GetFileName(d))] = new BoolVal(true);
-        foreach (var f in Directory.EnumerateFiles(p)) entries[new StringVal(Path.GetFileName(f))] = new BoolVal(false);
+        foreach (var d in Directory.EnumerateDirectories(p)) entries[new StringVal(Path.GetFileName(d))] = BoolVal.True;
+        foreach (var f in Directory.EnumerateFiles(p)) entries[new StringVal(Path.GetFileName(f))] = BoolVal.False;
         return new DictVal(entries);
     });
 

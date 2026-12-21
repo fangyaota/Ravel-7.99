@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
@@ -20,24 +20,24 @@ internal static class RangeMembers
     }
 
     [ClassMethod("IsEmpty")]
-    private static RuntimeValue IsEmpty(RuntimeValue self) => new BoolVal(((RangeVal)self).IsEmpty());
+    private static RuntimeValue IsEmpty(RuntimeValue self) => BoolVal.Of(((RangeVal)self).IsEmpty());
 
     [ClassMethod("IsBounded")]
-    private static RuntimeValue IsBounded(RuntimeValue self) => new BoolVal(((RangeVal)self).IsBounded());
+    private static RuntimeValue IsBounded(RuntimeValue self) => BoolVal.Of(((RangeVal)self).IsBounded());
 
     [ClassMethod("IsWhole")]
-    private static RuntimeValue IsWhole(RuntimeValue self) => new BoolVal(((RangeVal)self).IsWhole());
+    private static RuntimeValue IsWhole(RuntimeValue self) => BoolVal.Of(((RangeVal)self).IsWhole());
 
     [ClassMethod("Step")]
     private static RuntimeValue Step(RuntimeValue self) => IntVal.Of(((RangeVal)self).Step());
 
     [ClassMethod("Contains")]
     private static RuntimeValue Contains(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((RangeVal)self).ContainsValue(arg));
+        => BoolVal.Of(((RangeVal)self).ContainsValue(arg));
 
     [ClassMethod("Covers")]
     private static RuntimeValue Covers(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((RangeVal)self).CoversValue(arg));
+        => BoolVal.Of(((RangeVal)self).CoversValue(arg));
 
     [ClassMethod("ToList")]
     private static RuntimeValue ToList(RuntimeValue self)

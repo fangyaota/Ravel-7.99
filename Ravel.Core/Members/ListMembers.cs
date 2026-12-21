@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using Ravel.Runtime.Values;
 
@@ -8,7 +8,7 @@ internal sealed class ListMembers : ContainerMembers
 
     [ClassMethod("Contains")]
     private static RuntimeValue Contains(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((ListVal)self).Elements.Any(x => BuiltinClasses.StrictSame(x, arg)));
+        => BoolVal.Of(((ListVal)self).Elements.Any(x => BuiltinClasses.StrictSame(x, arg)));
 
     private static ListVal Indexed(RuntimeValue s, RuntimeValue a, string what, bool allowEnd = false)
     {

@@ -60,7 +60,7 @@ while (_top != null) StepOnce();
 | 值 | 调用行为 |
 |---|---|
 | `BuiltinMethodVal`/同步内建 | `Trampolined(arg)` 拿值 |
-| `LambdaVal` | 推 body 帧（scope 绑 self+param） |
+| `LambdaVal` | 推 body 帧（scope 绑 param） |
 | `BlockVal` | 推块执行帧 |
 | `TypeVal`（`Body != null`） | 推 ClassInit 构造帧 |
 | `ControlFunction` | 收满参数 → 推控制帧 |

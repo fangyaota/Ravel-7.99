@@ -36,7 +36,7 @@ public partial class Interpreter
             case LambdaVal lam:
 
                 var lamScope = callScope ?? lam.CaptureScope.Push();
-                lamScope.Define("self", lam);
+                lamScope.Caller = lam;
                 var paramVar = lamScope.Define(lam.ParamName, arg);
 
                 if (lam.ParamAttrs != null)
@@ -58,7 +58,7 @@ public partial class Interpreter
                     return;
                 }
                 var ncScope = _top.Scope.Push();
-                ncScope.Define("self", nc);
+                ncScope.Caller = nc;
                 ncScope.Define(nc.ParamName, arg);
                 _top = sink.WithResult(nc.Fn(ncScope, arg));
                 break;
@@ -73,7 +73,7 @@ public partial class Interpreter
                 break;
             case ComposeVal comp:
                 PushTemplate(sink, ControlTemplates.Compose,
-                    RList<RuntimeValue>.Empty.Add(comp.Original).Add(comp.Block).Add(arg).Add(new BoolVal(comp.IsPrepend)));
+                    RList<RuntimeValue>.Empty.Add(comp.Original).Add(comp.Block).Add(arg).Add(BoolVal.Of(comp.IsPrepend)));
                 break;
             case BoundTraitOp bto:
 

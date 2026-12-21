@@ -286,6 +286,7 @@ public partial class Interpreter
                 CodeFrame cf => new CodeFrame(cf.Chunk)
                 {
                     Parent = parent, Scope = cf.Scope, Ip = cf.Ip, End = cf.End, ImportIp = cf.ImportIp,
+                    ImportResumed = cf.ImportResumed,
                     Line = cf.Line, Column = cf.Column, Stack = new List<RuntimeValue>(cf.Stack),
                     MemberState = cf.MemberState, Pending = cf.Pending,
                     ControlArgs = cf.ControlArgs, ControlData = cf.ControlData,

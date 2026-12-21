@@ -9,7 +9,7 @@ public sealed record BuiltinMethodVal(Func<RuntimeValue, RuntimeValue, RuntimeVa
         => WithInterp is { } w ? w(interp, a, b) : Impl(a, b);
 }
 
-public sealed record BoundTraitOp(ObjectVal Self, string OpName) : FunctionVal(null!, (_, _) => FunctionVal.PlaceholderBody("BoundTraitOp"))
+public sealed record BoundTraitOp(RuntimeValue Self, string OpName) : FunctionVal(null!, (_, _) => FunctionVal.PlaceholderBody("BoundTraitOp"))
 {
     public override string ToString() => "<function " + OpName + ">";
 }

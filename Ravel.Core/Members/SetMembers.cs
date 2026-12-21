@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Linq;
 using Ravel.Runtime.Values;
@@ -9,7 +9,7 @@ internal sealed class SetMembers : ContainerMembers
 
     [ClassMethod("Contains")]
     private static RuntimeValue Contains(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((SetVal)self).Elements.Contains(arg));
+        => BoolVal.Of(((SetVal)self).Elements.Contains(arg));
 
     [ClassMethod("Add")]
     private static RuntimeValue Add(RuntimeValue self, RuntimeValue arg)
@@ -63,6 +63,6 @@ internal sealed class SetMembers : ContainerMembers
     private static RuntimeValue IsSubsetOf(RuntimeValue self, RuntimeValue arg)
     {
         var other = BuiltinClasses.ElementsOf(arg, "IsSubsetOf").ToHashSet(SameComparer.Instance);
-        return new BoolVal(((SetVal)self).Elements.All(other.Contains));
+        return BoolVal.Of(((SetVal)self).Elements.All(other.Contains));
     }
 }

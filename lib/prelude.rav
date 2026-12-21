@@ -41,7 +41,7 @@ readonly Json := System.Json
 readonly ByteCodes := System.ByteCodes
 
 
-readonly print ::= (v: object) => { System.WriteLine (v.ToString ()); self; }
+readonly print ::= (v: object) => { System.WriteLine (v.ToString ()); print; }
 readonly true := System.True
 readonly false := System.False
 readonly NaN := System.NaN

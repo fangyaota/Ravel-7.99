@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Linq;
 using Ravel.Runtime.Values;
@@ -14,7 +14,7 @@ internal static class StringMembers
     private static RuntimeValue Length(RuntimeValue self) => IntVal.Of(((StringVal)self).Value.Length);
 
     [ClassMethod("IsEmpty")]
-    private static RuntimeValue IsEmpty(RuntimeValue self) => new BoolVal(((StringVal)self).Value.Length == 0);
+    private static RuntimeValue IsEmpty(RuntimeValue self) => BoolVal.Of(((StringVal)self).Value.Length == 0);
 
     [ClassMethod("At")]
     private static RuntimeValue At(RuntimeValue self, RuntimeValue arg)
@@ -33,15 +33,15 @@ internal static class StringMembers
 
     [ClassMethod("Contains")]
     private static RuntimeValue Contains(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((StringVal)self).Value.Contains(BuiltinClasses.TextArg(arg, "s.Contains"), StringComparison.Ordinal));
+        => BoolVal.Of(((StringVal)self).Value.Contains(BuiltinClasses.TextArg(arg, "s.Contains"), StringComparison.Ordinal));
 
     [ClassMethod("StartsWith")]
     private static RuntimeValue StartsWith(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((StringVal)self).Value.StartsWith(BuiltinClasses.TextArg(arg, "s.StartsWith"), StringComparison.Ordinal));
+        => BoolVal.Of(((StringVal)self).Value.StartsWith(BuiltinClasses.TextArg(arg, "s.StartsWith"), StringComparison.Ordinal));
 
     [ClassMethod("EndsWith")]
     private static RuntimeValue EndsWith(RuntimeValue self, RuntimeValue arg)
-        => new BoolVal(((StringVal)self).Value.EndsWith(BuiltinClasses.TextArg(arg, "s.EndsWith"), StringComparison.Ordinal));
+        => BoolVal.Of(((StringVal)self).Value.EndsWith(BuiltinClasses.TextArg(arg, "s.EndsWith"), StringComparison.Ordinal));
 
     [ClassMethod("IndexOf")]
     private static RuntimeValue IndexOf(RuntimeValue self, RuntimeValue arg)

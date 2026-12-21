@@ -2,7 +2,12 @@ namespace Ravel.Runtime;
 
 public record BoolVal : FunctionVal
 {
+    public static readonly BoolVal True = new(true);
+    public static readonly BoolVal False = new(false);
+
     public bool Value { get; init; }
+
+    public static BoolVal Of(bool value) => value ? True : False;
 
     public BoolVal(bool value) : base(null!, (_, _) => FunctionVal.PlaceholderBody("BoolVal"))
     {

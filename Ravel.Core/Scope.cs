@@ -39,6 +39,8 @@ public class Scope(Scope? parent = null)
 
     internal ObjectVal? TableOf { get; set; }
 
+    internal FunctionVal? Caller { get; set; }
+
     internal virtual Scope? InstanceScope => null;
 
     public virtual Variable Define(string name, RuntimeValue initialValue, DefineSite site = default)

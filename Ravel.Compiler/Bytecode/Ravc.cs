@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System;
 using System.IO;
@@ -181,7 +181,7 @@ internal static class Ravc
             case 0:
                 return VoidVal.Instance;
             case 1:
-                return new BoolVal(r.ReadBoolean());
+                return BoolVal.Of(r.ReadBoolean());
             case 2:
                 return IntVal.Of(r.ReadInt32());
             case 3:

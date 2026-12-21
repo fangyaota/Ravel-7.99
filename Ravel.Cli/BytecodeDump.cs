@@ -182,6 +182,7 @@ internal static class BytecodeDump
             case BcOp.Load:
             case BcOp.Assign:
             case BcOp.GetMbr:
+            case BcOp.CalMbr:
             case BcOp.Reject:
             case BcOp.GetSlV:
             case BcOp.GetSlM:
@@ -232,6 +233,8 @@ internal static class BytecodeDump
                 return (ins.B != 0 ? "准备定义成员 " : "准备给成员赋值 ") + Name(c, ins.A);
             case BcOp.Call:
                 return "调用";
+            case BcOp.CalMbr:
+                return "调用成员 " + Name(c, ins.A);
             case BcOp.AsgnOp:
                 return "复合赋值 " + Name(c, ins.A) + " " + Name(c, ins.B);
             case BcOp.BegMbr:

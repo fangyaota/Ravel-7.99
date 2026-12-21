@@ -8,7 +8,7 @@
 #[Warn = true]
 System.WarnForgotCall true
 
-h := (x: object) => { print ("h " + (string x)); self; }
+h := (x: object) => { print ("h " + (string x)); h; }
 
 # ① 响:光写了个名字
 g := () => {

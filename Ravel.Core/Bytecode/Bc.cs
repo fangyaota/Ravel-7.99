@@ -47,6 +47,7 @@ public enum BcOp : byte
     CallCC,
     Export,
     RunBc,
+    CalMbr,
 }
 
 public readonly record struct BcIns(BcOp Op, int A = 0, int B = 0);
@@ -78,6 +79,7 @@ internal sealed record CodeFrame(BcChunk Chunk) : Frame
     public int End = Chunk.RootEnd;
     public List<RuntimeValue> Stack = new();
     public int ImportIp = -1;
+    public bool ImportResumed;
     public int Line;
     public int Column;
     public MemberCompoundState? MemberState;
@@ -91,6 +93,7 @@ internal sealed record CodeFrame(BcChunk Chunk) : Frame
         {
             Ip = ImportIp;
             ImportIp = -1;
+            ImportResumed = true;
             return this;
         }
 
