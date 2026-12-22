@@ -64,34 +64,37 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
 
     public static bool DeclaresNoLower(string source) => CompilerExtensions.DeclaresBool(source, "NoLower", false);
 
-    // 读一个 #[名字 = 表达式]：开头的 #[ 已确认，读到配对的 ']' 为止。
-    private (string Name, Expression? Value) ParseAttribute()
+    // 读一个 #[名字 参数...]：开头的 #[ 已确认，按普通调用表达式解析到配对的 ']'，再拆成名字和参数表。
+    private DirectiveExpr ParseAttribute()
     {
         var open = Peek();
         _pos++;
-        var nameTok = Peek();
-        if (nameTok.Type != TokenType.Identifier)
-            throw FailAt("parse.parser.attribute_needs_name", nameTok, Describe(nameTok));
-        _pos++;
-        Expression? value = null;
-        if (Match(TokenType.Equal))
-        {
-            if (Check(TokenType.RightBracket) || IsAtEnd())
-                throw FailAt("parse.parser.expected_expression", Peek(), Describe(Peek()));
-            value = ParseExpression();
-        }
-
+        if (IsAtEnd())
+            throw FailAt("parse.lexer.unterminated_attribute", open);
+        var expr = ParseExpression();
         if (!Check(TokenType.RightBracket))
             throw FailAt("parse.lexer.unterminated_attribute", open);
         _pos++;
-        return (nameTok.Lexeme, value);
+
+        var args = new List<Expression>();
+        var root = expr;
+        while (root is CallExpr call)
+        {
+            args.Add(call.Argument);
+            root = call.Function;
+        }
+        args.Reverse();
+        if (root is not IdentifierExpr id)
+            throw FailAt("parse.parser.attribute_needs_name", open, AstPrinter.Source(root));
+        return new DirectiveExpr(id.Name, args) { Line = open.Line, Column = open.Column };
     }
 
-    private void ApplyAttributeFlags(string name, Expression? value, Token at)
+    private void ApplyAttributeFlags(DirectiveExpr directive, Token at)
     {
-        var feature = CompilerExtensions.Find(name);
+        var feature = CompilerExtensions.Find(directive.Name);
         if (feature is null) return;
 
+        var value = directive.Args.Count > 0 ? directive.Args[0] : null;
         bool? flag = value switch
         {
             IdentifierExpr { Name: "true" } => true,
@@ -99,10 +102,12 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
             _ => null,
         };
         if (feature.ValueKind == CompilerValueKind.Bool && flag is null)
-            throw FailAt("parse.parser.directive_needs_bool", at, name, value is null ? "" : AstPrinter.Source(value));
+            throw FailAt("parse.parser.directive_needs_bool", at, directive.Name, value is null ? "" : AstPrinter.Source(value));
         if (feature.ValueKind == CompilerValueKind.String && value is not StringLiteral)
-            throw FailAt("parse.parser.directive_needs_string", at, name, value is null ? "" : AstPrinter.Source(value));
-        feature.OnParse(new CompilerParseContext(this), value);
+            throw FailAt("parse.parser.directive_needs_string", at, directive.Name, value is null ? "" : AstPrinter.Source(value));
+        if (feature.ValueKind == CompilerValueKind.Block && value is not BlockExpr)
+            throw FailAt("parse.parser.directive_needs_block", at, directive.Name, value is null ? "" : AstPrinter.Source(value));
+        feature.OnParse(new CompilerParseContext(this), directive);
     }
 
     public static BlockExpr ParseBlock(string source, string? fileName = null, bool moreControlFlow = true)
@@ -175,7 +180,8 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
         => TypeAt(off) is TokenType.Number or TokenType.String or TokenType.Char or TokenType.Identifier
             or TokenType.LeftParen or TokenType.LeftBracket
             or TokenType.LeftBrace
-            or TokenType.Tilde;
+            or TokenType.Tilde
+            or TokenType.AttributeOpen;
 
     private static string Describe(Token t) => t.Type switch
     {

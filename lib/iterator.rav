@@ -1,4 +1,4 @@
-#[Library = "Iterator"]
+#[Library "Iterator"]
 using "monad.rav"
 export Monad
 using "keys.rav"

@@ -3,14 +3,14 @@ Ravel "Macros" {
     Run := (t: ByteCodes) => { t.Evaluate (); }
 }
 
-print (#[Expand = Macros.Double] 1 + 2)
-print (#[Expand = Macros.Double] 5)
-t := #[Expand = Macros.Double] 4
+print (#[Expand Macros.Double 1 + 2])
+print (#[Expand Macros.Double 5])
+t := #[Expand Macros.Double 4]
 print t
-print (#[Expand = Macros.Run] do { 40 + 2 })
+print (#[Expand Macros.Run do { 40 + 2 }])
 
 f := () => {
-    #[Expand = Macros.Double] 1 + 2
+    #[Expand Macros.Double 1 + 2]
 }
 print (f ())
 

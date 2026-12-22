@@ -132,7 +132,6 @@ public partial class Parser
 
     private Statement ParseStatement()
     {
-        if (TryParseDirectiveStatement() is { } directive) return directive;
         if (TryParseBindStatement() is { } bind) return bind;
         if (TryParseOperatorDefinitionStatement() is { } operatorDef) return operatorDef;
 
@@ -142,26 +141,6 @@ public partial class Parser
         if (TryParseControlFlowStatement() is { } flow) return flow;
         if (TryParseDefinitionOrAssign() is { } decl) return decl;
         return ParseExpressionStatement();
-    }
-
-    private Statement? TryParseDirectiveStatement()
-    {
-        if (!Check(TokenType.AttributeOpen)) return null;
-        var at = Peek();
-        var (name, value) = ParseAttribute();
-        ApplyAttributeFlags(name, value, at);
-        SkipNewlines();
-
-        var feature = CompilerExtensions.Find(name);
-        if (feature is { WrapsStatement: true })
-        {
-            if (value is null || IsAtEnd() || Check(TokenType.RightBrace))
-                throw FailAt("parse.parser.expand_needs_body", at);
-            var body = ParseStatement();
-            return feature.WrapStatement(value, body);
-        }
-
-        return new DirectiveStatement(name, value) { Line = at.Line, Column = at.Column };
     }
 
     private Statement? TryParseBindStatement()

@@ -1,5 +1,5 @@
 # English language pack.
-# Mirrors i18n/zh.toml key-for-key (692 keys); {N} placeholders are indexed and must match per key.
+# Mirrors i18n/zh.toml key-for-key (708 keys); {N} placeholders are indexed and must match per key.
 # Register: plain engineering prose; argument errors follow "requires X, got Y";
 # parentheses only ever show a correct form; the single retained hint is the ';' one
 # in parse.parser.expected_block.
@@ -27,12 +27,13 @@ unterminated_raw_string = "unterminated raw string"
 unterminated_string = "unterminated string, missing closing '{0}'"
 
 [parse.parser]
-expand_needs_body = "Expand must be followed by an expression"
+expand_needs_args = "directive '#[Expand]' requires two arguments: a function and an expression"
 attribute_needs_name = "an attribute name is required after '#['; got {0}"
 bare_lambda_annotation = "an unparenthesized lambda parameter cannot carry a type annotation"
 comma_not_allowed = "commas are not allowed here"
 directive_needs_bool = "directive '#[{0}]' requires true or false, got '{1}'"
 directive_needs_string = "directive '#[{0}]' requires a string, got '{1}'"
+directive_needs_block = "directive '#[{0}]' requires a block, got '{1}'"
 comprehension_missing_for_clause = "comprehension is missing its for clause"
 do_block_last_not_value = "':<' is not allowed at the end of a do block"
 duplicate_parameter_name = "duplicate parameter name '{0}'"
@@ -191,6 +192,12 @@ sealed_not_inheritable_chain = "`{0}` is sealed and cannot be inherited; `{1}` i
 function_label = "function {0}"
 method_takes_no_args = "class method {0}.{1} takes no arguments: {2} extra provided"
 call_requires_interpreter = "'{0}' must be called with an interpreter context"
+
+[runtime.bytecodes]
+parse_error = "cannot parse bytecode: {0}"
+const_array = "a constant table"
+name_array = "a name table"
+instruction_array = "an instruction list"
 
 [runtime.compile]
 crashed = "compiling {0} crashed: {1}: {2}"
@@ -848,3 +855,18 @@ list_extra = "exactly {0} item(s) are required, but the sequence still has eleme
 
 [compiler.extension]
 load_failed = "failed to load compiler extension: {0}"
+
+[parse.inline]
+opcode = "inline instruction requires an opcode name, got '{0}'"
+unknown_op = "unknown bytecode opcode '{0}'"
+operand_count = "inline instruction '{0}' requires {1} operands, got {2}"
+constant = "inline instruction '{0}' requires a constant, got '{1}'"
+name = "inline instruction '{0}' requires a name, got '{1}'"
+integer = "inline instruction '{0}' requires an integer, got '{1}'"
+statement = "inline blocks may only contain opcode calls"
+
+[parse.eval]
+needs_expression = "directive '#[Eval]' requires an expression"
+constant_type = "Eval result must be a built-in value type or a list, set, dict, or range of them, got {0}"
+failed = "compile-time evaluation failed: {0}"
+cyclic = "Eval result must not contain a cycle"

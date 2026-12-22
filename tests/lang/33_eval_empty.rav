@@ -1,0 +1,2 @@
+# expect-error 指令 '#[Eval]' 需要一个表达式
+print (#[Eval])

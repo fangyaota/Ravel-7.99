@@ -1,4 +1,4 @@
-﻿namespace Ravel.Runtime;
+namespace Ravel.Runtime;
 
 using System;
 using System.IO;
@@ -9,7 +9,7 @@ internal sealed record RavcFile(BcChunk Chunk);
 
 internal static class Ravc
 {
-    private const int Version = 11;
+    private const int Version = 12;
     private static readonly byte[] Magic = [(byte)'R', (byte)'A', (byte)'V', (byte)'C'];
     private static readonly byte[] EngineId = typeof(Ravc).Assembly.ManifestModule.ModuleVersionId.ToByteArray();
 

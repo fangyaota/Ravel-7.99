@@ -2,8 +2,6 @@ namespace Ravel.Runtime;
 
 using System.Globalization;
 
-internal sealed class DecompileException(string message) : Exception(message);
-
 internal static class Decompiler
 {
     internal static string FromFile(string path)
@@ -33,8 +31,8 @@ internal static class Decompiler
         {
             RootEnd = data.RootEnd,
             Code = data.Code,
-            Lines = new int[data.Code.Length],
-            Cols = new int[data.Code.Length],
+            Lines = data.Lines,
+            Cols = data.Cols,
             Consts = data.Consts,
             Names = data.Names,
         };
@@ -62,7 +60,7 @@ internal static class Decompiler
 
         public List<Statement> Read()
         {
-            for (var ip = entry; ip < end; ip++) Step(chunk.Code[ip]);
+            for (var ip = entry; ip < end; ip++) Step(ip, chunk.Code[ip]);
             if (_pending is not null)
                 throw new DecompileException(Messages.T("runtime.decompile.pending_lambda"));
             if (_stack.Count > 1)
@@ -75,7 +73,7 @@ internal static class Decompiler
             ? chunk.Names[index]
             : throw new DecompileException(Messages.T("runtime.decompile.bad_op", "#" + index));
 
-        private void Step(BcIns ins)
+        private void Step(int ip, BcIns ins)
         {
             switch (ins.Op)
             {
@@ -120,10 +118,7 @@ internal static class Decompiler
                     var arg = Pop();
                     var fn = PopExpr();
                     if (arg is ExpandBody body)
-                    {
-                        if (body.Expression is { } expression) Push(new ExpandExpr(fn, expression));
-                        else PushStmt(new ExpandStatement(fn, body.Statement!));
-                    }
+                        Push(new DirectiveExpr("Expand", new List<Expression> { fn, body.Expression }));
                     else Push(new CallExpr(fn, ExpectExpression(arg)));
                     break;
                 }
@@ -133,10 +128,7 @@ internal static class Decompiler
                     var obj = PopExpr();
                     var fn = new MemberAccess(obj, Name(ins.A));
                     if (arg is ExpandBody body)
-                    {
-                        if (body.Expression is { } expression) Push(new ExpandExpr(fn, expression));
-                        else PushStmt(new ExpandStatement(fn, body.Statement!));
-                    }
+                        Push(new DirectiveExpr("Expand", new List<Expression> { fn, body.Expression }));
                     else Push(new CallExpr(fn, ExpectExpression(arg)));
                     break;
                 }
@@ -178,34 +170,36 @@ internal static class Decompiler
                     break;
                 }
                 case BcOp.MkBlk:
+                {
+                    var entry = ip + 1 + ins.A;
+                    var end = ip + 1 + ins.B;
                     if (_pending is { } pending)
                     {
                         _pending = null;
                         Pop();
                         Push(new LambdaExpr(new Parameter(pending.Name, new IdentifierExpr("object")) { Attrs = pending.Attrs },
-                            new BlockExpr(DecompileSegment(chunk, ins.A, ins.B))));
+                            new BlockExpr(DecompileSegment(chunk, entry, end))));
                     }
                     else
                     {
-                        Push(new BlockExpr(DecompileSegment(chunk, ins.A, ins.B)));
+                        Push(new BlockExpr(DecompileSegment(chunk, entry, end)));
                     }
                     break;
+                }
                 case BcOp.DefLam:
                     _pending = (Name(ins.A), DecodeAttrs(ins.B));
                     break;
                 case BcOp.SetAut:
-                    PushStmt(new DirectiveStatement("AutoImport", PopExpr()));
+                    PushStmt(new ExpressionStatement(new DirectiveExpr("AutoImport", new List<Expression> { PopExpr() })));
                     break;
                 case BcOp.WarnFn:
                     break;
                 case BcOp.MkCode:
                 {
-                    var body = DecompileSegment(chunk, ins.A, ins.B);
+                    var body = DecompileSegment(chunk, ip + 1 + ins.A, ip + 1 + ins.B);
                     if (body.Count != 1)
                         throw new DecompileException(Messages.T("runtime.decompile.expand_statement_body"));
-                    Push(body[0] is ExpressionStatement es
-                        ? new ExpandBody(es.Expr, null)
-                        : new ExpandBody(null, body[0]));
+                    Push(new ExpandBody(body[0] is ExpressionStatement es ? es.Expr : new DoExpr(body)));
                     break;
                 }
                 case BcOp.GetSlV:
@@ -270,8 +264,6 @@ internal static class Decompiler
         private static Statement ToStatement(object item) => item switch
         {
             StatementBody body => body.Statement,
-            ExpandBody { Expression: { } e } => new ExpressionStatement(e),
-            ExpandBody { Statement: { } s } => s,
             Expression expr => new ExpressionStatement(expr),
             _ => throw new DecompileException(Messages.T("runtime.decompile.not_expression")),
         };
@@ -289,5 +281,5 @@ internal static class Decompiler
 
     private sealed record StatementBody(Statement Statement) : StackItem;
 
-    private sealed record ExpandBody(Expression? Expression, Statement? Statement) : StackItem;
+    private sealed record ExpandBody(Expression Expression) : StackItem;
 }

@@ -299,11 +299,13 @@ public partial class Interpreter
 
                 case BcOp.MkBlk:
                 {
+                    var entry = ip + 1 + ins.A;
+                    var end = ip + 1 + ins.B;
                     if (cf.Pending is { } lam)
                     {
                         cf.Pending = null;
                         var pt = AsClass(Pop(cf), lam.ParamName);
-                        cf.Stack.Add(new LambdaVal(lam.ParamName, pt, chunk, ins.A, ins.B)
+                        cf.Stack.Add(new LambdaVal(lam.ParamName, pt, chunk, entry, end)
                         {
                             CaptureScope = cf.Scope,
                             ParamAttrs = lam.ParamAttrs,
@@ -311,7 +313,7 @@ public partial class Interpreter
                     }
                     else
                     {
-                        cf.Stack.Add(new BlockVal(chunk, ins.A, ins.B, cf.Scope));
+                        cf.Stack.Add(new BlockVal(chunk, entry, end, cf.Scope));
                     }
                     break;
                 }
@@ -328,7 +330,7 @@ public partial class Interpreter
 
                 case BcOp.MkCode:
                 {
-                    cf.Stack.Add(new ByteCodesVal(chunk, ins.A, ins.B));
+                    cf.Stack.Add(new ByteCodesVal(chunk, ip + 1 + ins.A, ip + 1 + ins.B));
                     break;
                 }
 

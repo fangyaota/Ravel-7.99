@@ -1,0 +1,5 @@
+# expect-error 编译时求值失败：未定义的变量 'y'
+print (#[Eval do {
+    #[Eval y := 5]
+    y + 1
+}])

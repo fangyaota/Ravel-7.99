@@ -1,4 +1,4 @@
-#[Library = "Bits"]
+#[Library "Bits"]
 using "iterator.rav"
 export Iterator
 Ravel "Bits" {

@@ -236,13 +236,9 @@ public partial class Parser
         if (Check(TokenType.AttributeOpen))
         {
             var at = Peek();
-            var (aName, aValue) = ParseAttribute();
-            ApplyAttributeFlags(aName, aValue, at);
-            var feature = CompilerExtensions.Find(aName);
-            if (feature is not { WrapsExpression: true } || aValue is null)
-                throw FailAt("parse.parser.expected_expression", at, Describe(at));
-            var body = ParseExpression(policy);
-            return feature.WrapExpression(aValue, body);
+            var directive = ParseAttribute();
+            ApplyAttributeFlags(directive, at);
+            return directive;
         }
 
         if (policy.Args && Check(TokenType.Minus) && BarePatternLambdaAhead(1))

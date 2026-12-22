@@ -1,4 +1,4 @@
-#[Library = "Crypto"]
+#[Library "Crypto"]
 using "native.rav"
 using "encoding.rav"
 export Encoding

@@ -1,4 +1,4 @@
-#[Library = "Table"]
+#[Library "Table"]
 using "format.rav"
 export Format
 using "iterator.rav"

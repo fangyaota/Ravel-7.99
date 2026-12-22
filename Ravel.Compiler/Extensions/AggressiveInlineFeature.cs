@@ -19,9 +19,9 @@ public sealed class AggressiveInlineFeature : CompilerFeature
 
     public override CompilerValueKind ValueKind => CompilerValueKind.Bool;
 
-    public override bool OnCompileDirective(CompilerCodegenContext ctx, DirectiveStatement directive)
+    public override bool OnCompileDirective(CompilerCodegenContext ctx, DirectiveExpr directive)
     {
-        if (BoolValue(directive.Value) is { } flag) ctx.SetFlag(Name, flag);
+        if (BoolValue(directive.Args.Count > 0 ? directive.Args[0] : null) is { } flag) ctx.SetFlag(Name, flag);
         ctx.EmitVoid(directive.Line, directive.Column);
         return true;
     }

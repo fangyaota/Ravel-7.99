@@ -1,4 +1,4 @@
-#[Library = "Ex"]
+#[Library "Ex"]
 Ravel "Ex" {
 
     HandlerStack: list = []

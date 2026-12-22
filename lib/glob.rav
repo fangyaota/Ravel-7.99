@@ -1,4 +1,4 @@
-﻿#[Library = "Glob"]
+﻿#[Library "Glob"]
 using "iterator.rav"
 export Iterator
 

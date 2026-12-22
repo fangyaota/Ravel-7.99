@@ -1,4 +1,4 @@
-#[Library = "Text"]
+#[Library "Text"]
 using "iterator.rav"
 export Iterator
 Ravel "Text" {

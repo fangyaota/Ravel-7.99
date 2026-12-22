@@ -79,7 +79,7 @@ try { … } (e: Exception) => { … }
 @loop while { true; } { break loop; }
 ```
 
-`return` / `break` / `continue` 由 `#[MoreControlFlow = …]` 控制，默认开（块内生效，出块恢复）；写 `#[MoreControlFlow = false]` 关掉后它们退回普通名字。
+`return` / `break` / `continue` 由 `#[MoreControlFlow …]` 控制，默认开（块内生效，出块恢复）；写 `#[MoreControlFlow false]` 关掉后它们退回普通名字。
 
 ## 14.6 函数与洞
 
@@ -112,6 +112,10 @@ s[]   s{}   s{->}               # 转 list / set / dict，紧贴写
 `for` 后面那格是完整模式：`[[k v] for [k v] in pairs]`、`[x for (x: int) in xs]` 都成立。
 
 Json：`Json.FromString s` 解析文本、`Json v` 包裹普通值、`string j` 写回、`j.Extract ()` 换回普通值。
+
+ByteCodes：`t.Evaluate ()` 执行、`t.Count ()`、`t.Consts ()`、`t.Names ()`、`t.Lines ()`（只有指令行）、`t.ToString ()`；`ByteCodes.FromString text` 读完整转储，`ByteCodes.FromLines consts names lines` 用两张表和指令行生成。内联字节码：`#[Inline { … }]` 的块要换行，行内写字节码指令（`LdCst 2`、`CalMbr "+"` 等），常量与名字直接写。
+
+编译时求值：`#[Eval 表达式]` 在编译时算出结果并嵌入字节码（同层的 `#[Eval]` 共用一个作用域，嵌套的 `#[Eval]` 使用独立作用域）；结果支持内置值类型以及由它们组成的列表、集合、字典、范围。
 
 ## 14.8 类与接口
 
@@ -155,9 +159,14 @@ ravel obfuscate <文件>   # 混淆用户名字，输出 .obf.rav（-o 指定目
 ```
 
 ```ravel
-#[MoreControlFlow = false]
-#[IgnoreTypes = true]
-#[AggressiveInline = true]
-#[NoLower = true]
-#[Include = "lib/radix.rav"]
+#[MoreControlFlow false]
+#[IgnoreTypes true]
+#[Inline {
+    LdCst 1
+    LdCst 2
+    CalMbr "+"
+}]
+#[AggressiveInline true]
+#[NoLower true]
+#[Include "lib/radix.rav"]
 ```

@@ -1,4 +1,4 @@
-#[Library = "Optics"]
+#[Library "Optics"]
 # 光学按 profunctor 写:一个光学是
 #     (pab: p a b) -> p s t
 #

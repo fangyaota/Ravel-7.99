@@ -1,4 +1,4 @@
-#[Library = "Hash"]
+#[Library "Hash"]
 using "native.rav"
 using "encoding.rav"
 export Encoding

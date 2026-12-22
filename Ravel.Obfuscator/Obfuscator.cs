@@ -15,7 +15,7 @@ internal static class Obfuscator
         var flow = Parser.DeclaresMoreControlFlow(source);
         var tokens = new Lexer(source, fileName).Tokenize();
         var program = new Parser(new Lexer(source, fileName).Tokenize(), fileName, flow).ParseTree();
-        var library = program.Statements.OfType<DirectiveStatement>().Any(d => d.Name == "Library");
+        var library = program.Statements.OfType<ExpressionStatement>().Any(s => s.Expr is DirectiveExpr { Name: "Library" });
         var collector = new Collector(library);
         collector.Program(program);
         var protectedNames = Protected();
@@ -186,13 +186,6 @@ internal static class Obfuscator
                 case ExpressionStatement es:
                     Expr(es.Expr);
                     break;
-                case DirectiveStatement d:
-                    Expr(d.Value);
-                    break;
-                case ExpandStatement ex:
-                    Expr(ex.Target);
-                    Statement(ex.Body, api, module);
-                    break;
                 case BindStatement bd:
                     Define(bd.Name, false);
                     Expr(bd.Monad);
@@ -319,9 +312,8 @@ internal static class Obfuscator
                 case BlockExpr b:
                     Block(b, false, false);
                     break;
-                case ExpandExpr ee:
-                    Expr(ee.Target);
-                    Expr(ee.Body);
+                case DirectiveExpr d:
+                    foreach (var arg in d.Args) Expr(arg);
                     break;
                 case DoExpr dd:
                     foreach (var st in dd.Statements)

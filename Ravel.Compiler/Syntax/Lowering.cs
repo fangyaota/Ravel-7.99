@@ -95,10 +95,6 @@ public sealed class Lowering
 
         ExpressionStatement es => es with { Expr = Lower(es.Expr) },
 
-        DirectiveStatement => s,
-
-        ExpandStatement ex => ex with { Target = Lower(ex.Target), Body = Statement(ex.Body) },
-
         BindStatement b => b with { Monad = Lower(b.Monad) },
 
         _ => throw new NotSupportedException(Messages.T("lowering.internal_statement", s.GetType().Name)),
@@ -106,8 +102,6 @@ public sealed class Lowering
 
     private Expression Lower(Expression e) => e switch
     {
-
-        ExpandExpr ee => ee with { Target = Lower(ee.Target), Body = Lower(ee.Body) },
 
         BinaryExpr { Op: "or" or "and" } b => Predicate(b),
 
@@ -168,7 +162,7 @@ public sealed class Lowering
         BlockExpr bl => bl with { Statements = Stmts(bl.Statements) },
 
         NumberLiteral or StringLiteral or CharLiteral or IdentifierExpr
-            or VoidLiteral or LiteralExpr or HoleExpr => e,
+            or VoidLiteral or LiteralExpr or HoleExpr or DirectiveExpr => e,
 
         _ => throw new NotSupportedException(Messages.T("lowering.internal_expression", e.GetType().Name)),
     };

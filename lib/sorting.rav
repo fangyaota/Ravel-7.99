@@ -1,4 +1,4 @@
-#[Library = "Sorting"]
+#[Library "Sorting"]
 readonly IComparable ::= interface {
         by CompareTo : function = _
 }

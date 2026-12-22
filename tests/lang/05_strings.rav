@@ -112,7 +112,7 @@ print (try { eval "bad := \"\"\"\n    第一行\n  第二行\n    \"\"\""; } (e:
 print (try { eval "x := \"\"\"\n没收尾"; } (e: Exception) => { string e; })
 }
 Ravel "m12" {
-#[IgnoreTypes = true]
+#[IgnoreTypes true]
 x: int = "s"
 print x
 
@@ -128,7 +128,7 @@ print n
 g := ([a b]: list) => { a + b; }
 print (g [1 2])
 
-#[IgnoreTypes = false]
+#[IgnoreTypes false]
 try { z: int = "s"; } (e: Exception) => { print "back: " + "报错了"; }
 h := (a: int) => { a; }
 try { h "s"; } (e: Exception) => { print "param: " + "报错了"; }

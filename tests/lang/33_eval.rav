@@ -1,0 +1,30 @@
+print (#[Eval 1 + 2])
+print (#[Eval "a" + "b"])
+print (#[Eval 'x'])
+print (#[Eval true])
+print (#[Eval 2.5])
+print (#[Eval 1 + 2n])
+print (#[Eval string 5])
+#[Eval x := 10]
+print (#[Eval x + 1])
+#[Eval x = 20]
+print (#[Eval x])
+#[Eval do { y := 5 }]
+print (#[Eval y * 2])
+#[Eval {
+    z := 3
+}]
+print (#[Eval z + 1])
+
+# --- expected ---
+3
+ab
+x
+true
+2.5
+3
+5
+11
+20
+10
+4

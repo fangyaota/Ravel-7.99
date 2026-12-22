@@ -1,4 +1,4 @@
-#[Library = "Times"]
+#[Library "Times"]
 using "sorting.rav"
 export Sorting
 using "keys.rav"

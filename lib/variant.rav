@@ -1,4 +1,4 @@
-#[Library = "Variant"]
+#[Library "Variant"]
 # variant.rav —— 「几种情况，各带各的字段」。
 #
 #   Shape ::= variant {

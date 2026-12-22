@@ -27,12 +27,12 @@ const STARTERS = [
     { label: 'a if 条件 else b', insertText: '${1:a} if ${2:条件} else ${3:b}', detail: '三元:只挑一个值(整条写一行)' },
     { label: 'a -> b', insertText: '${1:a} -> ${2:b}', detail: '造一对(pair),给字典当键正好' },
     { label: 's[] / s{} / s{->}', insertText: '${1:s}[]{0}', detail: '转容器(紧贴、中间不留空格):列表 / 集合 / 字典' },
-    { label: '#[MoreControlFlow = true]', insertText: '#[MoreControlFlow = ${1|true,false|}]', detail: '开关 return / break / continue(默认开)' },
-    { label: '#[IgnoreTypes = true]', insertText: '#[IgnoreTypes = ${1|true,false|}]', detail: '之后的类型注解只当注释' },
-    { label: '#[NoLower = true]', insertText: '#[NoLower = true]', detail: '这文件已经是去糖结果,别再脱一遍' },
-    { label: '#[Warn = true]', insertText: '#[Warn = true]', detail: '打开"函数只写名字没调用"的警告' },
-    { label: '#[Include = "…"]', insertText: '#[Include = "${1:file.rav}"]', detail: '在这里插入另一个文件的内容' },
-    { label: '#[Expand = …]', insertText: '#[Expand = ${1:函数}]', detail: '把后面这条语句/表达式变成 Tree 交给函数' },
+    { label: '#[MoreControlFlow true]', insertText: '#[MoreControlFlow ${1|true,false|}]', detail: '开关 return / break / continue(默认开)' },
+    { label: '#[IgnoreTypes true]', insertText: '#[IgnoreTypes ${1|true,false|}]', detail: '之后的类型注解只当注释' },
+    { label: '#[NoLower true]', insertText: '#[NoLower true]', detail: '这文件已经是去糖结果,别再脱一遍' },
+    { label: '#[Warn true]', insertText: '#[Warn true]', detail: '打开"函数只写名字没调用"的警告' },
+    { label: '#[Include "…"]', insertText: '#[Include "${1:file.rav}"]', detail: '在这里插入另一个文件的内容' },
+    { label: '#[Expand …]', insertText: '#[Expand ${1:函数} ${2:表达式}]', detail: '把表达式变成字节码交给函数' },
 ];
 
 /**
@@ -48,7 +48,7 @@ function codeOnly(source) {
         if (mode === 'code') {
             if (c === '#') {
                 if (source[i + 1] === '[') {
-                    // `#[名字 = 值]`:属性和名字抹成空格,值表达式照常看
+                    // `#[名字 值]`:属性和名字抹成空格,值表达式照常看
                     let j = i + 2;
                     while (j < source.length && /[\p{L}\p{N}_]/.test(source[j])) j++;
                     for (let k = i; k < j; k++) out.push(' ');

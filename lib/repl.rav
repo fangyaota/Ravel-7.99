@@ -1,4 +1,4 @@
-#[Library = "Repl"]
+#[Library "Repl"]
 using "native.rav"
 using "terminal.rav"
 export Terminal

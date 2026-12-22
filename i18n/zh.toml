@@ -25,12 +25,13 @@ unterminated_raw_string = "原始字符串未闭合"
 unterminated_string = "字符串未闭合，缺少结束符 '{0}'"
 
 [parse.parser]
-expand_needs_body = "Expand 之后必须跟随一个表达式"
+expand_needs_args = "指令 '#[Expand]' 需要两个参数：函数和表达式"
 attribute_needs_name = "#[ 之后要求属性名，实际为 {0}"
 bare_lambda_annotation = "未加括号的 lambda 形参不允许携带类型注解"
 comma_not_allowed = "此处不允许出现 `,'`"
 directive_needs_bool = "指令 '#[{0}]' 要求 true 或 false，实际为 '{1}'"
 directive_needs_string = "指令 '#[{0}]' 要求一个字符串，实际为 '{1}'"
+directive_needs_block = "指令 '#[{0}]' 要求一个代码块，实际为 '{1}'"
 comprehension_missing_for_clause = "推导式缺少 for 子句"
 do_block_last_not_value = "do 代码块末尾不允许出现 ':<'"
 duplicate_parameter_name = "形参名 '{0}' 重复定义"
@@ -189,6 +190,12 @@ sealed_not_inheritable_chain = "`{0}` 已被 seal，不允许继承；`{1}` 位�
 function_label = "函数 {0}"
 method_takes_no_args = "类方法 {0}.{1} 不接受实参：多提供了 {2} 个"
 call_requires_interpreter = "'{0}' 必须在解释器上下文中调用"
+
+[runtime.bytecodes]
+parse_error = "无法解析字节码：{0}"
+const_array = "一个常量表"
+name_array = "一个名字表"
+instruction_array = "一个指令列表"
 
 [runtime.compile]
 crashed = "编译 {0} 失败：{1}：{2}"
@@ -846,3 +853,18 @@ list_extra = "要求 {0} 项，当前序列仍有元素"
 
 [compiler.extension]
 load_failed = "编译器扩展加载失败：{0}"
+
+[parse.inline]
+opcode = "内联指令需要一个操作码名，实际为 '{0}'"
+unknown_op = "未知的字节码操作码 '{0}'"
+operand_count = "内联指令 '{0}' 需要 {1} 个操作数，实际为 {2}"
+constant = "内联指令 '{0}' 要求一个常量，实际为 '{1}'"
+name = "内联指令 '{0}' 要求一个名字，实际为 '{1}'"
+integer = "内联指令 '{0}' 要求一个整数，实际为 '{1}'"
+statement = "内联块中只能是操作码调用"
+
+[parse.eval]
+needs_expression = "指令 '#[Eval]' 需要一个表达式"
+constant_type = "Eval 的结果必须是内置值类型，或由它们组成的列表、集合、字典、范围，实际为 {0}"
+failed = "编译时求值失败：{0}"
+cyclic = "Eval 的结果不能包含循环引用"

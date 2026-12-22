@@ -57,7 +57,7 @@ internal static class AstPrinter
 
     private static string Strip(string s) => s.EndsWith(";", StringComparison.Ordinal) ? s[..^1] : s;
 
-    private static string Tail(Statement s) => s is DirectiveStatement or ExpandStatement ? "" : ";";
+    private static string Tail(Statement s) => ";";
 
     private static string BlockInner(BlockExpr b, int indent)
     {
@@ -97,10 +97,6 @@ internal static class AstPrinter
         SlotAssign sa => "by " + Expr(sa.Path, indent) + (sa.Define ? " := " : " = ") + Expr(sa.Value, indent),
         ExpressionStatement es => Expr(es.Expr, indent),
 
-        DirectiveStatement dir => "#[" + dir.Name + (dir.Value is null ? "" : " = " + Expr(dir.Value, indent)) + "]",
-
-        ExpandStatement ex => "#[Expand = " + Expr(ex.Target, indent) + "]\n" + Pad(Math.Max(indent, 0)) + Statement(ex.Body, Math.Max(indent, 0)),
-
         BindStatement bd => bd.Name + " :< " + Expr(bd.Monad, indent),
         Destructure d => Attrs(d.Attrs) + Pattern(d.Pattern, indent) + (d.Assign ? " = " : " := ") + Expr(d.Value, indent),
         _ => throw Unknown(s),
@@ -108,7 +104,7 @@ internal static class AstPrinter
 
     private static string Expr(Expression e, int indent) => e switch
     {
-        ExpandExpr ee => "#[Expand = " + Expr(ee.Target, indent) + "] " + Expr(ee.Body, indent),
+        DirectiveExpr d => "#[" + d.Name + (d.Args.Count == 0 ? "" : " " + Join(" ", d.Args.Select(a => Arg(a, indent)))) + "]",
         NumberLiteral n => n.Lexeme,
         StringLiteral s => StringLiteralText(s.Value),
 
@@ -182,30 +178,7 @@ internal static class AstPrinter
         _ => "()",
     };
 
-    internal static string RealText(double v)
-    {
-        if (double.IsNaN(v)) return "NaN";
-        if (double.IsPositiveInfinity(v)) return "Inf";
-        if (double.IsNegativeInfinity(v)) return "-Inf";
-        var s = v.ToString("R", CultureInfo.InvariantCulture);
-        var e = s.IndexOfAny(['E', 'e']);
-        if (e >= 0)
-        {
-            var exp = int.Parse(s[(e + 1)..], CultureInfo.InvariantCulture);
-            var mant = s[..e];
-            var neg = mant.StartsWith('-');
-            if (neg) mant = mant[1..];
-            var dot = mant.IndexOf('.');
-            var digits = dot >= 0 ? mant.Remove(dot, 1) : mant;
-            var point = (dot >= 0 ? dot : digits.Length) + exp;
-            if (point <= 0) s = (neg ? "-0." : "0.") + new string('0', -point) + digits;
-            else if (point >= digits.Length)
-                s = (neg ? "-" : "") + digits + new string('0', point - digits.Length) + ".0";
-            else s = (neg ? "-" : "") + digits[..point] + "." + digits[point..];
-        }
-        if (!s.Contains('.')) s += ".0";
-        return s;
-    }
+    internal static string RealText(double v) => NumberText.RealText(v);
 
     private static int PrintPrec(string symbol) => Operators.PrintPrec(symbol);
 

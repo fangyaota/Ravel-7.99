@@ -5,7 +5,7 @@
 # 顶上的 `# warn` 是给**测试运行器**看的:`警告` 写的是 stderr,用例比的是 stdout,
 # 不收进来就断言不到(见 GoldenTestRunner)。
 # warn
-#[Warn = true]
+#[Warn true]
 System.WarnForgotCall true
 
 h := (x: object) => { print ("h " + (string x)); h; }

@@ -1,4 +1,4 @@
-#[Library = "Singleton"]
+#[Library "Singleton"]
 Ravel "Singleton" {
     readonly singleton ::= class type {
         private parentInit := init

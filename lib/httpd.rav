@@ -1,4 +1,4 @@
-#[Library = "Httpd"]
+#[Library "Httpd"]
 using "native.rav"
 using "tasks.rav"
 export Tasks

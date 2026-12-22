@@ -2,7 +2,7 @@ namespace Ravel;
 
 using Ravel.Runtime;
 
-// #[名字 = 值] 的位置、取值，以及 #[Include = 路径] 的文本插入。
+// #[名字 值] 的位置、取值，以及 #[Include 路径] 的文本插入。
 public static class Attributes
 {
     public readonly record struct Span(int Start, int Length, string Inner);
@@ -80,16 +80,11 @@ public static class Attributes
 
     public static bool TrySplit(string inner, out string name, out string value)
     {
-        var eq = inner.IndexOf('=');
-        if (eq < 0)
-        {
-            name = inner.Trim();
-            value = "";
-            return name.Length > 0;
-        }
-
-        name = inner[..eq].Trim();
-        value = inner[(eq + 1)..].Trim();
+        inner = inner.Trim();
+        var end = 0;
+        while (end < inner.Length && !char.IsWhiteSpace(inner[end])) end++;
+        name = inner[..end];
+        value = inner[end..].Trim();
         if (value.Length >= 2 && ((value[0] == '"' && value[^1] == '"') || (value[0] == '\'' && value[^1] == '\'')))
             value = value[1..^1];
         return name.Length > 0;

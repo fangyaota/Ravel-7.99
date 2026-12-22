@@ -1,4 +1,4 @@
-#[Library = "Regex"]
+#[Library "Regex"]
 using "iterator.rav"
 export Iterator
 using "keys.rav"

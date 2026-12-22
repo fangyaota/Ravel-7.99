@@ -1,0 +1,85 @@
+f := (x: int) => {
+    #[Inline {
+        LdCst 2
+        LdCst 3
+        CalMbr "+"
+    }]
+}
+print (f 0)
+
+h := () => {
+    #[Inline {
+        LdCst "abc"
+        LdCst 1
+        CalMbr "At"
+    }]
+}
+print (h ())
+
+v := () => {
+    #[Inline {
+        LdCst ()
+    }]
+}
+print (v ())
+
+c := () => {
+    #[Inline {
+        LdCst 'x'
+    }]
+}
+print (c ())
+
+b := () => {
+    #[Inline {
+        LdCst true
+    }]
+}
+print (b ())
+
+r := () => {
+    #[Inline {
+        LdCst 2.5
+    }]
+}
+print (r ())
+
+k := () => {
+    #[Inline {
+        LdCst -3
+    }]
+}
+print (k ())
+
+p := () => {
+    #[Inline {
+        LdCst 40
+        Define x 0
+        Load x
+        LdCst 2
+        CalMbr "+"
+    }]
+}
+print (p ())
+
+j := () => {
+    #[Inline {
+        LdCst 1
+        Jmp 1
+        LdCst 2
+        LdCst 3
+        CalMbr "+"
+    }]
+}
+print (j ())
+
+# --- expected ---
+5
+b
+()
+x
+true
+2.5
+-3
+42
+4

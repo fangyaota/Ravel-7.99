@@ -1,4 +1,4 @@
-#[Library = "Tasks"]
+#[Library "Tasks"]
 using "monad.rav"
 export Monad
 using "iterator.rav"

@@ -1,4 +1,4 @@
-#[Library = "Enum"]
+#[Library "Enum"]
 using "iterator.rav"
 export Iterator
 using "keys.rav"

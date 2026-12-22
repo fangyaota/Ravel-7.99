@@ -123,7 +123,7 @@ public class Lexer(string source, string? file = null)
     {
         if (c != '#') return false;
 
-        // #[ 是属性开头，不是注释：名字、=、值与 ] 照常按 token 走。
+        // #[ 是属性开头，不是注释：名字、值与 ] 照常按 token 走。
         if (_pos + 1 < source.Length && source[_pos + 1] == '[')
         {
             tokens.Add(new Token(TokenType.AttributeOpen, "#[", _line, _col, 2));

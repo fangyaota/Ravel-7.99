@@ -1,4 +1,4 @@
-#[Library = "Http"]
+#[Library "Http"]
 using "native.rav"
 using "encoding.rav"
 export Encoding

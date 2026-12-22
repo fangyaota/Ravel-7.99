@@ -1,0 +1,15 @@
+print (#[Eval #[Eval 1 + 2]])
+print (#[Eval (#[Eval 1 + 2] + 3)])
+print (#[Eval do {
+    #[Eval 1 + 2]
+    40 + 2
+}])
+print (#[Eval (#[Eval (#[Eval 1 + 1] + 1)] + 2)])
+print (#[Eval (#[Eval [1 2]])])
+
+# --- expected ---
+3
+6
+42
+5
+[1 2]

@@ -146,8 +146,8 @@ public static class Program
                 var program = Parser.ParseSource(source, path, flow);
                 var root = new BlockExpr(program.Statements) { Line = 1, Column = 1, Source = program.Source };
                 var chunk = BcCompiler.Compile(root);
-                interpreter.Interpret(program, chunk);
                 Ravc.Save(path, source, flow, chunk);
+                interpreter.Interpret(program, chunk);
             }
             return 0;
         }

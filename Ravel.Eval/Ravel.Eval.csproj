@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Ravel.Eval</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ravel.Core\Ravel.Core.csproj" Private="false" />
+    <ProjectReference Include="..\Ravel.Compiler\Ravel.Compiler.csproj" Private="false" />
+    <ProjectReference Include="..\Ravel.Interpreter\Ravel.Interpreter.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="obj*/**" />
+  </ItemGroup>
+
+</Project>

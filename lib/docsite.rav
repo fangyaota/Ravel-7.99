@@ -1,4 +1,4 @@
-#[Library = "DocSite"]
+#[Library "DocSite"]
 using "iterator.rav"
 export Iterator
 using "keys.rav"

@@ -62,10 +62,20 @@ public partial class Interpreter : IInterpreter
         LoadPrelude();
     }
 
+    public static Interpreter CreateIsolated()
+    {
+        (List<ClassVal> Types, int Builtin)? saved = RuntimeHost.Current is null ? null : BuiltinClasses.SnapshotAllTypes();
+        var interpreter = new Interpreter();
+        if (saved is { } snapshot)
+            BuiltinClasses.RestoreAllTypes(snapshot.Types, snapshot.Builtin);
+        return interpreter;
+    }
+
     private readonly Dictionary<string, ModuleVal> _modules = [];
     private readonly Dictionary<string, ModuleVal> _moduleByPath = [];
     private ModuleVal? _globalModule;
     private readonly Dictionary<string, List<string>> _refsByPath = [];
+    private readonly Dictionary<string, RuntimeValue> _moduleResults = [];
     private readonly HashSet<string> _loaded = [];
     private readonly Stack<string> _loading = new();
     internal readonly HashSet<Scope> UnsafeScopes = [];

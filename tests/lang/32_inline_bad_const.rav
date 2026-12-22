@@ -1,0 +1,4 @@
+# expect-error 内联指令 'LdCst' 要求一个常量
+#[Inline {
+    LdCst x
+}]

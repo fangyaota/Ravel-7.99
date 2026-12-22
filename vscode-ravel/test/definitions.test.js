@@ -164,10 +164,10 @@ check('注释里的 for … in 不算',
 
 // `#[…]` 是属性,不是注释 —— 它后面的代码照常收
 check('属性后面的定义照收',
-    indexDefinitions('#[IgnoreTypes = true] x := 1').map((d) => d.name),
+    indexDefinitions('#[IgnoreTypes true] x := 1').map((d) => d.name),
     ['x']);
 check('属性值里的 lambda 参数也是名字',
-    indexDefinitions('#[Expand = (t: Tree) => { t.Kind; }] y := 2').map((d) => d.name),
+    indexDefinitions('#[Expand (t: Tree) => { t.Kind; } 1 + 2]\ny := 2').map((d) => d.name),
     ['t', 'y']);
 check('Ravel 模块块不算定义',
     indexDefinitions('Ravel "m" {\n    a := 1\n}').map((d) => d.name),

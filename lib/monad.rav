@@ -1,4 +1,4 @@
-#[Library = "Monad"]
+#[Library "Monad"]
 Ravel "Monad" {
     readonly IMonad ::= interface {
         internal Map := (f: function) => {

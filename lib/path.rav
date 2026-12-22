@@ -1,4 +1,4 @@
-#[Library = "Path"]
+#[Library "Path"]
 Ravel "Path" {
 
     readonly Current := () => { System.CurrentDir (); }

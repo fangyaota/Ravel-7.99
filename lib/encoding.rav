@@ -1,4 +1,4 @@
-#[Library = "Encoding"]
+#[Library "Encoding"]
 using "radix.rav"
 export Radix
 using "iterator.rav"

@@ -1,4 +1,4 @@
-﻿#[Library = "Uuid"]
+﻿#[Library "Uuid"]
 using "native.rav"
 using "encoding.rav"
 export Encoding

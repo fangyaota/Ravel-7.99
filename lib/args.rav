@@ -1,4 +1,4 @@
-#[Library = "Args"]
+#[Library "Args"]
 using "iterator.rav"
 export Iterator
 using "keys.rav"

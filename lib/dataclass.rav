@@ -1,4 +1,4 @@
-#[Library = "Dataclass"]
+#[Library "Dataclass"]
 using "iterator.rav"
 export Iterator
 using "keys.rav"

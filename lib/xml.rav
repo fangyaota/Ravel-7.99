@@ -1,4 +1,4 @@
-#[Library = "Xml"]
+#[Library "Xml"]
 using "native.rav"
 using "io.rav"
 export Io

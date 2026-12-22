@@ -1,0 +1,4 @@
+# expect-error 未知的字节码操作码
+#[Inline {
+    Foo 1
+}]

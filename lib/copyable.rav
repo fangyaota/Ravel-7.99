@@ -1,4 +1,4 @@
-#[Library = "Copyable"]
+#[Library "Copyable"]
 # `ICopyable` —— 能复制的值。
 #
 # 内置的容器、`Json` 与各值类型都实现了它;自定义类没有 `Copy` 成员,

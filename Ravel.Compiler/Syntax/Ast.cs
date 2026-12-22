@@ -29,11 +29,7 @@ public record ExpressionStatement(Expression Expr) : Statement
     public bool Synthetic { get; init; }
 }
 
-public record DirectiveStatement(string Name, Expression? Value) : Statement;
-
-public record ExpandExpr(Expression Target, Expression Body) : Expression;
-
-public record ExpandStatement(Expression Target, Statement Body) : Statement;
+public record DirectiveExpr(string Name, List<Expression> Args) : Expression;
 
 public record BindStatement(string Name, Expression Monad) : Statement;
 

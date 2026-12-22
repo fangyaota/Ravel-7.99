@@ -1,4 +1,4 @@
-#[Library = "Log"]
+#[Library "Log"]
 using "singleton.rav"
 export Singleton
 using "time.rav"

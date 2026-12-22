@@ -1,4 +1,4 @@
-#[Library = "Types"]
+#[Library "Types"]
 using "text.rav"
 export Text
 

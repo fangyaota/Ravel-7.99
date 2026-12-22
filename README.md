@@ -88,6 +88,7 @@ Ravel.Interpreter/ 解释器与系统模块
 Ravel.Decompiler/  字节码反编译器
 Ravel.Obfuscator/  源码混淆器
 Ravel.Cli/         命令行入口与测试运行器
+Ravel.Eval/        编译器扩展：编译时求值（`#[Eval]`）
 Ravel.Structures/  官方插件：数据结构那一族
 Ravel.Extensions/  官方扩展：几个库的本机半边
 lib/               标准库，用 Ravel 写

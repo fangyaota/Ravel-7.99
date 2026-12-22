@@ -1,4 +1,4 @@
-#[Library = "Lisp"]
+#[Library "Lisp"]
 # Lisp 风格的名字：给列表配上 cons/car/cdr，再给一套谓词与序列函数的别名。
 #
 # 只是薄封装，不是另一套求值规则 —— Ravel 里没有符号类型，也没有宏，

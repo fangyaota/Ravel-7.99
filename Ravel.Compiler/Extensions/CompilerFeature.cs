@@ -8,6 +8,7 @@ public enum CompilerValueKind
     Any,
     Bool,
     String,
+    Block,
 }
 
 public sealed class CompilerParseContext
@@ -78,11 +79,17 @@ public sealed class CompilerCodegenContext
 
     public void SetFlag(string name, bool value) => Builder.SetFlag(name, value);
 
+    public object? GetState(string name) => Builder.GetExtensionState(name);
+
+    public void SetState(string name, object? value) => Builder.SetExtensionState(name, value);
+
     public void CompileExpr(Expression expr) => Builder.CompileExpr(expr);
 
     public void CompileBlockBody(BlockExpr block) => Builder.CompileBody(block);
 
     public void CompileInlineBlock(BlockExpr block) => Builder.CompileInlineBlock(block);
+
+    public void EmitByteCodes(AstNode node, int line, int column) => Builder.EmitMakeByteCodes(node, line, column);
 
     public void Emit(BcOp op, int line, int column, int a = 0, int b = 0) => Builder.Emit(op, line, column, a, b);
 
@@ -93,6 +100,10 @@ public sealed class CompilerCodegenContext
     public int CodeCount => Builder.Mark();
 
     public int Intern(string name) => Builder.Intern(name);
+
+    public int InternConst(RuntimeValue value) => Builder.InternConst(value);
+
+    public string? Source => Builder.Source;
 
     public int EmitJump(BcOp op, int line, int column) => Builder.EmitJump(op, line, column);
 
@@ -105,23 +116,13 @@ public abstract class CompilerFeature
 
     public virtual CompilerValueKind ValueKind => CompilerValueKind.Any;
 
-    public virtual bool WrapsStatement => false;
-
-    public virtual bool WrapsExpression => false;
-
     public virtual bool ExpandsSource => false;
 
-    public virtual void OnParse(CompilerParseContext ctx, Expression? value)
+    public virtual void OnParse(CompilerParseContext ctx, DirectiveExpr directive)
     {
     }
 
-    public virtual Statement WrapStatement(Expression? value, Statement body)
-        => new ExpandStatement(value!, body) { Line = body.Line, Column = body.Column };
-
-    public virtual Expression WrapExpression(Expression? value, Expression body)
-        => new ExpandExpr(value!, body) { Line = body.Line, Column = body.Column };
-
-    public virtual bool OnCompileDirective(CompilerCodegenContext ctx, DirectiveStatement directive) => false;
+    public virtual bool OnCompileDirective(CompilerCodegenContext ctx, DirectiveExpr directive) => false;
 
     public virtual bool TryCompileCall(CompilerCodegenContext ctx, CallExpr call) => false;
 
@@ -254,6 +255,7 @@ public static class CompilerExtensions
         registry.Register(new IgnoreTypesFeature());
         registry.Register(new AutoImportFeature());
         registry.Register(new AggressiveInlineFeature());
+        registry.Register(new InlineFeature());
 
         foreach (var dir in ExtensionDirectories())
             registry.LoadDirectory(dir);

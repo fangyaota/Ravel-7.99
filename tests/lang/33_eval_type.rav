@@ -1,0 +1,2 @@
+# expect-error Eval 的结果必须是内置值类型
+print (#[Eval ((x: int) => { x; })])

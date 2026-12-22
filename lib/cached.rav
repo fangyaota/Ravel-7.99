@@ -1,4 +1,4 @@
-#[Library = "Caching"]
+#[Library "Caching"]
 using "func.rav"
 export Func
 using "iterator.rav"

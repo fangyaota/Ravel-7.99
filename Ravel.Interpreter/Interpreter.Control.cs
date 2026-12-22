@@ -151,20 +151,21 @@ public partial class Interpreter
     private void ResumeLoading(CodeFrame cf)
     {
         var state = (LoadingState)cf.ControlData!;
-        PopResult(cf);
+        var result = PopResult(cf);
         cf.ControlData = null;
         _loading.Pop();
         var s = state.Full;
         if (!_moduleByPath.ContainsKey(s)
             && _refsByPath.TryGetValue(s, out var refs) && refs.Count > 0)
             GlobalModule().ReferencePaths.AddRange(refs);
+        _moduleResults[s] = result;
         if (state.Modules != null)
         {
             FinishImport(cf, state.Modules, state.Exported);
             return;
         }
 
-        cf.Stack.Add(VoidVal.Instance);
+        cf.Stack.Add(result);
     }
 
     private void OpImport(CodeFrame cf, int ip)
@@ -220,13 +221,13 @@ public partial class Interpreter
         var path = Typed<StringVal>(OpArgs(cf, 1)[0], "using", 0).Value;
         RecordReference(path);
         var chunk = LoadModuleAst(path);
+        var full = ResolveModulePath(path)!;
         if (chunk == null)
         {
-            cf.Stack.Add(VoidVal.Instance);
+            cf.Stack.Add(_moduleResults.TryGetValue(full, out var cached) ? cached : VoidVal.Instance);
             return;
         }
 
-        var full = ResolveModulePath(path)!;
         _refsByPath.TryAdd(full, []);
         var depth = _loading.Count;
         _loading.Push(full);

@@ -1,4 +1,4 @@
-#[Library = "Bench"]
+#[Library "Bench"]
 Ravel "Bench" {
 
     Elapsed := (f: function) => {

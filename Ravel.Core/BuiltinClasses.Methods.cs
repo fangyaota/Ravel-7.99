@@ -8,6 +8,7 @@ internal static partial class BuiltinClasses
     private static void RegisterMethods()
     {
         RegisterJsonMethods();
+        RegisterByteCodesMethods();
 
     }
 

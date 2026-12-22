@@ -185,10 +185,19 @@ internal static class BcCompiler
         private readonly Dictionary<string, int> _nameIndex = new(StringComparer.Ordinal);
         private readonly List<(Segment Segment, int CodeIndex, int Target)> _jumps = [];
         private Dictionary<string, bool> _flags = new(StringComparer.Ordinal);
+        private Dictionary<string, object?>? _extensionState;
+
+        public string? Source => _source;
 
         public bool GetFlag(string name) => _flags.TryGetValue(name, out var value) && value;
 
         public void SetFlag(string name, bool value) => _flags[name] = value;
+
+        internal object? GetExtensionState(string name)
+            => _extensionState is not null && _extensionState.TryGetValue(name, out var value) ? value : null;
+
+        internal void SetExtensionState(string name, object? value)
+            => (_extensionState ??= new Dictionary<string, object?>(StringComparer.Ordinal))[name] = value;
 
         public Builder(string? source)
         {
@@ -286,22 +295,8 @@ internal static class BcCompiler
                     Emit(BcOp.Assign, a.Line, a.Column, Intern(a.Name));
                     break;
 
-                case DirectiveStatement d:
-                {
-                    var feature = CompilerExtensions.Find(d.Name);
-                    if (feature is null || !feature.OnCompileDirective(new CompilerCodegenContext(this), d))
-                        EmitConst(VoidVal.Instance, d.Line, d.Column);
-                    break;
-                }
-
                 case SlotAssign sa:
                     CompileSlotAssign(sa);
-                    break;
-
-                case ExpandStatement ex:
-                    CompileExpr(ex.Target);
-                    EmitMakeByteCodes(ex.Body is ExpressionStatement alone ? alone.Expr : ex.Body, ex.Line, ex.Column);
-                    Emit(BcOp.Call, ex.Line, ex.Column);
                     break;
 
                 default:
@@ -437,11 +432,13 @@ internal static class BcCompiler
                     break;
                 }
 
-                case ExpandExpr ee:
-                    CompileExpr(ee.Target);
-                    EmitMakeByteCodes(ee.Body, ee.Line, ee.Column);
-                    Emit(BcOp.Call, ee.Line, ee.Column);
+                case DirectiveExpr d:
+                {
+                    var feature = CompilerExtensions.Find(d.Name);
+                    if (feature is null || !feature.OnCompileDirective(new CompilerCodegenContext(this), d))
+                        EmitConst(VoidVal.Instance, d.Line, d.Column);
                     break;
+                }
 
                 default:
                     EmitFail(expr, Messages.T("runtime.eval.unhandled_node_kind", expr.GetType().Name));
@@ -553,14 +550,14 @@ internal static class BcCompiler
         private void EmitFail(AstNode node, string message)
             => Emit(BcOp.Reject, node.Line, node.Column, Intern(message));
 
-        private void EmitMakeByteCodes(AstNode node, int line, int column)
+        internal void EmitMakeByteCodes(AstNode node, int line, int column)
         {
             int codeIndex = _cur.Code.Count;
             Emit(BcOp.MkCode, line, column);
             CompileNestedNode(node, _cur, codeIndex);
         }
 
-        public void EmitConst(RuntimeValue value, int line, int column)
+        public int InternConst(RuntimeValue value)
         {
             if (!_constIndex.TryGetValue(value, out var index))
             {
@@ -568,8 +565,11 @@ internal static class BcCompiler
                 _consts.Add(value);
                 _constIndex[value] = index;
             }
-            Emit(BcOp.LdCst, line, column, index);
+            return index;
         }
+
+        public void EmitConst(RuntimeValue value, int line, int column)
+            => Emit(BcOp.LdCst, line, column, InternConst(value));
 
         public int Intern(string name)
         {
@@ -620,7 +620,7 @@ internal static class BcCompiler
                 var (entry, end) = spans[i];
                 int at = offsets[pending.Owner] + pending.CodeIndex;
                 var existing = code[at];
-                code[at] = new BcIns(existing.Op, entry, end);
+                code[at] = new BcIns(existing.Op, entry - (at + 1), end - (at + 1));
             }
 
             foreach (var (segment, codeIndex, target) in _jumps)

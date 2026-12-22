@@ -1,4 +1,4 @@
-#[Library = "Sqlite"]
+#[Library "Sqlite"]
 using "native.rav"
 using "iterator.rav"
 export Iterator

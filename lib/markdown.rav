@@ -1,4 +1,4 @@
-#[Library = "Markdown"]
+#[Library "Markdown"]
 using "html.rav"
 export Html
 using "iterator.rav"

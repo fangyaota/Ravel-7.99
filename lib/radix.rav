@@ -1,4 +1,4 @@
-#[Library = "Radix"]
+#[Library "Radix"]
 Ravel "Radix" {
 
     readonly Digits := "0123456789abcdef"

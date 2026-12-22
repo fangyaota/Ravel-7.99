@@ -58,7 +58,7 @@ function mask(source) {
         const c = source[i];
         if (c === '#') {
             if (source[i + 1] === '[') {
-                // `#[名字 = 值]`:属性和名字不是代码(抹掉),等号后面的值表达式照常扫
+                // `#[名字 值]`:属性和名字不是代码(抹掉),后面的值表达式照常扫
                 let j = i + 2;
                 while (j < n && /[\p{L}\p{N}_]/u.test(source[j])) j++;
                 blank(i, j);

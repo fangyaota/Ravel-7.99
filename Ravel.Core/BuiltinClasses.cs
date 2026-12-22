@@ -195,7 +195,7 @@ internal static partial class BuiltinClasses
         Property.Members = PropertyMembers.Set;
 
         Json.Members = JsonMembers.Set;
-        ByteCodes.Members = MemberSet.Combine(ObjectOperatorMembers.Set, ByteCodesMembers.Set);
+        ByteCodes.Members = ByteCodesMembers.Set;
         DotNetObject.Members = DotNetObjectMembers.Set;
         DotNetType.Members = DotNetTypeMembers.Set;
 
@@ -257,7 +257,7 @@ internal static partial class BuiltinClasses
             [
                 new BcIns(BcOp.Load, 0),
                 new BcIns(BcOp.DefLam, 1, 0),
-                new BcIns(BcOp.MkBlk, 4, 8),
+                new BcIns(BcOp.MkBlk, 1, 5),
                 new BcIns(BcOp.Assign, 3),
                 new BcIns(BcOp.Load, 1),
                 new BcIns(BcOp.GetMbr, 2),
@@ -438,6 +438,16 @@ internal static partial class BuiltinClasses
     {
         AllTypes.RemoveRange(_builtinCount, AllTypes.Count - _builtinCount);
         BumpRegistry();
+    }
+
+    internal static (List<ClassVal> Types, int Builtin) SnapshotAllTypes()
+        => ([.. AllTypes], _builtinCount);
+
+    internal static void RestoreAllTypes(List<ClassVal> types, int builtin)
+    {
+        AllTypes.Clear();
+        AllTypes.AddRange(types);
+        _builtinCount = builtin;
     }
 
     internal static List<BodyStep> CollectBodies(ObjectVal type)

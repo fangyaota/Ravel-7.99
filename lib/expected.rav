@@ -1,4 +1,4 @@
-#[Library = "Expectations"]
+#[Library "Expectations"]
 using "monad.rav"
 export Monad
 Ravel "Expectations" {

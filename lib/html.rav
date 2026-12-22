@@ -1,4 +1,4 @@
-#[Library = "Html"]
+#[Library "Html"]
 using "encoding.rav"
 export Encoding
 using "iterator.rav"

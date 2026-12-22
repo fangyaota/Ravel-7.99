@@ -1,4 +1,4 @@
-#[Library = "Func"]
+#[Library "Func"]
 Ravel "Func" {
 
     readonly GatherFrom := (n: int got: list g: function) => {

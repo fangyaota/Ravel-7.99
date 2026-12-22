@@ -1,4 +1,4 @@
-#[Library = "Format"]
+#[Library "Format"]
 using "math.rav"
 export Math
 using "radix.rav"

@@ -1,4 +1,4 @@
-#[Library = "Test"]
+#[Library "Test"]
 Ravel "Test" {
 
     readonly Results: list = []

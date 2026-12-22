@@ -57,6 +57,8 @@
              Properties="Configuration=$(Configuration);IsPluginBuild=true" />
     <MSBuild Projects="Ravel.Compile\Ravel.Compile.csproj" Targets="Restore;Build"
              Properties="Configuration=$(Configuration);IsPluginBuild=true" />
+    <MSBuild Projects="Ravel.Eval\Ravel.Eval.csproj" Targets="Restore;Build"
+             Properties="Configuration=$(Configuration)" />
   </Target>
 
   <!-- 插件 dll 的清单:**整份只写一遍**,build 与 publish 两趟的 Copy 共用。
@@ -100,6 +102,7 @@
       <PluginDll Include="Ravel.Extensions/bin/$(Configuration)/net10.0/HonkSharp.dll" />
       <PluginDll Include="Ravel.Extensions/bin/$(Configuration)/net10.0/Numbers.dll" />
       <PluginNative Include="Ravel.Extensions/bin/$(Configuration)/net10.0/runtimes/**/*" />
+      <CompilerExtension Include="Ravel.Eval/bin/$(Configuration)/net10.0/Ravel.Eval.dll" />
     </ItemGroup>
   </Target>
 
@@ -130,6 +133,7 @@
     <Copy SourceFiles="@(PluginNative)"
           DestinationFiles="@(PluginNative->'$(DestDir)/plugins/runtimes/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(CompilerExtension)" DestinationFolder="$(DestDir)/compiler-extensions" SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="CopyPluginsToPublish" AfterTargets="Publish" DependsOnTargets="PreparePlugins"
@@ -141,6 +145,7 @@
     <Copy SourceFiles="@(PluginNative)"
           DestinationFiles="@(PluginNative->'$(DestDir)/plugins/runtimes/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(CompilerExtension)" DestinationFolder="$(DestDir)/compiler-extensions" SkipUnchangedFiles="true" />
   </Target>
 
   <!-- 标准库(`lib/*.rav`)**不是编译产物** —— 解释器是**读源码**跑的,`prelude.rav` 就在里头。

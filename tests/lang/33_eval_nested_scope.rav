@@ -1,0 +1,3 @@
+# expect-error 编译时求值失败：未定义的变量 'x'
+#[Eval x := 10]
+print (#[Eval #[Eval x + 1]])

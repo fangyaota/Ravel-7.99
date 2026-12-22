@@ -1,4 +1,4 @@
-#[Library = "IoJson"]
+#[Library "IoJson"]
 using "path.rav"
 export Path
 using "iterator.rav"

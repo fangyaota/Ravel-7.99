@@ -1,0 +1,36 @@
+a := #[Eval [1 2 3]]
+print a
+print (a.Count ())
+a.Add 4
+print a
+b := #[Eval [1 [2 3]]]
+print b
+s := #[Eval {1 2 3}]
+print (s.Count ())
+print (s.Contains 2)
+d := #[Eval {"a" -> 1 "b" -> 2}]
+print (d.Count ())
+print (d.At "a")
+r := #[Eval [1..5]]
+print r
+print (r.Count ())
+f := #[Eval ![1 2]]
+print f
+print f.IsConst
+n := #[Eval [1.5 'x' true () "s" 2n]]
+print n
+
+# --- expected ---
+[1 2 3]
+3
+[1 2 3 4]
+[1 [2 3]]
+3
+true
+2
+1
+[1..5]
+5
+![1 2]
+true
+[1.5 x true () s 2]

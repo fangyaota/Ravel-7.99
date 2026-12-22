@@ -28,9 +28,16 @@ public sealed class ExpandFeature : CompilerFeature
 {
     public override string Name => "Expand";
 
-    public override bool WrapsStatement => true;
-
-    public override bool WrapsExpression => true;
+    public override bool OnCompileDirective(CompilerCodegenContext ctx, DirectiveExpr directive)
+    {
+        if (directive.Args.Count != 2)
+            throw new SyntaxException(Messages.T("parse.parser.expand_needs_args"),
+                new SourceSpot(ctx.Source, directive.Line, directive.Column));
+        ctx.CompileExpr(Lowering.Apply(directive.Args[0], ctx.Source));
+        ctx.EmitByteCodes(Lowering.Apply(directive.Args[1], ctx.Source), directive.Line, directive.Column);
+        ctx.Emit(BcOp.Call, directive.Line, directive.Column);
+        return true;
+    }
 }
 
 public sealed class NoLowerFeature : CompilerFeature
@@ -53,9 +60,9 @@ public sealed class MoreControlFlowFeature : CompilerFeature
 
     public override CompilerValueKind ValueKind => CompilerValueKind.Bool;
 
-    public override void OnParse(CompilerParseContext ctx, Expression? value)
+    public override void OnParse(CompilerParseContext ctx, DirectiveExpr directive)
     {
-        if (BoolValue(value) is { } flag) ctx.SetFlag(Name, flag);
+        if (BoolValue(directive.Args.Count > 0 ? directive.Args[0] : null) is { } flag) ctx.SetFlag(Name, flag);
     }
 }
 
@@ -65,9 +72,9 @@ public sealed class IgnoreTypesFeature : CompilerFeature
 
     public override CompilerValueKind ValueKind => CompilerValueKind.Bool;
 
-    public override void OnParse(CompilerParseContext ctx, Expression? value)
+    public override void OnParse(CompilerParseContext ctx, DirectiveExpr directive)
     {
-        if (BoolValue(value) is { } flag) ctx.SetFlag(Name, flag);
+        if (BoolValue(directive.Args.Count > 0 ? directive.Args[0] : null) is { } flag) ctx.SetFlag(Name, flag);
     }
 }
 
@@ -77,11 +84,11 @@ public sealed class AutoImportFeature : CompilerFeature
 
     public override CompilerValueKind ValueKind => CompilerValueKind.Bool;
 
-    public override bool OnCompileDirective(CompilerCodegenContext ctx, DirectiveStatement directive)
+    public override bool OnCompileDirective(CompilerCodegenContext ctx, DirectiveExpr directive)
     {
-        if (directive.Value != null)
+        if (directive.Args.Count > 0)
         {
-            ctx.CompileExpr(directive.Value);
+            ctx.CompileExpr(directive.Args[0]);
             ctx.Emit(BcOp.SetAut, directive.Line, directive.Column);
         }
         else

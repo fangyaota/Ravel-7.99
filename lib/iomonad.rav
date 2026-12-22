@@ -1,4 +1,4 @@
-#[Library = "IoMonad"]
+#[Library "IoMonad"]
 using "monad.rav"
 export Monad
 using "iterator.rav"

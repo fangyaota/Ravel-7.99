@@ -1,4 +1,4 @@
-#[Library = "Terminal"]
+#[Library "Terminal"]
 using "native.rav"
 using "enum.rav"
 export Enum

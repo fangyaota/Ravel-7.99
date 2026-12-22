@@ -1,4 +1,4 @@
-#[Library = "Random"]
+#[Library "Random"]
 using "native.rav"
 using "math.rav"
 export Math

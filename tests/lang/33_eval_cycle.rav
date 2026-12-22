@@ -1,0 +1,4 @@
+# expect-error Eval 的结果不能包含循环引用
+#[Eval xs := [1]]
+#[Eval xs.Add xs]
+print (#[Eval xs])
