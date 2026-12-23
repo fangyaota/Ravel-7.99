@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Globalization;
 using System.Text;
@@ -98,6 +98,10 @@ internal static class AstPrinter
         ExpressionStatement es => Expr(es.Expr, indent),
 
         BindStatement bd => bd.Name + " :< " + Expr(bd.Monad, indent),
+        ReturnStatement r => "return" + (r.Value is VoidLiteral ? "" : " " + Expr(r.Value, indent)),
+        BreakStatement b => "break" + (b.Label is { } bl ? " " + bl : ""),
+        ContinueStatement c => "continue" + (c.Label is { } cl ? " " + cl : ""),
+        LabeledStatement l => "@" + l.Label + " " + Statement(l.Inner, indent),
         Destructure d => Attrs(d.Attrs) + Pattern(d.Pattern, indent) + (d.Assign ? " = " : " := ") + Expr(d.Value, indent),
         _ => throw Unknown(s),
     };

@@ -1,0 +1,2 @@
+# expect-error 指令 '#[Inline]' 要求一个代码块或字符串，实际为 '3'
+#[Inline 3]

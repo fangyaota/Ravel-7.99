@@ -1,5 +1,5 @@
-# English language pack.
-# Mirrors i18n/zh.toml key-for-key (708 keys); {N} placeholders are indexed and must match per key.
+﻿# English language pack.
+# Mirrors i18n/zh.toml key-for-key (706 keys); {N} placeholders are indexed and must match per key.
 # Register: plain engineering prose; argument errors follow "requires X, got Y";
 # parentheses only ever show a correct form; the single retained hint is the ';' one
 # in parse.parser.expected_block.
@@ -34,6 +34,7 @@ comma_not_allowed = "commas are not allowed here"
 directive_needs_bool = "directive '#[{0}]' requires true or false, got '{1}'"
 directive_needs_string = "directive '#[{0}]' requires a string, got '{1}'"
 directive_needs_block = "directive '#[{0}]' requires a block, got '{1}'"
+directive_needs_block_or_string = "directive '#[{0}]' requires a block or string, got '{1}'"
 comprehension_missing_for_clause = "comprehension is missing its for clause"
 do_block_last_not_value = "':<' is not allowed at the end of a do block"
 duplicate_parameter_name = "duplicate parameter name '{0}'"
@@ -54,7 +55,6 @@ pattern_nesting_too_deep = "pattern nesting is too deep"
 reserved_word = "'{0}' is a reserved word and cannot be used as an identifier"
 retired_modifier = "the modifier '{0}' has been removed"
 return_bind_outside_do = "unexpected ':<', only allowed inside a do expression"
-return_outside_function = "unexpected 'return', only allowed inside a function body"
 slot_read_not_statement = "a slot read must be used as an expression"
 unused_label = "label '{0}' is unused"
 need_lvalue = "an lvalue is required here"
@@ -124,6 +124,7 @@ unclosed_paren = "unclosed parenthesis in pattern"
 property_requires_getter = "property requires a getter, got {0}"
 property_requires_setter = "property requires a setter function"
 arg_function = "a function"
+arg_function_or_void = "a function or ()"
 arg_message = "the message of {0}"
 arg_module_name = "the module name of {0}"
 arg_type = "a type"
@@ -195,9 +196,6 @@ call_requires_interpreter = "'{0}' must be called with an interpreter context"
 
 [runtime.bytecodes]
 parse_error = "cannot parse bytecode: {0}"
-const_array = "a constant table"
-name_array = "a name table"
-instruction_array = "an instruction list"
 
 [runtime.compile]
 crashed = "compiling {0} crashed: {1}: {2}"

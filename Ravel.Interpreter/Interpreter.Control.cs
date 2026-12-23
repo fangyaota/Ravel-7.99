@@ -244,12 +244,37 @@ public partial class Interpreter
             return;
         }
 
-        var code = Typed<StringVal>(OpArgs(cf, 1)[0], "eval", 0).Value;
+        var arg = OpArgs(cf, 1)[0];
+        if (arg is ScopeVal target)
+        {
+            cf.Stack.Add(new ControlFunction(ControlTemplates.EvalScope, 1, RList<RuntimeValue>.Empty.Add(target)));
+            return;
+        }
+
+        var code = Typed<StringVal>(arg, "eval", 0).Value;
         var block = Parser.ParseBlock(code, "<eval>", Parser.DeclaresMoreControlFlow(code, MoreControlFlow));
         if (WarnForgotCall) ReportCompileWarnings(block.Statements, block.Source);
         cf.ControlData = ControlMarker;
         cf.Ip = ip;
         _top = BlockFrame(block, cf, cf.Scope);
+    }
+
+    private void OpEvalScope(CodeFrame cf, int ip)
+    {
+        if (cf.ControlData is not null)
+        {
+            cf.ControlData = null;
+            return;
+        }
+
+        var args = OpArgs(cf, 2);
+        var target = Typed<ScopeVal>(args[0], "eval", 0).Inner;
+        var code = Typed<StringVal>(args[1], "eval", 1).Value;
+        var block = Parser.ParseBlock(code, "<eval>", Parser.DeclaresMoreControlFlow(code, MoreControlFlow));
+        if (WarnForgotCall) ReportCompileWarnings(block.Statements, block.Source);
+        cf.ControlData = ControlMarker;
+        cf.Ip = ip;
+        _top = BlockFrame(block, cf, target);
     }
 
     private static Scope LayerScope(ClassVal type, Scope lexical, Scope instanceScope, ClassVal? owner = null)

@@ -35,11 +35,8 @@ public partial class Parser
 
     private sealed class LoopCtx
     {
+        public int Id;
         public string? Label;
-        public string Brk = "";
-        public string Cont = "";
-        public bool BrkUsed;
-        public bool ContUsed;
         public int BodySeen;
         public int BodyAt = 2;
     }
@@ -50,13 +47,9 @@ public partial class Parser
 
     private string? _pendingLabel;
 
-    private string? _pendingBrk;
-
     private string? _pendingLabelName;
 
     private bool _pendingBrkUsed;
-
-    private readonly List<bool> _returnUsed = [];
 
     private Statement ParseBreakContinue()
     {
@@ -83,45 +76,11 @@ public partial class Parser
         if (!isBreak && ctx.BodySeen + 1 < ctx.BodyAt)
             throw FailAt("parse.parser.continue_outside_body", kw);
 
-        var name = isBreak ? ctx.Brk : ctx.Cont;
-        if (name.Length == 0)
-        {
-            name = (isBreak ? "__brk" : "__cont") + (++_loopCount);
-            if (isBreak) ctx.Brk = name; else ctx.Cont = name;
-        }
-        if (isBreak) ctx.BrkUsed = true; else ctx.ContUsed = true;
         if (label is not null && label == _pendingLabelName) _pendingBrkUsed = true;
 
-        var fn = new IdentifierExpr(name) { Line = kw.Line, Column = kw.Column };
-        var arg = new VoidLiteral { Line = kw.Line, Column = kw.Column };
-        return new ExpressionStatement(new CallExpr(fn, arg) { Line = kw.Line, Column = kw.Column })
-            { Line = kw.Line, Column = kw.Column };
-    }
-
-    private Expression WrapLoopBody(Expression body, string cont, Token at)
-        => body is LambdaExpr lam
-            ? lam with { Body = AsBlock(CallCC(cont, AsBlock(lam.Body, at), at), at) }
-            : AsBlock(CallCC(cont, AsBlock(body, at), at), at);
-
-    private Expression WrapLoopWhole(Expression loop, string brk, Token at)
-        => CallCC(brk, AsBlock(loop, at), at);
-
-    private Expression CallCC(string name, BlockExpr body, Token at)
-    {
-        var param = new Parameter(name, new IdentifierExpr("object") { Line = at.Line, Column = at.Column });
-        var lam = new LambdaExpr(param, body) { Line = at.Line, Column = at.Column };
-        return new CallExpr(new IdentifierExpr("callcc") { Line = at.Line, Column = at.Column }, lam)
-            { Line = at.Line, Column = at.Column };
-    }
-
-    private Statement WrapLabelStmt(Statement inner, string brk, Token lbl)
-    {
-        var at = new SourceSpot(source, lbl.Line, lbl.Column);
-        var param = new Parameter(brk, new IdentifierExpr("object") { Line = lbl.Line, Column = lbl.Column });
-        var lam = new LambdaExpr(param, Block([inner], lbl)) { Line = lbl.Line, Column = lbl.Column };
-        var call = new CallExpr(new IdentifierExpr("callcc") { Line = lbl.Line, Column = lbl.Column }, lam)
-            { Line = lbl.Line, Column = lbl.Column };
-        return new ExpressionStatement(call) { Line = lbl.Line, Column = lbl.Column };
+        return isBreak
+            ? new BreakStatement(ctx.Id, label) { Line = kw.Line, Column = kw.Column }
+            : new ContinueStatement(ctx.Id, label) { Line = kw.Line, Column = kw.Column };
     }
 
     private bool LooksLikeUseOfTheName()
@@ -210,8 +169,6 @@ public partial class Parser
     {
         if (!Check(TokenType.Identifier) || Peek().Lexeme != "return") return null;
         if (LooksLikeUseOfTheName()) return null;
-        if (_returnUsed.Count == 0)
-            throw ParseError(Messages.T("parse.parser.return_outside_function"));
 
         var kw = Peek();
         _pos++;
@@ -221,12 +178,8 @@ public partial class Parser
             value = ParseExpression();
         SkipNewlines();
         if (value is not null) value = DesugarHolesIfAny(value);
-        _returnUsed[^1] = true;
-
-        var fn = new IdentifierExpr("__return") { Line = kw.Line, Column = kw.Column };
         var arg = value ?? new VoidLiteral { Line = kw.Line, Column = kw.Column };
-        var call = new CallExpr(fn, arg) { Line = kw.Line, Column = kw.Column };
-        return new ExpressionStatement(call) { Line = kw.Line, Column = kw.Column };
+        return new ReturnStatement(arg) { Line = kw.Line, Column = kw.Column };
     }
 
     private Statement? TryParseBreakContinueStatement()
@@ -243,21 +196,18 @@ public partial class Parser
         var lbl = Consume(TokenType.Identifier, Messages.T("parse.parser.needs_label_name"));
         var outerLabel = _pendingLabel;
         var outerLabelName = _pendingLabelName;
-        var outerBrk = _pendingBrk;
         var outerUsed = _pendingBrkUsed;
         _pendingLabel = lbl.Lexeme;
         _pendingLabelName = lbl.Lexeme;
-        _pendingBrk = "__brk_" + lbl.Lexeme;
         _pendingBrkUsed = false;
         var inner = ParseStatement();
         var used = _pendingBrkUsed;
         _pendingLabel = outerLabel;
         _pendingLabelName = outerLabelName;
-        _pendingBrk = outerBrk;
         _pendingBrkUsed = outerUsed;
         if (!used)
             throw FailAt("parse.parser.unused_label", lbl, lbl.Lexeme);
-        return WrapLabelStmt(inner, "__brk_" + lbl.Lexeme, lbl);
+        return new LabeledStatement(lbl.Lexeme, inner) { Line = lbl.Line, Column = lbl.Column };
     }
 
     private Statement? TryParseDefinitionOrAssign()

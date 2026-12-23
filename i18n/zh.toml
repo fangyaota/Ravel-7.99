@@ -1,4 +1,4 @@
-# 中文语言包（中性语言）。
+﻿# 中文语言包（中性语言）。
 # 语体约定：正式书面语，全角标点；参数类错误统一为「要求 X，实际为 Y」句式；
 # 圆括号仅用于给出正确写法的示例，不用于解释；除 cli.expected_block 的 ';' 提示外不写提示语。
 # 本文件在生成时嵌入程序集，并复制到输出目录 i18n/ 下。
@@ -32,6 +32,7 @@ comma_not_allowed = "此处不允许出现 `,'`"
 directive_needs_bool = "指令 '#[{0}]' 要求 true 或 false，实际为 '{1}'"
 directive_needs_string = "指令 '#[{0}]' 要求一个字符串，实际为 '{1}'"
 directive_needs_block = "指令 '#[{0}]' 要求一个代码块，实际为 '{1}'"
+directive_needs_block_or_string = "指令 '#[{0}]' 要求一个代码块或字符串，实际为 '{1}'"
 comprehension_missing_for_clause = "推导式缺少 for 子句"
 do_block_last_not_value = "do 代码块末尾不允许出现 ':<'"
 duplicate_parameter_name = "形参名 '{0}' 重复定义"
@@ -52,7 +53,6 @@ pattern_nesting_too_deep = "模式嵌套深度超出上限"
 reserved_word = "'{0}' 为保留字，不允许作为标识符"
 retired_modifier = "修饰符 '{0}' 已移除"
 return_bind_outside_do = "意外的 ':<'，仅允许出现在 do 表达式内"
-return_outside_function = "意外的 'return'，仅允许出现在函数体内"
 slot_read_not_statement = "槽位的读取必须作为表达式使用"
 unused_label = "标签 '{0}' 未被使用"
 need_lvalue = "此处要求左值"
@@ -122,6 +122,7 @@ unclosed_paren = "模式括号未闭合"
 property_requires_getter = "property 要求提供 getter，实际为 {0}"
 property_requires_setter = "property 要求提供 setter 函数"
 arg_function = "一个函数"
+arg_function_or_void = "一个函数或 ()"
 arg_message = "{0} 的消息"
 arg_module_name = "{0} 的模块名"
 arg_type = "一个类型"
@@ -193,9 +194,6 @@ call_requires_interpreter = "'{0}' 必须在解释器上下文中调用"
 
 [runtime.bytecodes]
 parse_error = "无法解析字节码：{0}"
-const_array = "一个常量表"
-name_array = "一个名字表"
-instruction_array = "一个指令列表"
 
 [runtime.compile]
 crashed = "编译 {0} 失败：{1}：{2}"

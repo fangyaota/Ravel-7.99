@@ -113,7 +113,7 @@ s[]   s{}   s{->}               # 转 list / set / dict，紧贴写
 
 Json：`Json.FromString s` 解析文本、`Json v` 包裹普通值、`string j` 写回、`j.Extract ()` 换回普通值。
 
-ByteCodes：`t.Evaluate ()` 执行、`t.Count ()`、`t.Consts ()`、`t.Names ()`、`t.Lines ()`（只有指令行）、`t.ToString ()`；`ByteCodes.FromString text` 读完整转储，`ByteCodes.FromLines consts names lines` 用两张表和指令行生成。内联字节码：`#[Inline { … }]` 的块要换行，行内写字节码指令（`LdCst 2`、`CalMbr "+"` 等），常量与名字直接写。
+ByteCodes：`t.Evaluate ()` 执行、`t.Count ()`、`t.Consts ()`、`t.Names ()`、`t.Lines ()`（只有指令行）、`t.ToString ()`；`ByteCodes """…"""` 或多行块 `ByteCodes { … }` 用指令行生成字节码（每行一条指令，写法同 `#[Inline]`）。内联字节码：`#[Inline { … }]` 或 `#[Inline """…"""]`，常量与名字直接写。
 
 编译时求值：`#[Eval 表达式]` 在编译时算出结果并嵌入字节码（同层的 `#[Eval]` 共用一个作用域，嵌套的 `#[Eval]` 使用独立作用域）；结果支持内置值类型以及由它们组成的列表、集合、字典、范围。
 

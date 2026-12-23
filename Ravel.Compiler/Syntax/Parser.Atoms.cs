@@ -1,4 +1,4 @@
-namespace Ravel;
+﻿namespace Ravel;
 
 using System.Linq;
 using Ravel.Runtime;
@@ -152,22 +152,9 @@ public partial class Parser
         => new(stmts) { Line = at.Line, Column = at.Column, Source = source };
 
     private BlockExpr ParseUserLambdaBody(string what, Token at)
-    {
-        _returnUsed.Add(false);
-
-        var body = Check(TokenType.LeftBrace) ? ParseMandatoryBlock(what)
-                 : Check(TokenType.Tilde) ? (BlockExpr)ParsePrimary()
-                 : ParseShorthandBody(at);
-        var used = _returnUsed[^1];
-        _returnUsed.RemoveAt(_returnUsed.Count - 1);
-        if (!used) return body;
-
-        var param = new Parameter("__return", ObjectType(at));
-        var lam = new LambdaExpr(param, body) { Line = at.Line, Column = at.Column };
-        var call = new CallExpr(new IdentifierExpr("callcc") { Line = at.Line, Column = at.Column }, lam)
-            { Line = at.Line, Column = at.Column };
-        return Block([new ExpressionStatement(call) { Line = at.Line, Column = at.Column }], at);
-    }
+        => Check(TokenType.LeftBrace) ? ParseMandatoryBlock(what)
+         : Check(TokenType.Tilde) ? (BlockExpr)ParsePrimary()
+         : ParseShorthandBody(at);
 
     private BlockExpr AsBlock(Expression e, Token at)
         => e is BlockExpr b ? b : Block([new ExpressionStatement(e) { Line = e.Line, Column = e.Column }], at);

@@ -73,6 +73,15 @@ j := () => {
 }
 print (j ())
 
+s := () => {
+    #[Inline """
+        LdCst 4
+        LdCst 5
+        CalMbr "*"
+    """]
+}
+print (s ())
+
 # --- expected ---
 5
 b
@@ -83,3 +92,4 @@ true
 -3
 42
 4
+20

@@ -174,6 +174,9 @@ probe := () => {
 
     print ((s.Keys ()).Count ())
     print ((s.Values ()).Count ())
+    t1 := currentScope ()
+    t2 := currentScope ()
+    print (t1 == t2)
     print "end"
 }
 probe ()
@@ -250,4 +253,5 @@ probe ()
 # 1
 # 5
 # 5
+# true
 # end

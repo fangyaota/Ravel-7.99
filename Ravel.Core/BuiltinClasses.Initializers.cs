@@ -1,4 +1,4 @@
-﻿namespace Ravel.Runtime;
+namespace Ravel.Runtime;
 
 internal static partial class BuiltinClasses
 {
@@ -20,6 +20,7 @@ internal static partial class BuiltinClasses
 
         foreach (var e in ErrorClasses) e.Type.ClassBody = ExceptionBody();
         BuiltinCtor(Json, MakeCaster(CastToJson));
+        BuiltinCtor(ByteCodes, MakeCaster(ByteCodesCtor));
 
         BuiltinCtor(Function, FunctionVal.Direct(v => v is VoidVal
             ? EmptyFunction()

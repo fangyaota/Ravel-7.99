@@ -1,0 +1,45 @@
+x := 10
+s := System.CurrentScope ()
+print (eval s "x + 5")
+eval s "x = 20"
+print x
+
+f := (a: int) => {
+    b := 7
+    print (eval (System.CurrentScope ()) "a + b")
+    eval (System.CurrentScope ()) "b = 8"
+    print b
+}
+f 3
+
+eval s "y := 30"
+print y
+
+ev := eval s
+print (ev "x")
+
+print (eval "x + 1")
+print ((eval s "x") + 1)
+
+#[AggressiveInline true]
+do {
+    sc := System.CurrentScope ()
+    print (eval sc "x + 2")
+    eval sc "x = 23"
+}
+print x
+
+try { eval s 5; } (e: Exception) => { print "类型错误"; }
+
+# --- expected ---
+15
+20
+10
+8
+30
+20
+21
+21
+22
+23
+类型错误

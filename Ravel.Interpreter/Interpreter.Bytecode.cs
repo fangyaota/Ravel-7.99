@@ -21,6 +21,22 @@ public partial class Interpreter
                 return;
             }
 
+            if (_traceHook is { } trace && _traceSuppress == 0 && chunk.Source is { } source)
+            {
+                var traceLine = chunk.Lines[cf.Ip];
+                var traceScope = cf.Scope;
+                if (traceLine > 0
+                    && (traceLine != traceScope.LastTraceLine || source != traceScope.LastTraceSource))
+                {
+                    traceScope.LastTraceLine = traceLine;
+                    traceScope.LastTraceSource = source;
+                    cf.Line = traceLine;
+                    cf.Column = chunk.Cols[cf.Ip];
+                    StartTrace(trace, cf, source, traceLine, cf.Column);
+                    return;
+                }
+            }
+
             var ip = cf.Ip++;
             var ins = chunk.Code[ip];
             cf.Line = chunk.Lines[ip];
@@ -237,6 +253,7 @@ public partial class Interpreter
                 case BcOp.Using: OpUsing(cf, ip); break;
                 case BcOp.Import: OpImport(cf, ip); break;
                 case BcOp.Eval: OpEval(cf, ip); break;
+                case BcOp.EvalScope: OpEvalScope(cf, ip); break;
                 case BcOp.New: OpNew(cf, ip); break;
                 case BcOp.Impl: OpImpl(cf, ip); break;
                 case BcOp.Seq: OpSeq(cf, ip); break;

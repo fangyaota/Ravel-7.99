@@ -19,57 +19,59 @@ ts := t.ToString ()
 print (ts.Contains "常量表")
 print (ts.Contains "CalMbr")
 
-u := ByteCodes.FromLines cs ns lines
-uc := u.Count ()
-print uc
-ue := u.Evaluate ()
-print ue
-us := u.ToString ()
-print (us == ts)
-
-v := ByteCodes.FromString ts
-vc := v.Count ()
-print vc
-ve := v.Evaluate ()
-print ve
-vs := v.ToString ()
-print (vs == ts)
-
-b := #[Expand Macros.Grab do { 40 + 2 }]
+b := ByteCodes """
+LdCst 2
+LdCst 3
+CalMbr "+"
+"""
 bc := b.Count ()
 print bc
+be := b.Evaluate ()
+print be
 bl := b.Lines ()
 blc := bl.Count ()
 print blc
-bcs := b.Consts ()
-bns := b.Names ()
-bu := ByteCodes.FromLines bcs bns bl
-bue := bu.Evaluate ()
-print bue
 bts := b.ToString ()
-bfs := ByteCodes.FromString bts
-bfe := bfs.Evaluate ()
-print bfe
+print (bts.Contains "常量表")
+print (bts.Contains "CalMbr")
+
+c := ByteCodes {
+    LdCst 40
+    LdCst 2
+    CalMbr "+"
+}
+print (c.Evaluate ())
+cc := c.Count ()
+print cc
+
+d := ByteCodes {
+    LdCst 40
+    Define x 0
+    Load x
+    LdCst 2
+    CalMbr "+"
+}
+print (d.Evaluate ())
+print (d.Count ())
 
 try {
-    ByteCodes.FromLines 1 ns lines
+    ByteCodes 3
 } (e) => {
     print "10: 报错了"
 }
 try {
-    ByteCodes.FromLines cs 2 lines
+    ByteCodes """
+Foo 1
+"""
 } (e) => {
     print "11: 报错了"
 }
 try {
-    ByteCodes.FromLines cs ns 3
+    ByteCodes """
+LdCst
+"""
 } (e) => {
     print "12: 报错了"
-}
-try {
-    ByteCodes.FromLines cs ns ["garbage"]
-} (e) => {
-    print "13: 报错了"
 }
 
 # --- expected ---
@@ -82,16 +84,14 @@ false
 true
 true
 3
-3
-true
-3
-3
-true
 5
-8
+3
+true
+true
 42
+3
 42
+5
 10: 报错了
 11: 报错了
 12: 报错了
-13: 报错了

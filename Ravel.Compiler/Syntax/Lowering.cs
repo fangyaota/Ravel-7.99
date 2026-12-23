@@ -1,4 +1,4 @@
-namespace Ravel;
+﻿namespace Ravel;
 
 using Ravel.Runtime;
 
@@ -28,13 +28,80 @@ public sealed class Lowering
 
     private readonly string? _source;
 
+    private readonly List<bool> _returnUsed = [];
+
+    private readonly List<LoopCtx> _loops = [];
+
+    private string? _pendingLabel;
+
+    private sealed class LoopCtx
+    {
+        public int Id;
+        public string? Label;
+        public bool BrkUsed;
+        public bool ContUsed;
+        public string BrkName => Label is null ? "__brk" + Id : "__brk_" + Label;
+        public string ContName => "__cont" + Id;
+    }
+
     private Lowering(string? source) => _source = source;
 
     public static Program Apply(Program p) => new Lowering(p.Source).Run(p);
 
-    public static Expression Apply(Expression e, string? source = null) => new Lowering(source).Lower(e);
+    public static Expression Apply(Expression e, string? source = null)
+    {
+        var lowering = new Lowering(source);
+        lowering._returnUsed.Add(false);
+        try
+        {
+            return lowering.Lower(e);
+        }
+        finally
+        {
+            lowering._returnUsed.RemoveAt(lowering._returnUsed.Count - 1);
+        }
+    }
 
-    private Program Run(Program p) => p with { Statements = Stmts(p.Statements) };
+    private Program Run(Program p)
+    {
+        _returnUsed.Add(false);
+        List<Statement> statements;
+        try
+        {
+            statements = LowerStatements(p.Statements);
+        }
+        finally
+        {
+            _returnUsed.RemoveAt(_returnUsed.Count - 1);
+        }
+
+        return p with { Statements = statements };
+    }
+
+    private List<Statement> LowerStatements(List<Statement> rawStatements)
+    {
+        var statements = new List<Statement>();
+        var firstReturn = -1;
+        foreach (var raw in rawStatements)
+        {
+            var start = statements.Count;
+            foreach (var expanded in Expand(raw))
+                statements.Add(expanded);
+            if (firstReturn < 0 && _returnUsed.Count > 0 && _returnUsed[^1])
+                firstReturn = start;
+        }
+
+        if (firstReturn >= 0)
+        {
+            var suffix = statements.GetRange(firstReturn, statements.Count - firstReturn);
+            statements.RemoveRange(firstReturn, suffix.Count);
+            var at = suffix.Count > 0 ? (AstNode)suffix[0] : new VoidLiteral { Line = 1, Column = 1 };
+            var call = CallCC("__return", Block(suffix, at), at);
+            statements.Add(new ExpressionStatement(call) { Line = at.Line, Column = at.Column, Synthetic = true });
+        }
+
+        return statements;
+    }
 
     private List<Statement> Stmts(List<Statement> xs) => xs.SelectMany(Expand).ToList();
 
@@ -97,6 +164,14 @@ public sealed class Lowering
 
         BindStatement b => b with { Monad = Lower(b.Monad) },
 
+        ReturnStatement r => LowerReturn(r),
+
+        BreakStatement b => LowerJump(b, b.LoopId, isBreak: true),
+
+        ContinueStatement c => LowerJump(c, c.LoopId, isBreak: false),
+
+        LabeledStatement ls => LowerLabeled(ls),
+
         _ => throw new NotSupportedException(Messages.T("lowering.internal_statement", s.GetType().Name)),
     };
 
@@ -125,6 +200,27 @@ public sealed class Lowering
         BinaryExpr b => b with { Left = Lower(b.Left), Right = Lower(b.Right) },
         ChainCompare cc => Chain(cc),
         ConditionalExpr cd => Conditional(cd),
+        CallExpr { Argument: BlockExpr block } c when IsByteCodesCallee(c.Function) => c with
+        {
+            Function = Lower(c.Function),
+            Argument = new StringLiteral(ByteCodesBlockText(block))
+            {
+                Line = block.Line,
+                Column = block.Column,
+            },
+        },
+        CallExpr
+        {
+            LoopId: > 0,
+            Function: CallExpr { Function: IdentifierExpr { Name: "while" }, Argument: var cond } inner,
+            Argument: var body,
+        } outer => LowerWhile(outer, inner, cond, body),
+        CallExpr
+        {
+            LoopId: > 0,
+            Function: MemberAccess { Object: var obj, Member: "While" or "Foreach" } ma,
+            Argument: var body,
+        } outer => LowerMemberLoop(outer, ma, obj, body),
         CallExpr c => c with { Function = Lower(c.Function), Argument = Lower(c.Argument) },
         MemberAccess m => m with { Object = Lower(m.Object) },
 
@@ -166,6 +262,16 @@ public sealed class Lowering
 
         _ => throw new NotSupportedException(Messages.T("lowering.internal_expression", e.GetType().Name)),
     };
+
+    private static bool IsByteCodesCallee(Expression e) => e is IdentifierExpr { Name: "ByteCodes" }
+        or MemberAccess { Object: IdentifierExpr { Name: "System" }, Member: "ByteCodes" };
+
+    private static string ByteCodesBlockText(BlockExpr block)
+    {
+        if (block.Statements.Count == 1 && block.Statements[0] is ExpressionStatement { Expr: VoidLiteral or LiteralExpr { Value: VoidVal } })
+            return "";
+        return string.Join("\n", block.Statements.Select(AstPrinter.Source));
+    }
 
     internal static bool IsMemberOperator(string op) => op is
         "+" or "-" or "*" or "/" or "%" or "**"
@@ -259,8 +365,16 @@ public sealed class Lowering
 
     private Expression Lambda(LambdaExpr l)
     {
-
-        var body = (BlockExpr)Lower(l.Body);
+        _returnUsed.Add(false);
+        BlockExpr body;
+        try
+        {
+            body = l.Body with { Statements = LowerStatements(l.Body.Statements) };
+        }
+        finally
+        {
+            _returnUsed.RemoveAt(_returnUsed.Count - 1);
+        }
 
         var param = l.Param with { Type = Ident("object", l) };
         var isBy = l.Param.Attrs?.Contains(Attr.By) ?? false;
@@ -756,6 +870,108 @@ public sealed class Lowering
 
     private static Statement ExprStmt(Expression e, AstNode at)
         => new ExpressionStatement(e) { Line = at.Line, Column = at.Column };
+
+    private Statement LowerReturn(ReturnStatement r)
+    {
+        if (_returnUsed.Count == 0)
+            throw new NotSupportedException(Messages.T("lowering.internal_statement", nameof(ReturnStatement)));
+        _returnUsed[^1] = true;
+        var call = new CallExpr(Ident("__return", r), Lower(r.Value)) { Line = r.Line, Column = r.Column };
+        return ExprStmt(call, r);
+    }
+
+    private Statement LowerJump(Statement s, int id, bool isBreak)
+    {
+        var ctx = _loops.FindLast(c => c.Id == id)
+            ?? throw new NotSupportedException(Messages.T("lowering.internal_statement", s.GetType().Name));
+        if (isBreak) ctx.BrkUsed = true; else ctx.ContUsed = true;
+        var name = isBreak ? ctx.BrkName : ctx.ContName;
+        var call = new CallExpr(Ident(name, s), new VoidLiteral { Line = s.Line, Column = s.Column })
+            { Line = s.Line, Column = s.Column };
+        return ExprStmt(call, s);
+    }
+
+    private Statement LowerLabeled(LabeledStatement ls)
+    {
+        var outer = _pendingLabel;
+        _pendingLabel = ls.Label;
+        List<Statement> inner;
+        try
+        {
+            inner = Stmts([ls.Inner]);
+        }
+        finally
+        {
+            _pendingLabel = outer;
+        }
+
+        var body = Block(inner, ls);
+        var call = CallCC("__brk_" + ls.Label, body, ls);
+        return new ExpressionStatement(call) { Line = ls.Line, Column = ls.Column };
+    }
+
+    private LoopCtx OpenLoop(int id)
+    {
+        var ctx = new LoopCtx { Id = id, Label = _pendingLabel };
+        if (_pendingLabel is not null) _pendingLabel = null;
+        _loops.Add(ctx);
+        return ctx;
+    }
+
+    private Expression LowerWhile(CallExpr outer, CallExpr inner, Expression cond, Expression body)
+    {
+        var ctx = OpenLoop(outer.LoopId);
+        Expression condLowered;
+        Expression bodyLowered;
+        try
+        {
+            condLowered = Lower(cond);
+            bodyLowered = Lower(body);
+        }
+        finally
+        {
+            _loops.RemoveAt(_loops.Count - 1);
+        }
+
+        if (ctx.ContUsed) bodyLowered = WrapLoopBody(bodyLowered, ctx.ContName, outer);
+        var innerLowered = inner with { Function = Lower(inner.Function), Argument = condLowered, LoopId = 0 };
+        Expression loop = outer with { Function = innerLowered, Argument = bodyLowered, LoopId = 0 };
+        if (ctx.BrkUsed && ctx.Label is null) loop = CallCC(ctx.BrkName, AsBlock(loop, outer), outer);
+        return loop;
+    }
+
+    private Expression LowerMemberLoop(CallExpr outer, MemberAccess ma, Expression obj, Expression body)
+    {
+        var objLowered = Lower(obj);
+        var ctx = OpenLoop(outer.LoopId);
+        Expression bodyLowered;
+        try
+        {
+            bodyLowered = Lower(body);
+        }
+        finally
+        {
+            _loops.RemoveAt(_loops.Count - 1);
+        }
+
+        if (ctx.ContUsed) bodyLowered = WrapLoopBody(bodyLowered, ctx.ContName, outer);
+        var fn = ma with { Object = objLowered };
+        Expression loop = outer with { Function = fn, Argument = bodyLowered, LoopId = 0 };
+        if (ctx.BrkUsed && ctx.Label is null) loop = CallCC(ctx.BrkName, AsBlock(loop, outer), outer);
+        return loop;
+    }
+
+    private Expression WrapLoopBody(Expression body, string cont, AstNode at)
+        => body is LambdaExpr lam
+            ? lam with { Body = AsBlock(CallCC(cont, AsBlock(lam.Body, at), at), at) }
+            : AsBlock(CallCC(cont, AsBlock(body, at), at), at);
+
+    private static Expression CallCC(string name, BlockExpr body, AstNode at)
+    {
+        var param = new Parameter(name, Ident("object", at));
+        var lam = new LambdaExpr(param, body) { Line = at.Line, Column = at.Column };
+        return new CallExpr(Ident("callcc", at), lam) { Line = at.Line, Column = at.Column };
+    }
 
     private BinaryExpr IncDec(UnaryExpr u)
         => new(Lower(u.Operand), u.Op == "++" ? "+=" : "-=",

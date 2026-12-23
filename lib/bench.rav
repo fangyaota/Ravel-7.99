@@ -1,4 +1,6 @@
 #[Library "Bench"]
+using "format.rav"
+
 Ravel "Bench" {
 
     Elapsed := (f: function) => {
@@ -20,7 +22,7 @@ Ravel "Bench" {
             (i == 0) { best = d; } { (d < best) { best = d; } { (); } }
             i += 1
         }
-        {"runs" -> n "total" -> total "min" -> best "avg" -> ((real total) / (real n))}
+        {"runs" -> (n) "total" -> (total) "min" -> (best) "avg" -> ((real total) / (real n))}
     }
 
     BenchEach := (n: int xs: list f: function) => {
@@ -34,6 +36,508 @@ Ravel "Bench" {
         avg := r.At "avg"
         print ((((string runs) + " 次: 共 ") + (string total)) + " ms")
         print ((((string best) + " ms 最快, 平均 ") + (string avg)) + " ms")
+    }
+
+    readonly private TreeNode ::= class {
+        Left: object = ()
+        Right: object = ()
+        init = (l: object r: object) => {
+            Left = l
+            Right = r
+            this
+        }
+    }
+
+    readonly private Counter ::= class {
+        N: int = 0
+        Next := () => { N += 1; N; }
+    }
+
+    readonly private Body ::= class {
+        X: real = 0.0
+        Y: real = 0.0
+        Z: real = 0.0
+        VX: real = 0.0
+        VY: real = 0.0
+        VZ: real = 0.0
+        M: real = 0.0
+        init = (x: real y: real z: real vx: real vy: real vz: real m: real) => {
+            X = x
+            Y = y
+            Z = z
+            VX = vx
+            VY = vy
+            VZ = vz
+            M = m
+            this
+        }
+    }
+
+    readonly private PadR := (s: string n: int) => {
+        need := n - (s.Length ())
+        need > 0 { s + ((" ").Repeat need); } { s; }
+    }
+
+    readonly private PadL := (s: string n: int) => {
+        need := n - (s.Length ())
+        need > 0 { ((" ").Repeat need) + s; } { s; }
+    }
+
+    readonly Case := (name: string group: string f: function) => {
+        {"name" -> (name) "group" -> (group) "fn" -> (f)}
+    }
+
+    readonly Cases := () => {
+        [
+            (Case "int-arith" "num" (() => {
+                i := 0
+                acc := 0
+                while { i < 5000; } {
+                    acc = (acc + ((i * 7) % 1000003)) % 1000003
+                    i += 1
+                }
+                acc
+            }))
+            (Case "real-arith" "num" (() => {
+                i := 0
+                x := 1.0
+                while { i < 8000; } {
+                    x = ((x * 1.0000001) + 0.5) / 1.0000002
+                    i += 1
+                }
+                x
+            }))
+            (Case "bigint-arith" "num" (() => {
+                i := 0
+                n := 1n
+                while { i < 8000; } {
+                    n = (n * 3n) % 1000000007n
+                    i += 1
+                }
+                n
+            }))
+            (Case "branch-loop" "control" (() => {
+                i := 0
+                acc := 0
+                while { i < 5000; } {
+                    ((i % 2) == 0) { acc += 1; } { acc -= 1; }
+                    i += 1
+                }
+                acc
+            }))
+            (Case "call" "func" (() => {
+                f := (x: int) => { x + 1; }
+                i := 0
+                acc := 0
+                while { i < 3500; } {
+                    acc = f acc
+                    i += 1
+                }
+                acc
+            }))
+            (Case "closure" "func" (() => {
+                make := (start: int) => {
+                    n := start
+                    (() => { n += 1; n; })
+                }
+                next := make 0
+                i := 0
+                last := 0
+                while { i < 3500; } {
+                    last = next ()
+                    i += 1
+                }
+                last
+            }))
+            (Case "recursion" "func" (() => {
+                fib := (n: int) => {
+                    (n < 2) { n; } { (fib (n - 1)) + (fib (n - 2)); }
+                }
+                i := 0
+                acc := 0
+                while { i < 3; } {
+                    acc = fib 14
+                    i += 1
+                }
+                acc
+            }))
+            (Case "list-build" "list" (() => {
+                xs := []
+                i := 0
+                while { i < 8000; } {
+                    xs.Add i
+                    i += 1
+                }
+                xs.Count ()
+            }))
+            (Case "list-index" "list" (() => {
+                xs := []
+                i := 0
+                while { i < 1000; } {
+                    xs.Add (i * 3)
+                    i += 1
+                }
+                j := 0
+                acc := 0
+                while { j < 5500; } {
+                    acc = (acc + (xs.At (j % 1000))) % 1000003
+                    j += 1
+                }
+                acc
+            }))
+            (Case "pipeline" "list" (() => {
+                xs := []
+                i := 0
+                while { i < 1000; } {
+                    xs.Add i
+                    i += 1
+                }
+                j := 0
+                acc := 0
+                while { j < 3; } {
+                    ys := xs.Where ((x: int) => { ((x % 2) == 0); }) |> .ToList ()
+                    acc += (ys.Map ((x: int) => { x * 2; }) |> .ToList ()).Sum ()
+                    j += 1
+                }
+                acc
+            }))
+            (Case "dict-ops" "dict" (() => {
+                d := {->}
+                i := 0
+                while { i < 700; } {
+                    d.Add (pair (string (i % 500)) i)
+                    i += 1
+                }
+                j := 0
+                acc := 0
+                while { j < 700; } {
+                    acc = (acc + (d.At (string (j % 500)))) % 1000003
+                    j += 1
+                }
+                acc
+            }))
+            (Case "set-ops" "set" (() => {
+                s := {}
+                i := 0
+                while { i < 2500; } {
+                    s.Add (i % 500)
+                    i += 1
+                }
+                j := 0
+                hits := 0
+                while { j < 2500; } {
+                    (s.Contains (j % 1000)) { hits += 1; } { 0; }
+                    j += 1
+                }
+                hits
+            }))
+            (Case "strings" "string" (() => {
+                t := ""
+                i := 0
+                while { i < 500; } {
+                    t = t + "abc"
+                    i += 1
+                }
+                hits := 0
+                j := 0
+                while { j < 5000; } {
+                    (t.Contains "abc") { hits += 1; } { 0; }
+                    j += 1
+                }
+                hits + ((t.Split "b").Count ())
+            }))
+            (Case "object-method" "object" (() => {
+                c := Counter ()
+                i := 0
+                while { i < 2500; } {
+                    c.Next ()
+                    i += 1
+                }
+                c.N
+            }))
+            (Case "binary-trees" "clbg" (() => {
+                make := (d: int) => {
+                    (d == 0) { (); } {
+                        TreeNode (make (d - 1)) (make (d - 1))
+                    }
+                }
+                check := (node: object) => {
+                    (node : TreeNode) {
+                        1 + ((check node.Left) + (check node.Right))
+                    } { 1; }
+                }
+                total := 0
+                round := 0
+                while { round < 2; } {
+                    total += check (make 8)
+                    round += 1
+                }
+                total
+            }))
+            (Case "n-body" "clbg" (() => {
+                dpy := 365.24
+                bodies := [
+                    (Body 0.0 0.0 0.0 0.0 0.0 0.0 1.0)
+                    (Body 4.84143144246472090 (-1.16032004402742839) (-0.103622044471123109) (0.00166007664274403694 * dpy) (0.00769901118419740425 * dpy) (-0.0000690460016972063023 * dpy) 0.000954791938424326609)
+                    (Body 8.34336671824457987 4.12479856412430479 (-0.403523417114321381) (-0.00276742510726862411 * dpy) (0.00499852801234917238 * dpy) (0.0000230417297573763929 * dpy) 0.000285885980666130812)
+                    (Body 12.8943695621391310 (-15.1111514016986312) (-0.223307578892655734) (0.00296460137564761618 * dpy) (0.00237847173959480950 * dpy) (-0.0000296589568540237556 * dpy) 0.0000436624404335156298)
+                    (Body 15.3796971148509165 (-25.9193146099879641) 0.179258772950371181 (0.00268067772490389322 * dpy) (0.00162824170038242295 * dpy) (-0.0000951592254519715870 * dpy) 0.0000515138902046611451)
+                ]
+                px := 0.0
+                py := 0.0
+                pz := 0.0
+                pi := 0
+                while { pi < 5; } {
+                    pb := bodies.At pi
+                    px += pb.M * pb.VX
+                    py += pb.M * pb.VY
+                    pz += pb.M * pb.VZ
+                    pi += 1
+                }
+                sun := bodies.At 0
+                sun.VX = 0.0 - px
+                sun.VY = 0.0 - py
+                sun.VZ = 0.0 - pz
+                dt := 0.01
+                step := 0
+                while { step < 50; } {
+                    si := 0
+                    while { si < 5; } {
+                        bi := bodies.At si
+                        sj := si + 1
+                        while { sj < 5; } {
+                            bj := bodies.At sj
+                            dx := bi.X - bj.X
+                            dy := bi.Y - bj.Y
+                            dz := bi.Z - bj.Z
+                            d2 := ((dx * dx) + (dy * dy)) + (dz * dz)
+                            mag := dt / (d2 * (Math.Sqrt d2))
+                            bi.VX -= ((dx * bj.M) * mag)
+                            bi.VY -= ((dy * bj.M) * mag)
+                            bi.VZ -= ((dz * bj.M) * mag)
+                            bj.VX += ((dx * bi.M) * mag)
+                            bj.VY += ((dy * bi.M) * mag)
+                            bj.VZ += ((dz * bi.M) * mag)
+                            sj += 1
+                        }
+                        si += 1
+                    }
+                    pi2 := 0
+                    while { pi2 < 5; } {
+                        pb2 := bodies.At pi2
+                        pb2.X += dt * pb2.VX
+                        pb2.Y += dt * pb2.VY
+                        pb2.Z += dt * pb2.VZ
+                        pi2 += 1
+                    }
+                    step += 1
+                }
+                energy := 0.0
+                ei := 0
+                while { ei < 5; } {
+                    ebi := bodies.At ei
+                    energy += (0.5 * ebi.M) * (((ebi.VX * ebi.VX) + (ebi.VY * ebi.VY)) + (ebi.VZ * ebi.VZ))
+                    ej := ei + 1
+                    while { ej < 5; } {
+                        ebj := bodies.At ej
+                        edx := ebi.X - ebj.X
+                        edy := ebi.Y - ebj.Y
+                        edz := ebi.Z - ebj.Z
+                        energy -= ((ebi.M * ebj.M) / (Math.Sqrt (((edx * edx) + (edy * edy)) + (edz * edz))))
+                        ej += 1
+                    }
+                    ei += 1
+                }
+                energy
+            }))
+            (Case "spectral-norm" "clbg" (() => {
+                n := 16
+                u := []
+                i1 := 0
+                while { i1 < n; } {
+                    u.Add 1.0
+                    i1 += 1
+                }
+                v := []
+                iter := 0
+                while { iter < 4; } {
+                    v = []
+                    i2 := 0
+                    while { i2 < n; } {
+                        t2 := 0.0
+                        j2 := 0
+                        while { j2 < n; } {
+                            s2 := i2 + j2
+                            d2 := (((s2 * (s2 + 1)) / 2) + i2) + 1
+                            t2 += ((1.0 / (real d2)) * (u.At j2))
+                            j2 += 1
+                        }
+                        v.Add t2
+                        i2 += 1
+                    }
+                    u2 := []
+                    i3 := 0
+                    while { i3 < n; } {
+                        t3 := 0.0
+                        j3 := 0
+                        while { j3 < n; } {
+                            s3 := i3 + j3
+                            d3 := (((s3 * (s3 + 1)) / 2) + j3) + 1
+                            t3 += ((1.0 / (real d3)) * (v.At j3))
+                            j3 += 1
+                        }
+                        u2.Add t3
+                        i3 += 1
+                    }
+                    u = u2
+                    iter += 1
+                }
+                vBv := 0.0
+                vv := 0.0
+                i4 := 0
+                while { i4 < n; } {
+                    vBv += (v.At i4) * (u.At i4)
+                    vv += (u.At i4) * (u.At i4)
+                    i4 += 1
+                }
+                Math.Sqrt (vBv / vv)
+            }))
+            (Case "fannkuch-redux" "clbg" (() => {
+                n := 5
+                perm1 := []
+                i1 := 0
+                while { i1 < n; } {
+                    perm1.Add i1
+                    i1 += 1
+                }
+                count := []
+                i2 := 0
+                while { i2 < n; } {
+                    count.Add 0
+                    i2 += 1
+                }
+                maxFlips := 0
+                checksum := 0
+                permCount := 0
+                r := n
+                result := 0
+                done := false
+                while { !done; } {
+                    while { r != 1; } {
+                        (count.Set (r - 1)) r
+                        r -= 1
+                    }
+                    perm := perm1.Copy ()
+                    flips := 0
+                    k := perm.At 0
+                    while { k != 0; } {
+                        k2 := (k + 1) / 2
+                        ii1 := 0
+                        while { ii1 < k2; } {
+                            tmp := perm.At ii1
+                            (perm.Set ii1) (perm.At (k - ii1))
+                            (perm.Set (k - ii1)) tmp
+                            ii1 += 1
+                        }
+                        flips += 1
+                        k = perm.At 0
+                    }
+                    (flips > maxFlips) { maxFlips = flips; } { 0; }
+                    ((permCount % 2) == 0) { checksum += flips; } { checksum -= flips; }
+                    permCount += 1
+                    seeking := true
+                    while { seeking; } {
+                        (r == n) {
+                            result = checksum
+                            done = true
+                            seeking = false
+                        } {
+                            perm0 := perm1.At 0
+                            ii2 := 0
+                            while { ii2 < r; } {
+                                (perm1.Set ii2) (perm1.At (ii2 + 1))
+                                ii2 += 1
+                            }
+                            (perm1.Set r) perm0
+                            (count.Set r) ((count.At r) - 1)
+                            ((count.At r) > 0) { seeking = false; } { r += 1; }
+                        }
+                    }
+                }
+                result
+            }))
+            (Case "mandelbrot" "clbg" (() => {
+                size := 10
+                sum := 0
+                y := 0
+                while { y < size; } {
+                    ci := ((2.0 * (real y)) / (real size)) - 1.0
+                    x := 0
+                    while { x < size; } {
+                        cr := ((2.0 * (real x)) / (real size)) - 1.5
+                        zr := 0.0
+                        zi := 0.0
+                        tr := 0.0
+                        ti := 0.0
+                        b := 0
+                        while { (b < 50) && ((tr + ti) <= 4.0); } {
+                            zi = ((2.0 * zr) * zi) + ci
+                            zr = (tr - ti) + cr
+                            tr = zr * zr
+                            ti = zi * zi
+                            b += 1
+                        }
+                        sum += b
+                        x += 1
+                    }
+                    y += 1
+                }
+                sum
+            }))
+        ]
+    }
+
+    readonly Filter := (cases: list word: string) => {
+        cases.Where ((c: dict) => {
+            name := c.At "name"
+            group := c.At "group"
+            ((name.Contains word) || (group.Contains word))
+        }) |> .ToList ()
+    }
+
+    readonly RunSuite := (cases: list n: int) => {
+        cases.Map ((c: dict) => {
+            r := Bench n (c.At "fn")
+            {
+                "name" -> (c.At "name")
+                "group" -> (c.At "group")
+                "runs" -> (r.At "runs")
+                "total" -> (r.At "total")
+                "min" -> (r.At "min")
+                "avg" -> (r.At "avg")
+            }
+        }) |> .ToList ()
+    }
+
+    readonly ShowSuite := (results: list) => {
+        print ((PadR "name" 18) + (PadR "group" 8) + (PadL "min(ms)" 10) + (PadL "avg(ms)" 10) + (PadL "total(ms)" 10))
+        total := 0
+        results.Foreach ((r: dict) => {
+            name := r.At "name"
+            group := r.At "group"
+            best := r.At "min"
+            avg := r.At "avg"
+            all := r.At "total"
+            total += all
+            print ((PadR name 18) + (PadR group 8) + (PadL (string best) 10) + (PadL (Format.Num avg 1) 10) + (PadL (string all) 10))
+        })
+        print ("total: " + (string total) + " ms, " + (string (results.Count ())) + " cases")
+        results
+    }
+
+    readonly TestOverall := () => {
+        print "overall benchmark (5 runs each, 1 warmup)"
+        ShowSuite (RunSuite (Cases ()) 5)
     }
 
 }

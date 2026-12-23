@@ -48,6 +48,7 @@ public enum BcOp : byte
     Export,
     RunBc,
     CalMbr,
+    EvalScope,
 }
 
 public readonly record struct BcIns(BcOp Op, int A = 0, int B = 0);

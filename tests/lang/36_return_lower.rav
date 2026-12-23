@@ -1,0 +1,68 @@
+﻿print (eval "return 7")
+print (eval "print \"前\"\nreturn 5\nprint \"后\"")
+f := (n: int) => {
+    i := 0
+    while { i < 10; } {
+        i += 1
+        i == n { return i * 2; } { 0; }
+    }
+    (0 - 1)
+}
+print (f 3)
+print ((try { eval "break"; } (e: Exception) => { "跳错"; }))
+@outer while { true; } {
+    x := 1
+    while { true; } {
+        x == 1 { break outer; } { 0; }
+    }
+}
+print "外层跳出"
+print ((try { eval "continue"; } (e: Exception) => { "继续错"; }))
+k := 0
+y := 0
+while { y < 4; } {
+    y += 1
+    y == 2 { continue; } { 0; }
+    k += y
+}
+print k
+
+h := (a: int) => {
+    inner := a
+    a > 5 { return inner; } { 0; }
+    inner + 1
+}
+print (h 5)
+print (h 6)
+g := () => {
+    k := 1
+    false { return 99; } { 0; }
+    k = 5
+    print k
+}
+g ()
+sc := System.CurrentScope ()
+print (eval sc "z := 41\nreturn z + 1")
+print z
+
+x := 0
+while { x < 5; } {
+    x += 1
+    x == 2 { return x + 100; } { 0; }
+}
+print "不可达"
+
+# --- expected ---
+7
+前
+5
+6
+跳错
+外层跳出
+继续错
+8
+6
+6
+5
+42
+41

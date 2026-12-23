@@ -1,0 +1,35 @@
+# 360: 基准套件（用例列表、筛选、运行结果形状）。毫秒数不写死。
+
+using "bench.rav"
+
+cs := Bench.Cases ()
+print (cs.Count ())
+print ((cs.At 0 |> .At "name"))
+print ((Bench.Filter cs "clbg").Count ())
+print ((Bench.Filter cs "list").Count ())
+print ((Bench.Filter cs "dict").Count ())
+
+tiny := Bench.Case "tiny" "test" (() => {
+    i := 0
+    while { i < 100000; } {
+        i += 1
+    }
+    i
+})
+rs := Bench.RunSuite [tiny] 2
+r := rs.At 0
+print (r.At "runs")
+print (r.At "group")
+print ((r.At "total") >= (r.At "min"))
+print ((r.At "avg") == ((real (r.At "total")) / 2.0))
+
+# --- expected ---
+# 19
+# int-arith
+# 5
+# 3
+# 1
+# 2
+# test
+# true
+# true

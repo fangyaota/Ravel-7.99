@@ -1,4 +1,4 @@
-namespace Ravel.Runtime;
+﻿namespace Ravel.Runtime;
 
 using System.Reflection;
 using System.Text;
@@ -189,6 +189,12 @@ internal static class Obfuscator
                 case BindStatement bd:
                     Define(bd.Name, false);
                     Expr(bd.Monad);
+                    break;
+                case ReturnStatement r:
+                    Expr(r.Value);
+                    break;
+                case LabeledStatement ls:
+                    Statement(ls.Inner, api, module);
                     break;
                 case Destructure d:
                     Pattern(d.Pattern, false);

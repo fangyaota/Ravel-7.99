@@ -16,6 +16,7 @@ public static class ControlTemplates
     public static readonly ControlTemplate CallCC = Make("CallCC", new BcIns(BcOp.CallCC));
     public static readonly ControlTemplate Using = Make("Using", new BcIns(BcOp.Using));
     public static readonly ControlTemplate Eval = Make("Eval", new BcIns(BcOp.Eval));
+    public static readonly ControlTemplate EvalScope = Make("EvalScope", new BcIns(BcOp.EvalScope));
     public static readonly ControlTemplate ClassInit = Make("ClassInit", new BcIns(BcOp.New));
     public static readonly ControlTemplate ImplMake = Make("ImplMake", new BcIns(BcOp.Impl));
     public static readonly ControlTemplate SeqOp = Make("SeqOp", new BcIns(BcOp.Seq));

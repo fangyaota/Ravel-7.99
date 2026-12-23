@@ -1,0 +1,2 @@
+# expect-error SetTrace 要求一个函数或 ()，实际为 Integer
+System.SetTrace 5

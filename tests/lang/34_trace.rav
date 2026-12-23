@@ -1,0 +1,47 @@
+lines := []
+scopes := []
+files := []
+seen := ()
+handler := (e: dict) => {
+    lines.Add (e.At "line")
+    scopes.Add (e.At "scope")
+    files.Add (e.At "file")
+}
+g := () => {
+    c := 3
+    d := 4
+}
+f := () => {
+    System.SetTrace handler
+    seen = System.CurrentScope ()
+    a := 1
+    g ()
+    b := 2
+    System.SetTrace ()
+    e := 5
+}
+f ()
+print lines
+print (scopes.Count ())
+s0 := scopes.At 0
+s3 := scopes.At 3
+s6 := scopes.At 6
+s7 := scopes.At 7
+print (s0 == seen)
+print (s3 == seen)
+print (s6 == seen)
+print (s7 == seen)
+f0 := files.At 0
+f3 := files.At 3
+print (f0.Contains "34_trace.rav")
+print (f3.Contains "34_trace.rav")
+
+# --- expected ---
+[16 17 18 10 11 12 19 20]
+8
+true
+false
+true
+true
+true
+true

@@ -19,6 +19,25 @@ internal static class SysReflection
     [Sys("CurrentScope")]
     public static RuntimeValue CurrentScopeValue(Interpreter self, RuntimeValue _) => new ScopeVal(self.CurrentScope);
 
+    [Sys("SetTrace")]
+    public static RuntimeValue SetTrace(Interpreter self, RuntimeValue a)
+    {
+        if (a is VoidVal)
+        {
+            self.TraceHook = null;
+            return VoidVal.Instance;
+        }
+
+        if (a is FunctionVal fn)
+        {
+            self.TraceHook = fn;
+            return VoidVal.Instance;
+        }
+
+        throw new RuntimeException(Messages.T("runtime.call.needs_argument_type",
+            "SetTrace ", Messages.T("runtime.builtin.arg_function_or_void"), a.Type), ErrorKind.Argument);
+    }
+
     [Sys("Unsafe")]
     public static RuntimeValue MarkUnsafe(Interpreter self, RuntimeValue _)
     {

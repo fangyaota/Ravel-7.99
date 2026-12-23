@@ -1,4 +1,4 @@
-namespace Ravel;
+﻿namespace Ravel;
 using Ravel.Runtime;
 
 public partial class Parser
@@ -122,17 +122,14 @@ public partial class Parser
 
         var arg = ParseAssignment(Postfix.Bare);
 
-        var at = Previous();
-
         if (loop is { } ctx && ++ctx.BodySeen == ctx.BodyAt)
         {
-            if (ctx.ContUsed) arg = WrapLoopBody(arg, ctx.Cont, at);
             expr = new CallExpr(expr, arg)
             {
                 Line = expr.Line,
                 Column = expr.Column,
+                LoopId = ctx.Id,
             };
-            if (ctx.BrkUsed && ctx.Label is null) expr = WrapLoopWhole(expr, ctx.Brk, at);
             _loops.RemoveAt(_loops.Count - 1);
             loop = null;
             return expr;
@@ -160,7 +157,7 @@ public partial class Parser
         var bodyAt = LoopBodyIndex(expr);
         if (!GetFlag("MoreControlFlow") || bodyAt == 0) return null;
 
-        var loop = new LoopCtx { Label = _pendingLabel, Brk = _pendingBrk ?? "", BodyAt = bodyAt };
+        var loop = new LoopCtx { Id = ++_loopCount, Label = _pendingLabel, BodyAt = bodyAt };
         if (_pendingLabel is not null) _pendingLabel = null;
         _loops.Add(loop);
         return loop;

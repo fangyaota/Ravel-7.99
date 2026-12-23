@@ -9,6 +9,7 @@ public enum CompilerValueKind
     Bool,
     String,
     Block,
+    BlockOrString,
 }
 
 public sealed class CompilerParseContext

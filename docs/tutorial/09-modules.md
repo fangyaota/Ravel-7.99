@@ -109,7 +109,7 @@ ff
 
 **内联字节码**
 
-`#[Inline { … }]` 把块里的每一行当作一条字节码指令，直接编译进当前位置。块要写成多行（单行 `{ … }` 是集合字面量）。
+`#[Inline { … }]` 把块里的每一行当作一条字节码指令，直接编译进当前位置。块要写成多行（单行 `{ … }` 是集合字面量）；也可以写字符串 `#[Inline """…"""]`，每行一条指令。
 
 **实例**
 
@@ -178,7 +178,7 @@ print (d.At "a")
 
 | 成员 | 作用 |
 | --- | --- |
-| `Name`、`ValueKind` | 属性名；第一个参数要求 `Any`、`Bool`、`String` 或 `Block`（类型不符按 `directive_needs_bool` / `directive_needs_string` / `directive_needs_block` 报错） |
+| `Name`、`ValueKind` | 属性名；第一个参数要求 `Any`、`Bool`、`String`、`Block` 或 `BlockOrString`（类型不符按 `directive_needs_bool` / `directive_needs_string` / `directive_needs_block` / `directive_needs_block_or_string` 报错） |
 | `OnParse (ctx, directive)` | 解析到 `#[名字 参数…]` 时调用；`directive` 是 `DirectiveExpr`（`Name`、`Args`），`ctx.GetFlag/SetFlag` 读写块级解析标志 |
 | `ExpandsSource` / `ExpandSource (ctx, value)` | 在解析前替换源码文本（如 `#[Include]`）；`ctx` 提供 `FilePath`、`Spot`、`ResolveInclude`、`IsLoading`、`ExpandFile` |
 | `OnCompileDirective (ctx, directive)` | 编译 `DirectiveExpr`（语句或表达式位置）时生成字节码，返回 `true` 表示已处理，默认只压一个 `()` |
@@ -267,7 +267,7 @@ print (#[Expand Macros.Double 1 + 2])
 - 表达式在交给函数之前先经过降糖，`1 + 2` 是成员调用 `1.+ (2)`。
 - 块表达式也能交给函数：`#[Expand 函数 do { … }]`；`Evaluate ()` 执行块体并返回最后一个表达式的值。
 - `Count ()` 是指令条数，`Consts ()` 与 `Names ()` 返回这段字节码引用的常量表和名字表，`Lines ()` 只返回指令部分的各行，`ToString ()` 返回带两张表和指令表的完整转储文本。
-- `ByteCodes.FromLines 常量表 名字表 指令列表` 用两个表和指令行生成 `ByteCodes`：`(ByteCodes.FromLines (t.Consts ()) (t.Names ()) (t.Lines ())).Evaluate ()` 重新执行这段字节码。`ByteCodes.FromString 文本` 解析完整转储文本（如 `.ravb` 文件内容），`(ByteCodes.FromString (t.ToString ())).Evaluate ()` 同理。表格或指令行格式不对时抛异常。
+- `ByteCodes """…"""` 用多行原始字符串写指令行，`ByteCodes { … }` 用多行块写同样的指令；每行的写法与 `#[Inline]` 相同（`LdCst 2`、`CalMbr "+"` 等）。格式不对或参数不是字符串时抛异常。
 
 **实例**
 
@@ -277,16 +277,24 @@ Ravel "Macros" {
 }
 t := #[Expand Macros.Grab 1 + 2]
 print (t.Count ())
-u := ByteCodes.FromLines (t.Consts ()) (t.Names ()) (t.Lines ())
+u := ByteCodes """
+LdCst 2
+LdCst 3
+CalMbr "+"
+"""
 print (u.Evaluate ())
-v := ByteCodes.FromString (t.ToString ())
+v := ByteCodes {
+    LdCst 40
+    LdCst 2
+    CalMbr "+"
+}
 print (v.Evaluate ())
 ```
 
 ```text
 3
-3
-3
+5
+42
 ```
 
 ## 9.7 库标记、自动导入与 `export`

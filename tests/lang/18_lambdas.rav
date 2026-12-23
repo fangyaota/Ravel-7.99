@@ -1,4 +1,4 @@
-using "iterator.rav"
+﻿using "iterator.rav"
 Ravel "m47" {
 double := (x: int) => x * 2
 print (double 21)
@@ -63,7 +63,7 @@ print ((D ()).return)
 
 f := () => { return 42; }
 print (f ())
-print ((try { eval "return 1"; } (e: Exception) => { "1: " + "报错了"; }))
+print (eval "return 1")
 print ((try { eval "break"; } (e: Exception) => { "2: " + "报错了"; }))
 Ravel "m50" {
 x := 1
@@ -216,11 +216,11 @@ print ([x for (x: int) in [1 2]])
 # 2: 未加括号的 lambda 形参不允许携带类型注解
 # 7
 # 42
-# 1: 报错了
+# 1
 # 2: 报错了
 # 3
 # 50
-# <function __pc21ce4_19 applied __pc21ce4_20=3>
+# <function __pc21ce4_18 applied __pc21ce4_19=3>
 # 30
 # 7
 # true

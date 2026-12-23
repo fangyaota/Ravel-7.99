@@ -1,0 +1,82 @@
+# `lib/pdb.rav` —— Python pdb 风格交互调试器(基于 System.SetTrace 与 eval scope)。
+using "pdb.rav"
+
+print "== 步进与打印"
+Pdb.RunSourceWithCommands "x := 1\ny := x + 1\nprint y\n" ["n" "p x" "b 3" "c" "c"]
+
+print "== 修改与局部变量"
+Pdb.RunSourceWithCommands "f := (a: int) => {\n    b := a * 2\n    b + 1\n}\nprint (f 3)\n" ["n" "s" "n" "locals" "p a" "n" "p b" "! b = 20" "p b" "c"]
+
+print "== 临时断点与清理"
+Pdb.RunSourceWithCommands "a := 1\na = 2\na = 3\n" ["tbreak 2" "breakpoints" "c" "p a" "b 3" "breakpoints" "cl 3" "breakpoints" "c"]
+
+print "== 调用栈"
+Pdb.RunSourceWithCommands "f := () => {\n    g := () => {\n        1\n    }\n    g ()\n}\nf ()\n" ["n" "s" "n" "s" "s" "w" "u" "d" "c"]
+
+print "== 退出"
+Pdb.RunSourceWithCommands "print 11\nprint 12\n" ["q"]
+print "after quit"
+
+# --- expected ---
+# == 步进与打印
+# > <source>:1
+# -> x := 1
+# > <source>:2
+# -> y := x + 1
+# 1
+# 断点: 3
+# > <source>:3
+# -> print y
+# 2
+# == 修改与局部变量
+# > <source>:1
+# -> f := (a: int) => {
+# > <source>:5
+# -> print (f 3)
+# > <source>:1
+# -> f := (a: int) => {
+# > <source>:2
+# ->     b := a * 2
+# a = 3
+# 3
+# > <source>:3
+# ->     b + 1
+# 6
+# 20
+# 21
+# == 临时断点与清理
+# > <source>:1
+# -> a := 1
+# 临时断点: 2
+# 2 (临时)
+# > <source>:2
+# -> a = 2
+# 1
+# 断点: 3
+# 3
+# 已清除断点: 3
+# 没有断点
+# == 调用栈
+# > <source>:1
+# -> f := () => {
+# > <source>:7
+# -> f ()
+# > <source>:1
+# -> f := () => {
+# > <source>:2
+# ->     g := () => {
+# > <source>:5
+# ->     g ()
+# > <source>:2
+# ->     g := () => {
+#    #0 <source>:7
+#    #1 <source>:5
+# -> #2 <source>:2
+# #1 <source>:5
+# ->     g ()
+# #2 <source>:2
+# ->     g := () => {
+# == 退出
+# > <source>:1
+# -> print 11
+# after quit

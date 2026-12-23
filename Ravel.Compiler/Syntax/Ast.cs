@@ -33,6 +33,14 @@ public record DirectiveExpr(string Name, List<Expression> Args) : Expression;
 
 public record BindStatement(string Name, Expression Monad) : Statement;
 
+public record ReturnStatement(Expression Value) : Statement;
+
+public record BreakStatement(int LoopId, string? Label) : Statement;
+
+public record ContinueStatement(int LoopId, string? Label) : Statement;
+
+public record LabeledStatement(string Label, Statement Inner) : Statement;
+
 public record DoExpr(List<Statement> Statements) : Expression;
 
 public record Destructure(List<string> Attrs, Pattern Pattern, Expression Value) : Statement
@@ -108,6 +116,7 @@ public record IdentifierExpr(string Name) : Expression;
 public record CallExpr(Expression Function, Expression Argument) : Expression
 {
     public bool BareUnitArg { get; init; }
+    public int LoopId { get; init; }
 }
 public record MemberAccess(Expression Object, string Member) : Expression;
 

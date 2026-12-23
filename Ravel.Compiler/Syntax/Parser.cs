@@ -107,6 +107,8 @@ public partial class Parser(List<Token> tokens, string? source = null, bool more
             throw FailAt("parse.parser.directive_needs_string", at, directive.Name, value is null ? "" : AstPrinter.Source(value));
         if (feature.ValueKind == CompilerValueKind.Block && value is not BlockExpr)
             throw FailAt("parse.parser.directive_needs_block", at, directive.Name, value is null ? "" : AstPrinter.Source(value));
+        if (feature.ValueKind == CompilerValueKind.BlockOrString && value is not (BlockExpr or StringLiteral))
+            throw FailAt("parse.parser.directive_needs_block_or_string", at, directive.Name, value is null ? "" : AstPrinter.Source(value));
         feature.OnParse(new CompilerParseContext(this), directive);
     }
 

@@ -158,6 +158,8 @@ internal static partial class BuiltinClasses
 
         if (ReferenceEquals(a, b)) return true;
         if (a.GetType() != b.GetType()) return false;
+        if (a is ScopeVal sa && b is ScopeVal sb)
+            return ReferenceEquals(sa.Inner, sb.Inner);
         if (a.Type is ClassVal { IsValueLike: true } ta && ReferenceEquals(ta, b.Type))
             return a.Equals(b);
         return false;

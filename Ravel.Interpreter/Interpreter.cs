@@ -42,6 +42,7 @@ public partial class Interpreter : IInterpreter
     static Interpreter()
     {
         System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        BuiltinClasses.ByteCodesParser = text => BytecodeInstructions.ParseByteCodes(text, "<bytecodes>");
     }
 
     private void RegisterBuiltins()

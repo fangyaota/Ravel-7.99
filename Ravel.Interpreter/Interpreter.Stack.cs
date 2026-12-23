@@ -28,6 +28,7 @@ public partial class Interpreter
         finally
         {
             UnwindLoading(loadingDepth);
+            _traceSuppress = 0;
             RuntimeHost.Current = prev;
         }
     }
@@ -141,6 +142,38 @@ public partial class Interpreter
     }
 
     private FunctionVal? _errorHook;
+
+    internal FunctionVal? TraceHook
+    {
+        get => _traceHook;
+        set
+        {
+            _traceHook = value;
+            if (value is null)
+            {
+                _traceSuppress = 0;
+                return;
+            }
+
+            for (var f = _top; f != null; f = f.Parent)
+            {
+                var scope = f.Scope;
+                if (f is CodeFrame frame)
+                {
+                    scope.LastTraceLine = frame.Line;
+                    scope.LastTraceSource = frame.Chunk.Source;
+                }
+                else
+                {
+                    scope.LastTraceLine = 0;
+                    scope.LastTraceSource = null;
+                }
+            }
+        }
+    }
+
+    private FunctionVal? _traceHook;
+    private int _traceSuppress;
 
     private bool _reporting;
 
@@ -273,6 +306,44 @@ public partial class Interpreter
         _result = f.Parent == null ? v : _result;
     }
 
+    private sealed record TraceSink(CodeFrame Resume, Interpreter Owner) : Frame
+    {
+        public override Frame WithResult(RuntimeValue v)
+        {
+            if (Owner._traceSuppress > 0) Owner._traceSuppress--;
+            return Resume;
+        }
+    }
+
+    private static readonly StringVal TraceFileKey = new("file");
+    private static readonly StringVal TraceLineKey = new("line");
+    private static readonly StringVal TraceColumnKey = new("column");
+    private static readonly StringVal TraceScopeKey = new("scope");
+
+    private void StartTrace(FunctionVal hook, CodeFrame cf, string source, int line, int column)
+    {
+        var sink = new TraceSink(cf, this) { Scope = cf.Scope };
+        var ev = new DictVal(new Dictionary<RuntimeValue, RuntimeValue>
+        {
+            [TraceFileKey] = new StringVal(source),
+            [TraceLineKey] = IntVal.Of(line),
+            [TraceColumnKey] = IntVal.Of(column),
+            [TraceScopeKey] = new ScopeVal(cf.Scope),
+        });
+        _traceSuppress++;
+        try
+        {
+            CallInto(sink, hook, ev);
+        }
+        catch
+        {
+            if (_traceSuppress > 0) _traceSuppress--;
+            throw;
+        }
+
+        if (ReferenceEquals(_top, cf) && _traceSuppress > 0) _traceSuppress--;
+    }
+
     private static Frame Clone(Frame f)
     {
         var chain = new List<Frame>();
@@ -290,6 +361,10 @@ public partial class Interpreter
                     Line = cf.Line, Column = cf.Column, Stack = new List<RuntimeValue>(cf.Stack),
                     MemberState = cf.MemberState, Pending = cf.Pending,
                     ControlArgs = cf.ControlArgs, ControlData = cf.ControlData,
+                },
+                TraceSink ts => new TraceSink(ts.Resume, ts.Owner)
+                {
+                    Parent = parent, Scope = ts.Scope,
                 },
                 var other => throw new InvalidOperationException("未知的帧类型：" + other.GetType().Name),
             };

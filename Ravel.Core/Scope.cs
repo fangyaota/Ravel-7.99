@@ -41,6 +41,10 @@ public class Scope(Scope? parent = null)
 
     internal FunctionVal? Caller { get; set; }
 
+    internal string? LastTraceSource;
+
+    internal int LastTraceLine;
+
     internal virtual Scope? InstanceScope => null;
 
     public virtual Variable Define(string name, RuntimeValue initialValue, DefineSite site = default)

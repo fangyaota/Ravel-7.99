@@ -1,0 +1,461 @@
+#[Library "Pdb"]
+Ravel "Pdb" {
+
+    private PdbQuit ::= class Exception {
+        tag: int = 0
+    }
+
+    private GlobalScope: object = ()
+    private ActiveFile: string = "<source>"
+    private SourceLines: list = []
+    private FrameScopes: list = []
+    private FrameLines: list = []
+    private Breaks: list = []
+    private Temps: list = []
+    private CurrentFrame: int = 0
+    private StepMode: string = "run"
+    private StepDepth: int = 0
+    private UntilLine: int = -1
+    private PendingStop: bool = false
+    private Scripted: bool = false
+    private Commands: list = []
+    private LastCommand: string = "l"
+
+    readonly Init := (scope: object) => {
+        GlobalScope = scope
+        ()
+    }
+
+    readonly private Pad := (s: string n: int) => {
+        need := n - (s.Length ())
+        need <= 0 { s; } { ((" ").Repeat need) + s; }
+    }
+
+    readonly private ParseInt := (text: string) => {
+        result := -1
+        try { result = int (text.Trim ()); } (e: Exception) => { 0; }
+        result
+    }
+
+    readonly private LineAt := (line: int) => {
+        ((line >= 1) && (line <= (SourceLines.Count ()))) { SourceLines.At (line - 1); } { ""; }
+    }
+
+    readonly private ShowStop := () => {
+        line := FrameLines.At CurrentFrame
+        System.WriteLine ("> " + ActiveFile + ":" + (string line))
+        System.WriteLine ("-> " + (LineAt line))
+        ()
+    }
+
+    readonly private ShowSelected := () => {
+        line := FrameLines.At CurrentFrame
+        System.WriteLine ("#" + (string CurrentFrame) + " " + ActiveFile + ":" + (string line))
+        System.WriteLine ("-> " + (LineAt line))
+        ()
+    }
+
+    readonly private ShowList := (center: int span: int) => {
+        total := SourceLines.Count ()
+        low := center - span
+        low < 1 { low = 1; } { 0; }
+        high := center + span
+        high > total { high = total; } { 0; }
+        n := low
+        while { n <= high; } {
+            mark := "   "
+            n == center { mark = "-> "; } { 0; }
+            System.WriteLine (mark + (Pad (string n) 3) + "  " + (LineAt n))
+            n += 1
+        }
+        ()
+    }
+
+    readonly private ShowAll := () => {
+        total := SourceLines.Count ()
+        current := 0
+        (FrameLines.Count ()) > 0 { current = FrameLines.At CurrentFrame; } { 0; }
+        n := 1
+        while { n <= total; } {
+            mark := "   "
+            n == current { mark = "-> "; } { 0; }
+            System.WriteLine (mark + (Pad (string n) 3) + "  " + (LineAt n))
+            n += 1
+        }
+        ()
+    }
+
+    readonly private ShowFrames := () => {
+        total := FrameLines.Count ()
+        i := 0
+        while { i < total; } {
+            mark := "   "
+            i == CurrentFrame { mark = "-> "; } { 0; }
+            System.WriteLine (mark + "#" + (string i) + " " + ActiveFile + ":" + (string (FrameLines.At i)))
+            i += 1
+        }
+        ()
+    }
+
+    readonly private SelectedScope := () => {
+        FrameScopes.At CurrentFrame
+    }
+
+    readonly private ShowLocals := () => {
+        sc := SelectedScope ()
+        keys := sc.Keys ()
+        (keys.Count ()) == 0 {
+            System.WriteLine ("（空）")
+        } {
+            keys.Foreach (name: string) => {
+                (name.StartsWith "__p") { 0; } {
+                    pv := sc.Lookup name
+                    v := pv.Get ()
+                    System.WriteLine (name + " = " + (string v))
+                }
+            }
+        }
+        ()
+    }
+
+    readonly private EvalExpr := (code: string) => {
+        sc := SelectedScope ()
+        run := eval sc
+        try {
+            v := run code
+            System.WriteLine (v.ToString ())
+        } (e: Exception) => {
+            System.WriteLine ("错误：" + e.Message)
+        }
+        ()
+    }
+
+    readonly private EvalStmt := (code: string) => {
+        sc := SelectedScope ()
+        run := eval sc
+        try {
+            run code
+            ()
+        } (e: Exception) => {
+            System.WriteLine ("错误：" + e.Message)
+        }
+        ()
+    }
+
+    readonly private ShowBreaks := () => {
+        n := (Breaks.Count ()) + (Temps.Count ())
+        n == 0 { System.WriteLine ("没有断点"); } {
+            Breaks.Foreach (b: int) => { System.WriteLine (string b); }
+            Temps.Foreach (b: int) => { System.WriteLine ((string b) + " (临时)"); }
+        }
+        ()
+    }
+
+    readonly private CmdBreak := (rest: string temp: bool) => {
+        rest.IsEmpty () {
+            ShowBreaks ()
+            return ()
+        } { 0; }
+        line := ParseInt rest
+        ((line <= 0) || (line > (SourceLines.Count ()))) {
+            System.WriteLine ("无效的行号: " + rest)
+            return ()
+        } { 0; }
+        target := Breaks
+        temp { target = Temps; } { 0; }
+        target.Contains line {
+            System.WriteLine ("已有断点: " + (string line))
+        } {
+            target.Add line
+            temp { System.WriteLine ("临时断点: " + (string line)); } {
+                System.WriteLine ("断点: " + (string line));
+            }
+        }
+        ()
+    }
+
+    readonly private CmdClear := (rest: string) => {
+        rest.IsEmpty () {
+            Breaks.Clear ()
+            Temps.Clear ()
+            System.WriteLine ("已清除全部断点")
+            return ()
+        } { 0; }
+        line := ParseInt rest
+        removed := 0
+        bi := Breaks.IndexOf line
+        bi >= 0 { Breaks.RemoveAt bi; removed += 1; } { 0; }
+        ti := Temps.IndexOf line
+        ti >= 0 { Temps.RemoveAt ti; removed += 1; } { 0; }
+        removed > 0 {
+            System.WriteLine ("已清除断点: " + (string line))
+        } {
+            System.WriteLine ("没有这个断点: " + (string line))
+        }
+        ()
+    }
+
+    readonly private CmdList := (rest: string) => {
+        center := FrameLines.At CurrentFrame
+        rest.IsEmpty () { 0; } {
+            parsed := ParseInt rest
+            parsed > 0 {
+                center = parsed
+            } {
+                System.WriteLine ("无效的行号: " + rest)
+            }
+        }
+        ShowList center 5
+    }
+
+    readonly private CmdPrint := (rest: string) => {
+        rest.IsEmpty () {
+            System.WriteLine ("用法: p 表达式")
+            ()
+        } {
+            EvalExpr rest
+        }
+    }
+
+    readonly private CmdExec := (rest: string) => {
+        rest.IsEmpty () {
+            System.WriteLine ("用法: ! 语句")
+            ()
+        } {
+            EvalStmt rest
+        }
+    }
+
+    readonly private CmdUp := () => {
+        CurrentFrame > 0 {
+            CurrentFrame = CurrentFrame - 1
+            ShowSelected ()
+        } {
+            System.WriteLine ("已经在最外层")
+        }
+        ()
+    }
+
+    readonly private CmdDown := () => {
+        CurrentFrame < ((FrameLines.Count ()) - 1) {
+            CurrentFrame = CurrentFrame + 1
+            ShowSelected ()
+        } {
+            System.WriteLine ("已经在最内层")
+        }
+        ()
+    }
+
+    readonly private ShowHelp := () => {
+        System.WriteLine ("l, list [行]     列出源码")
+        System.WriteLine ("ll, longlist     列出全部源码")
+        System.WriteLine ("s, step          单步，进入调用")
+        System.WriteLine ("n, next          单步，不进入调用")
+        System.WriteLine ("r, return        运行到当前调用返回")
+        System.WriteLine ("until 行         运行到指定行")
+        System.WriteLine ("c, continue      继续运行")
+        System.WriteLine ("b, break [行]    设置或列出断点")
+        System.WriteLine ("tbreak 行        设置一次性断点")
+        System.WriteLine ("cl, clear [行]   清除断点")
+        System.WriteLine ("p, pp 表达式     求值并显示")
+        System.WriteLine ("! 语句           在作用域里执行语句")
+        System.WriteLine ("w, where         显示调用栈")
+        System.WriteLine ("u, up / d, down  切换栈帧")
+        System.WriteLine ("locals           显示局部名字")
+        System.WriteLine ("q, quit          结束程序")
+        ()
+    }
+
+    readonly private Dispatch := (op: string rest: string) => {
+        ((op == "l") || (op == "list")) { CmdList rest; return false; } { 0; }
+        ((op == "ll") || (op == "longlist")) { ShowAll (); return false; } { 0; }
+        ((op == "p") || (op == "pp") || (op == "print")) { CmdPrint rest; return false; } { 0; }
+        (op == "!") { CmdExec rest; return false; } { 0; }
+        ((op == "s") || (op == "step")) { StepMode = "step"; return true; } { 0; }
+        ((op == "n") || (op == "next")) { StepMode = "next"; StepDepth = (FrameLines.Count ()); return true; } { 0; }
+        ((op == "r") || (op == "return")) { StepMode = "return"; StepDepth = (FrameLines.Count ()); return true; } { 0; }
+        ((op == "c") || (op == "continue") || (op == "cont")) { StepMode = "run"; return true; } { 0; }
+        ((op == "unt") || (op == "until")) {
+            line := ParseInt rest
+            line <= 0 {
+                System.WriteLine ("用法: until 行号")
+            } {
+                StepMode = "until"
+                StepDepth = (FrameLines.Count ())
+                UntilLine = line
+                return true
+            }
+            return false
+        } { 0; }
+        ((op == "u") || (op == "up")) { CmdUp (); return false; } { 0; }
+        ((op == "d") || (op == "down")) { CmdDown (); return false; } { 0; }
+        ((op == "w") || (op == "where")) { ShowFrames (); return false; } { 0; }
+        (op == "locals") { ShowLocals (); return false; } { 0; }
+        ((op == "b") || (op == "break")) { CmdBreak rest false; return false; } { 0; }
+        (op == "tbreak") { CmdBreak rest true; return false; } { 0; }
+        ((op == "cl") || (op == "clear")) { CmdClear rest; return false; } { 0; }
+        (op == "breakpoints") { ShowBreaks (); return false; } { 0; }
+        ((op == "h") || (op == "help")) { ShowHelp (); return false; } { 0; }
+        ((op == "q") || (op == "quit") || (op == "exit")) { throw (PdbQuit "quit"); } { 0; }
+        System.WriteLine ("未知命令: " + op + "。输入 h 查看帮助。")
+        false
+    }
+
+    readonly private NextCommand := () => {
+        Scripted {
+            (Commands.IsEmpty ()) { return "c"; } { 0; }
+            cmd := Commands.At 0
+            Commands.RemoveAt 0
+            cmd
+        } {
+            System.Write ("(Pdb) ")
+            input ()
+        }
+    }
+
+    readonly private PromptLoop := () => {
+        while { true; } {
+            cmd := NextCommand ()
+            t := cmd.Trim ()
+            t.IsEmpty () {
+                cmd = LastCommand
+                t = cmd.Trim ()
+            } {
+                LastCommand = cmd
+            }
+            t.IsEmpty () { t = "l"; } { 0; }
+            parts := t.Split " "
+            op := parts.At 0
+            rest := (t.Skip (op.Length ())).Trim ()
+            resume := Dispatch op rest
+            resume { return (); } { 0; }
+        }
+        ()
+    }
+
+    readonly private RunPrompt := () => {
+        PendingStop = false
+        CurrentFrame = (FrameLines.Count ()) - 1
+        StepMode = "run"
+        ShowStop ()
+        PromptLoop ()
+    }
+
+    readonly private OnTrace := (e: dict) => {
+        file := e.At "file"
+        (file == "<eval>") { 0; } { return (); }
+        line := e.At "line"
+        scope := e.At "scope"
+        n := FrameScopes.Count ()
+        found := -1
+        i := 0
+        while { i < n; } {
+            (FrameScopes.At i) == scope { found = i; } { 0; }
+            i += 1
+        }
+        found < 0 {
+            FrameScopes.Add scope
+            FrameLines.Add line
+        } {
+            FrameLines.Set found line
+            while { (FrameScopes.Count ()) > (found + 1); } {
+                last := (FrameScopes.Count ()) - 1
+                FrameScopes.RemoveAt last
+                FrameLines.RemoveAt last
+            }
+        }
+        depth := FrameScopes.Count ()
+        stop := false
+        ((Breaks.Contains line) || (Temps.Contains line)) {
+            stop = true
+            ti := Temps.IndexOf line
+            ti >= 0 { Temps.RemoveAt ti; } { 0; }
+        } {
+            StepMode == "step" {
+                stop = true
+            } {
+                ((StepMode == "next") && (depth <= StepDepth)) {
+                    stop = true
+                } {
+                    ((StepMode == "return") && (depth < StepDepth)) {
+                        stop = true
+                    } {
+                        ((StepMode == "until") && ((depth <= StepDepth) && (line == UntilLine))) {
+                            stop = true
+                        } {
+                            PendingStop { stop = true; } { 0; }
+                        }
+                    }
+                }
+            }
+        }
+        stop { RunPrompt (); } { 0; }
+        ()
+    }
+
+    readonly private Run := (name: string source: string) => {
+        ActiveFile = name
+        SourceLines = System.SplitLines source
+        FrameScopes = []
+        FrameLines = []
+        Breaks = []
+        Temps = []
+        CurrentFrame = 0
+        StepMode = "step"
+        StepDepth = 0
+        UntilLine = -1
+        PendingStop = false
+        LastCommand = "l"
+        runScope := (GlobalScope.Push ())
+        handler := (e: dict) => {
+            OnTrace e
+        }
+        System.SetTrace handler
+        try {
+            result := eval runScope source
+            System.SetTrace ()
+            result
+        } (e: Exception) => {
+            System.SetTrace ()
+            (e : PdbQuit) { (); } { throw e; }
+        }
+    }
+
+    readonly SetTrace := () => {
+        PendingStop = true
+        ()
+    }
+
+    readonly RunSource := (source: string) => {
+        Run "<source>" source
+    }
+
+    readonly RunFile := (path: string) => {
+        Run path (System.ReadText path)
+    }
+
+    readonly private RunWithCommands := (name: string source: string commands: list) => {
+        Scripted = true
+        Commands = []
+        commands.Foreach (c: string) => { Commands.Add c; }
+        try {
+            r := Run name source
+            Scripted = false
+            r
+        } (e: Exception) => {
+            Scripted = false
+            throw e
+        }
+    }
+
+    readonly RunSourceWithCommands := (source: string commands: list) => {
+        RunWithCommands "<source>" source commands
+    }
+
+    readonly RunFileWithCommands := (path: string commands: list) => {
+        RunWithCommands path (System.ReadText path) commands
+    }
+
+}
+
+Pdb.Init (System.CurrentScope ())
