@@ -157,7 +157,7 @@ public sealed class Lowering
         SlotAssign sa => sa with { Path = Lower(sa.Path), Value = Lower(sa.Value) },
 
         ExpressionStatement { Expr: BinaryExpr { Left: IndexExpr ix } b }
-            when b.Op is "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "**="
+            when b.Op is "=" or ":=" or "+=" or "-=" or "*=" or "/=" or "%=" or "**="
             => ExprStmt(IndexWrite(ix, b.Op, b.Right), b),
 
         ExpressionStatement es => es with { Expr = Lower(es.Expr) },
@@ -195,7 +195,7 @@ public sealed class Lowering
         BinaryExpr { Op: "||" or "&&" } b => ShortCircuit(b),
 
         BinaryExpr { Left: IndexExpr ix } b
-            when b.Op is "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "**="
+            when b.Op is "=" or ":=" or "+=" or "-=" or "*=" or "/=" or "%=" or "**="
             => IndexWrite(ix, b.Op, b.Right),
         BinaryExpr b => b with { Left = Lower(b.Left), Right = Lower(b.Right) },
         ChainCompare cc => Chain(cc),
@@ -850,7 +850,7 @@ public sealed class Lowering
         var iid = Ident(i, ix);
         var slot = Ident(Fresh("__v"), ix);
 
-        Expression newValue = op == "="
+        Expression newValue = op is "=" or ":="
             ? value
             : new BinaryExpr(Call(Member(oid, "At"), iid), op[..^1], value) { Line = ix.Line, Column = ix.Column };
 

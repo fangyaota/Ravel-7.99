@@ -236,7 +236,7 @@ public partial class Parser
         var startTok = _pos;
         var expr = ParseExpression();
 
-        if (expr is BinaryExpr { Op: ":=", Left: not (IdentifierExpr or MemberAccess) } constraint)
+        if (expr is BinaryExpr { Op: ":=", Left: not (IdentifierExpr or MemberAccess or IndexExpr) } constraint)
             return ParseConstraintDefinition(constraint, startTok);
 
         RejectNonLValueAssign(expr);
