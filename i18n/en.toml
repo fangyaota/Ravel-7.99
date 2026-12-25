@@ -1,5 +1,5 @@
-﻿# English language pack.
-# Mirrors i18n/zh.toml key-for-key (706 keys); {N} placeholders are indexed and must match per key.
+# English language pack.
+# Mirrors i18n/zh.toml key-for-key (709 keys); {N} placeholders are indexed and must match per key.
 # Register: plain engineering prose; argument errors follow "requires X, got Y";
 # parentheses only ever show a correct form; the single retained hint is the ';' one
 # in parse.parser.expected_block.
@@ -16,6 +16,8 @@ too_deep = "include nesting exceeds 32 levels: {0}"
 char_literal_too_long = "character literal is longer than a single character"
 dollar_only_in_string = "character '$' is only allowed inside interpolated strings"
 empty_char = "unexpected empty character literal"
+invalid_number = "invalid number literal '{0}'"
+invalid_number_digit = "digit '{0}' is not valid in base {1}"
 question_only_in_chain = "character '?' is not allowed on its own"
 raw_string_indent_too_shallow = "raw string is indented less than its closing delimiter"
 unexpected_char = "unexpected character '{0}'"
@@ -459,6 +461,7 @@ out_of_range = "the time {0} is outside the representable range (milliseconds mu
 [runtime.value]
 float_suffix_needs_int = "suffix '{0}' only applies to integers: {1} is fractional"
 int_suffix_out_of_range = "'{0}i' exceeds the int range"
+int_literal_out_of_range = "integer '{0}' exceeds the int range; add an n suffix for big integers"
 unknown_operator = "'{0}' is not an operator"
 
 continuation_default = "<default continuation>"

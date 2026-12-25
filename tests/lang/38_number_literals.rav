@@ -1,0 +1,50 @@
+print 1_000_000
+print 0xFF
+print 0Xff
+print 0b1010
+print 0o17
+print 127_1_0_1
+print 1e3
+print 1E+3
+print 1.5e-2
+print 1_000.5_5
+print (typeof 0xFF)
+print (typeof 0xFFFFFFFFn)
+print (typeof 0xFFi)
+print (typeof 0xFFn)
+print (typeof 5i)
+print (typeof 5n)
+print (typeof 5f)
+print (typeof 1e3)
+print (typeof 1.5f)
+print (0xFF + 1)
+print (0b1010 + 0o17)
+print (2.0f)
+print 007
+print (1..5)
+
+# --- expected ---
+1000000
+255
+255
+10
+15
+127101
+1000
+1000
+0.015
+1000.55
+Integer
+BigInt
+Integer
+BigInt
+Integer
+BigInt
+Real
+Real
+Real
+256
+25
+2
+7
+(1..5)

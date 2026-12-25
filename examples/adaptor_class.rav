@@ -39,7 +39,7 @@ dt := "System.DateTime"
 源码2 := Adaptor.CsClass dt "NDate" "DateTime" (Adaptor.AllOfClass dt)
 Adaptor.Build 源码2 "out/NDate.cs" "out/plugins/NDate.dll" (Adaptor.RefsOf dt (Adaptor.AllOfClass dt))
 using "NDate"
-d := NDate.DateTime 638000000000000000     # 构造器：`DateTime(long ticks)`
+d := NDate.DateTime 638000000000000000n    # 构造器：`DateTime(long ticks)`
 print ("② 原值：" + (string (d.ToLongDateString ())))
 # **`AddDays` 交回的是新值** —— 生成的代码包的是**那个副本**，不是 `self`。
 # 交 `self` 就成静默给旧值了（`d.AddDays 1` 看着成了、其实等于没调）。

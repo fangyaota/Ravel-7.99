@@ -1,0 +1,2 @@
+# expect-error 数字 '2' 不是有效的 2 进制数字
+print 0b102

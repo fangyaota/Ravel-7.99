@@ -50,7 +50,7 @@ public partial class Parser
         if (Match(TokenType.Number))
         {
             var lexeme = Previous().Lexeme;
-            var isFloat = lexeme.Contains('.');
+            var isFloat = NumberValue.IsFloat(lexeme);
             return new NumberLiteral(lexeme, isFloat)
                 { Line = Previous().Line, Column = Previous().Column };
         }

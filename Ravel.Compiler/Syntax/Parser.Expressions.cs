@@ -1,4 +1,4 @@
-﻿namespace Ravel;
+namespace Ravel;
 
 using System.Linq;
 using Ravel.Runtime;
@@ -268,8 +268,17 @@ public partial class Parser
         if (!Match(TokenType.Bang) && !Match(TokenType.Minus) && !Match(TokenType.Plus)) return false;
         BumpExprDepth();
         var op = Previous();
-        expr = new UnaryExpr(op.Lexeme, ParsePower(policy)) { Line = op.Line, Column = op.Column };
+        var operand = ParsePower(policy);
+        expr = op.Type == TokenType.Minus && operand is NumberLiteral number && !number.Lexeme.StartsWith('-')
+            ? NegativeLiteral(number, op)
+            : new UnaryExpr(op.Lexeme, operand) { Line = op.Line, Column = op.Column };
         return true;
+    }
+
+    private static NumberLiteral NegativeLiteral(NumberLiteral number, Token at)
+    {
+        var lexeme = "-" + number.Lexeme;
+        return new NumberLiteral(lexeme, NumberValue.IsFloat(lexeme)) { Line = at.Line, Column = at.Column };
     }
 
     private void BumpExprDepth()

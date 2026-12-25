@@ -1,0 +1,2 @@
+# expect-error 无效的数字字面量 '1__2'
+print 1__2

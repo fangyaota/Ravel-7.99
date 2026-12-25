@@ -1,0 +1,2 @@
+# expect-error 后缀 'n' 仅适用于整数：2.0 为小数
+print 2.0n

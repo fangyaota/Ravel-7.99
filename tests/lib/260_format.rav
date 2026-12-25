@@ -40,8 +40,8 @@ print (Format.Hex 255)
 print (Format.Bin 5)
 print (Format.Oct 8)
 print (Format.Hex 0)
-print (Format.Hex (0 - 2147483648))     # 字面量自己溢成 bigint,也收
-print (Format.Hex (bigint 4294967296))
+print (Format.Hex (-2147483648))        # int 下界
+print (Format.Hex 4294967296n)
 
 # ── 字节数 ──
 print (Format.Bytes 512)

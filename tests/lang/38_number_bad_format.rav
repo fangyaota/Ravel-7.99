@@ -1,0 +1,2 @@
+# expect-error 无效的数字字面量 '1.2.3'
+print 1.2.3

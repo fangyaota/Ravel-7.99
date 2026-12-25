@@ -81,7 +81,11 @@ public partial class Parser
             TokenType.Identifier => "bool",
             _ => "INumber",
         };
-        var value = neg ? new UnaryExpr("-", lit) { Line = at.Line, Column = at.Column } : lit;
+        var value = neg
+            ? lit is NumberLiteral number && !number.Lexeme.StartsWith('-')
+                ? NegativeLiteral(number, at)
+                : new UnaryExpr("-", lit) { Line = at.Line, Column = at.Column }
+            : lit;
         return new LiteralPattern(value, new IdentifierExpr(domain) { Line = at.Line, Column = at.Column }, text)
             { Line = at.Line, Column = at.Column };
     }
@@ -105,7 +109,12 @@ public partial class Parser
         var at = Peek();
         Expression key;
         if (Match(TokenType.Minus))
-            key = new UnaryExpr("-", ParsePrimary(bareLambda: false)) { Line = at.Line, Column = at.Column };
+        {
+            var lit = ParsePrimary(bareLambda: false);
+            key = lit is NumberLiteral number && !number.Lexeme.StartsWith('-')
+                ? NegativeLiteral(number, at)
+                : new UnaryExpr("-", lit) { Line = at.Line, Column = at.Column };
+        }
         else
             key = ParsePrimary(bareLambda: false);
         while (Match(TokenType.Dot))

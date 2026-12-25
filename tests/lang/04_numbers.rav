@@ -1,13 +1,13 @@
-try { int 9999999999999; } (e: Exception) => { print ("1: " + "报错了"); }
-try { int (bigint 2147483648); } (e: Exception) => { print ("2: " + "报错了"); }
+try { int 9999999999999n; } (e: Exception) => { print ("1: " + "报错了"); }
+try { int (bigint 2147483648n); } (e: Exception) => { print ("2: " + "报错了"); }
 try { int (real 100000000000000000000.0); } (e: Exception) => { print ("3: " + "报错了"); }
-try { int (bigfraction 2147483648 1); } (e: Exception) => { print ("4: " + "报错了"); }
+try { int (bigfraction 2147483648n 1); } (e: Exception) => { print ("4: " + "报错了"); }
 
 try { bigint NaN; } (e: Exception) => { print ("5: " + "报错了"); }
 try { bigint Inf; } (e: Exception) => { print ("6: " + "报错了"); }
 
 print (int 2147483647)
-print (int (bigint 0 - 2147483648))
+print (int (bigint 0 - 2147483648n))
 print (int (fraction 7 2))
 print (int true)
 

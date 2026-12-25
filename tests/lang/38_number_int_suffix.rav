@@ -1,0 +1,2 @@
+# expect-error '0xFFFFFFFFi' 超出 int 范围
+print 0xFFFFFFFFi

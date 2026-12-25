@@ -173,15 +173,11 @@ internal static class BytecodeInstructions
     }
 
     private static bool TryInteger(NumberLiteral nn, out long value)
-    {
-        value = 0;
-        if (nn.IsFloat || nn.Suffix is not ('\0' or 'i')) return false;
-        return long.TryParse(nn.Digits, NumberStyles.None, CultureInfo.InvariantCulture, out value);
-    }
+        => NumberValue.TryInteger(nn, out value);
 
     private static int Integer(string? source, Expression expr, string opName, ExpressionStatement statement)
     {
-        if (expr is NumberLiteral nn && TryInteger(nn, out var v) && v <= int.MaxValue)
+        if (expr is NumberLiteral nn && TryInteger(nn, out var v) && v >= int.MinValue && v <= int.MaxValue)
             return (int)v;
         if (expr is UnaryExpr { Op: "+", Operand: var inner })
             return Integer(source, inner, opName, statement);

@@ -19,7 +19,8 @@ y ::= 1                # 类体里的字段定义
 
 ```ravel
 1  2 ** 10  1.5  2.0     # int / int / real / real
-5n  5f  5i               # bigint / real / int，后缀直接定档
+1_000  0xFF  0b1010  0o17  1e3  1.5e-2  # 下划线、进制前缀、指数
+5n  5f  5i               # bigint / real / int，后缀直接定档；超 int 的大数必须加 n
 "abc"  'x'  f"n={1 + 2}" # string / char / 插值字符串
 """原样
 多行"""                  # 多行原始字符串，反斜杠不转义
@@ -28,6 +29,8 @@ true  false  ()          # bool / bool / void
 1 -> "a"                 # pair
 (1..5)                   # Range
 ```
+
+带小数点或指数的字面量是 `real`，后缀 `f`/`i`/`n` 分别定档为 real/int/bigint；`.5`、`1.`、`1e`、`0b102`、`123abc` 都不是合法的数字字面量。
 
 ## 14.3 运算符优先级（从紧到松）
 

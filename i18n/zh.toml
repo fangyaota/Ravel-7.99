@@ -1,4 +1,4 @@
-﻿# 中文语言包（中性语言）。
+# 中文语言包（中性语言）。
 # 语体约定：正式书面语，全角标点；参数类错误统一为「要求 X，实际为 Y」句式；
 # 圆括号仅用于给出正确写法的示例，不用于解释；除 cli.expected_block 的 ';' 提示外不写提示语。
 # 本文件在生成时嵌入程序集，并复制到输出目录 i18n/ 下。
@@ -14,6 +14,8 @@ too_deep = "include 嵌套层数超过 32 层：{0}"
 char_literal_too_long = "字符字面量的长度超出单个字符"
 dollar_only_in_string = "字符 '$' 仅允许出现在插值字符串内"
 empty_char = "意外的空字符字面量"
+invalid_number = "无效的数字字面量 '{0}'"
+invalid_number_digit = "数字 '{0}' 不是有效的 {1} 进制数字"
 question_only_in_chain = "字符 '?' 不允许单独出现"
 raw_string_indent_too_shallow = "原始字符串的缩进低于结束定界符"
 unexpected_char = "意外的字符 '{0}'"
@@ -457,6 +459,7 @@ out_of_range = "时间 {0} 超出可表示范围（毫秒值需在 -621355968000
 [runtime.value]
 float_suffix_needs_int = "后缀 '{0}' 仅适用于整数：{1} 为小数"
 int_suffix_out_of_range = "'{0}i' 超出 int 范围"
+int_literal_out_of_range = "整数 '{0}' 超出 int 范围，大整数需加 n 后缀"
 unknown_operator = "'{0}' 并非运算符"
 
 continuation_default = "<默认续延>"

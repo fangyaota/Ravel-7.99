@@ -145,7 +145,7 @@ public class Lexer(string source, string? file = null)
     private bool EmitWordOrLiteral(List<Token> tokens, char c)
     {
 
-        if (char.IsDigit(c))
+        if (c is >= '0' and <= '9')
         {
             tokens.Add(ReadNumber());
             return true;
@@ -342,21 +342,128 @@ public class Lexer(string source, string? file = null)
     private Token ReadNumber()
     {
         int start = _pos, line = _line, col = _col;
-        while (_pos < source.Length && char.IsDigit(source[_pos]))
-            _pos++;
-        if (_pos < source.Length && source[_pos] == '.' && _pos + 1 < source.Length && char.IsDigit(source[_pos + 1]))
+
+        SyntaxException Bad(string text)
+            => new(Messages.T("parse.lexer.invalid_number", text), new SourceSpot(file, line, col));
+
+        SyntaxException BadDigit(char c, int radix, string text)
+            => new(Messages.T("parse.lexer.invalid_number_digit", c, radix), new SourceSpot(file, line, col));
+
+        string TextFrom(int from)
         {
-            _pos++;
-            while (_pos < source.Length && char.IsDigit(source[_pos]))
-                _pos++;
+            int end = Math.Min(from, source.Length);
+            while (end < source.Length
+                   && (char.IsLetterOrDigit(source[end]) || source[end] is '_' or '.' or '+' or '-'))
+                end++;
+            return source[start..end];
         }
 
-        if (_pos < source.Length && source[_pos] is 'n' or 'i' or 'f' &&
-            (_pos + 1 >= source.Length || !IsIdentChar(source[_pos + 1])))
-            _pos++;
+        static bool IsDigitFor(char c, int radix) => radix switch
+        {
+            2 => c is '0' or '1',
+            8 => c is >= '0' and <= '7',
+            10 => c is >= '0' and <= '9',
+            16 => c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F',
+            _ => false,
+        };
+
+        bool IdentCharAt(int at)
+            => at < source.Length && IsIdentChar(source[at]);
+
+        bool ConsumeDigits(int radix)
+        {
+            bool any = false, lastDigit = false;
+            while (_pos < source.Length)
+            {
+                char c = source[_pos];
+                if (c == '_')
+                {
+                    if (!lastDigit || _pos + 1 >= source.Length || !IsDigitFor(source[_pos + 1], radix))
+                        throw Bad(TextFrom(_pos));
+                    _pos++;
+                    lastDigit = false;
+                    continue;
+                }
+
+                if (IsDigitFor(c, radix))
+                {
+                    _pos++;
+                    any = true;
+                    lastDigit = true;
+                    continue;
+                }
+
+                break;
+            }
+
+            return any;
+        }
+
+        if (source[_pos] == '0' && _pos + 1 < source.Length
+            && source[_pos + 1] is 'x' or 'X' or 'b' or 'B' or 'o' or 'O')
+        {
+            char prefix = source[_pos + 1];
+            int radix = prefix is 'x' or 'X' ? 16 : prefix is 'b' or 'B' ? 2 : 8;
+            _pos += 2;
+            if (!ConsumeDigits(radix))
+            {
+                if (_pos < source.Length && char.IsLetterOrDigit(source[_pos]))
+                    throw BadDigit(source[_pos], radix, TextFrom(_pos));
+                throw Bad(TextFrom(_pos));
+            }
+
+            if (_pos < source.Length && (char.IsLetterOrDigit(source[_pos]) || source[_pos] == '_'))
+            {
+                char c = source[_pos];
+                if (c is 'i' or 'n')
+                {
+                    if (IdentCharAt(_pos + 1)) throw Bad(TextFrom(_pos));
+                    _pos++;
+                }
+                else if (char.IsLetterOrDigit(c))
+                    throw BadDigit(c, radix, TextFrom(_pos));
+                else
+                    throw Bad(TextFrom(_pos));
+            }
+        }
+        else
+        {
+            ConsumeDigits(10);
+            if (_pos + 1 < source.Length && source[_pos] == '.' && IsDigitFor(source[_pos + 1], 10))
+            {
+                _pos++;
+                ConsumeDigits(10);
+            }
+
+            if (_pos < source.Length && source[_pos] is 'e' or 'E')
+            {
+                int next = _pos + 1;
+                if (next < source.Length && source[next] is '+' or '-')
+                    next++;
+                if (next >= source.Length || !IsDigitFor(source[next], 10))
+                    throw Bad(TextFrom(_pos));
+                _pos = next;
+                ConsumeDigits(10);
+            }
+
+            if (_pos + 1 < source.Length && source[_pos] == '.' && IsDigitFor(source[_pos + 1], 10))
+                throw Bad(TextFrom(_pos));
+
+            if (_pos < source.Length && (char.IsLetter(source[_pos]) || source[_pos] == '_'))
+            {
+                char c = source[_pos];
+                if (c is 'i' or 'f' or 'n')
+                {
+                    if (IdentCharAt(_pos + 1)) throw Bad(TextFrom(_pos));
+                    _pos++;
+                }
+                else
+                    throw Bad(TextFrom(_pos));
+            }
+        }
 
         string num = source[start.._pos];
-        _col += (_pos - start);
+        _col += _pos - start;
         return new Token(TokenType.Number, num, line, col, _pos - start);
     }
 

@@ -182,16 +182,16 @@ twoArgs := (a: int
 print (twoArgs 1 "x")
 print "end"
 Ravel "m6" {
-a := bigint 1000000000000000000000000000000
-b := bigint 1000000000000000000000000000001
+a := 1000000000000000000000000000000n
+b := 1000000000000000000000000000001n
 print (a == b)
 print (a < b)
 print (a >= b)
 print (a != b)
 print (a - b)
 
-x := bigint 9007199254740992
-y := bigint 9007199254740993
+x := 9007199254740992n
+y := 9007199254740993n
 print (x < y)
 print (x == y)
 

@@ -93,7 +93,7 @@ print ((-8) ** 0.5)
 print ((bigint 2) ** 100)
 print (typeof ((bigint 2) ** 100))
 
-try { print ((bigint 2) ** 99999999999999); } (e: Exception) => { print ("3: " + "报错了"); }
+try { print ((bigint 2) ** 99999999999999n); } (e: Exception) => { print ("3: " + "报错了"); }
 
 print ((fraction 1 2) ** 3)
 print ((fraction 1 2) ** -1)

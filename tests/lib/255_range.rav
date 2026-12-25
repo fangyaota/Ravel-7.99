@@ -163,7 +163,7 @@ bigEnd := [1..bigint 3]
 print bigEnd
 print (bigEnd.ToList ())
 print (typeof (bigEnd.First ()))
-wide := [1..bigint 5000000000]
+wide := [1..5000000000n]
 print (wide.Count ())
 print (typeof (wide.Count ()))
 print (wide.First ())

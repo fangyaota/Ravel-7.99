@@ -1,4 +1,4 @@
-﻿namespace Ravel;
+namespace Ravel;
 
 using Ravel.Runtime;
 
@@ -95,9 +95,45 @@ public abstract record Expression : AstNode
 
 public record NumberLiteral(string Lexeme, bool IsFloat = false) : Expression
 {
-    public char Suffix => Lexeme.Length > 0 && char.IsLetter(Lexeme[^1]) ? Lexeme[^1] : '\0';
+    public int Radix
+    {
+        get
+        {
+            var start = Lexeme.StartsWith('-') ? 1 : 0;
+            return Lexeme.Length > start + 1 && Lexeme[start] == '0'
+                && (Lexeme[start + 1] is 'x' or 'X' or 'b' or 'B' or 'o' or 'O')
+                ? Lexeme[start + 1] is 'x' or 'X' ? 16 : Lexeme[start + 1] is 'b' or 'B' ? 2 : 8
+                : 10;
+        }
+    }
 
-    internal string Digits => Suffix == '\0' ? Lexeme : Lexeme[..^1];
+    public char Suffix
+    {
+        get
+        {
+            if (Lexeme.Length == 0) return '\0';
+            var last = Lexeme[^1];
+            return Radix == 10
+                ? last is 'i' or 'f' or 'n' ? last : '\0'
+                : last is 'i' or 'n' ? last : '\0';
+        }
+    }
+
+    internal string Digits
+    {
+        get
+        {
+            var text = Suffix == '\0' ? Lexeme : Lexeme[..^1];
+            var sign = "";
+            if (text.StartsWith('-'))
+            {
+                sign = "-";
+                text = text[1..];
+            }
+            if (Radix != 10) text = text[2..];
+            return sign + text.Replace("_", "");
+        }
+    }
 
     internal RuntimeValue? Parsed;
 }
